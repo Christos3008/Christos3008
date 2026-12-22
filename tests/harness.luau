@@ -630,6 +630,11 @@ function Harness.build(path)
 			return roblox.Vector2.new(100, 100)
 		end,
 	})
+	services.PolicyService = plain({
+		GetPolicyInfoForPlayerAsync = function(_, player)
+			return { ArePaidRandomItemsRestricted = Harness.restricted ~= nil and Harness.restricted[player.Name] == true }
+		end,
+	})
 	services.MarketplaceService = plain({
 		PromptGamePassPurchaseFinished = signal(),
 		UserOwnsGamePassAsync = function()

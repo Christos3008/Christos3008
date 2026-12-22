@@ -163,10 +163,10 @@ function Quests.init()
 		end
 		profile.indexClaimed += 1
 		Data.mark(player, "indexClaimed")
-		Economy.addGems(player, milestone * 4)
+		Economy.addGems(player, milestone * Config.INDEX_GEMS)
 		Economy.addTokens(player, 2)
 		Economy.refresh(player)
-		Net.notify(player, `Index milestone! +{milestone * 4} 💎, +2 Star Tokens and +5% power forever`, "epic")
+		Net.notify(player, `Index milestone! +{milestone * Config.INDEX_GEMS} 💎, +2 Star Tokens and +5% power forever`, "epic")
 	end)
 	Net.on("Redeem", function(player, rawCode)
 		local text = Net.str(rawCode, 32)

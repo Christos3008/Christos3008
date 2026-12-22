@@ -2,7 +2,7 @@
 -- Every balance number in the game lives here. Tune freely, then run `lune run tools/simulate`.
 local Config = {}
 
-Config.VERSION = 2
+Config.VERSION = 3
 Config.MAX_PLAYERS = 12
 
 export type Zone = {
@@ -14,7 +14,9 @@ export type Zone = {
 	cost: number,
 	hp: number,
 	coins: number,
+	egg: string,
 	eggCost: number,
+	water: Color3?, -- colour of the waterfall, if it isn't plain water
 	blurb: string,
 }
 local function rgb(r: number, g: number, b: number): Color3
@@ -30,9 +32,10 @@ Config.Zones = {
 		rock = rgb(120, 100, 84),
 		material = Enum.Material.Grass,
 		cost = 0,
-		hp = 14,
+		hp = 18,
 		coins = 6,
-		eggCost = 60,
+		egg = "Meadow Egg",
+		eggCost = 75,
 		blurb = "Where every collector begins.",
 	},
 	{
@@ -41,10 +44,11 @@ Config.Zones = {
 		accent = rgb(255, 128, 150),
 		rock = rgb(190, 160, 120),
 		material = Enum.Material.Sand,
-		cost = 1_500,
-		hp = 85,
+		cost = 4_000,
+		hp = 110,
 		coins = 42,
-		eggCost = 650,
+		egg = "Coral Egg",
+		eggCost = 900,
 		blurb = "Warm sand and singing shells.",
 	},
 	{
@@ -53,10 +57,11 @@ Config.Zones = {
 		accent = rgb(255, 190, 60),
 		rock = rgb(170, 104, 60),
 		material = Enum.Material.Sandstone,
-		cost = 20_000,
-		hp = 640,
+		cost = 70_000,
+		hp = 760,
 		coins = 230,
-		eggCost = 6_000,
+		egg = "Amber Egg",
+		eggCost = 8_000,
 		blurb = "Something old sleeps in the amber.",
 	},
 	{
@@ -65,10 +70,11 @@ Config.Zones = {
 		accent = rgb(120, 210, 255),
 		rock = rgb(120, 140, 170),
 		material = Enum.Material.Snow,
-		cost = 420_000,
+		cost = 1_200_000,
 		hp = 5_600,
 		coins = 1_250,
-		eggCost = 55_000,
+		egg = "Frost Egg",
+		eggCost = 65_000,
 		blurb = "The aurora is brighter up here.",
 	},
 	{
@@ -76,11 +82,13 @@ Config.Zones = {
 		color = rgb(74, 58, 62),
 		accent = rgb(255, 106, 40),
 		rock = rgb(50, 40, 46),
+		water = rgb(255, 112, 30),
 		material = Enum.Material.Basalt,
-		cost = 9_000_000,
-		hp = 52_000,
+		cost = 18_000_000,
+		hp = 46_000,
 		coins = 7_000,
-		eggCost = 520_000,
+		egg = "Ember Egg",
+		eggCost = 500_000,
 		blurb = "Mind the lava.",
 	},
 	{
@@ -89,10 +97,11 @@ Config.Zones = {
 		accent = rgb(170, 255, 90),
 		rock = rgb(56, 66, 70),
 		material = Enum.Material.Mud,
-		cost = 240_000_000,
-		hp = 480_000,
+		cost = 320_000_000,
+		hp = 390_000,
 		coins = 40_000,
-		eggCost = 5_000_000,
+		egg = "Glowcap Egg",
+		eggCost = 4_000_000,
 		blurb = "The mushrooms hum at night.",
 	},
 	{
@@ -101,11 +110,67 @@ Config.Zones = {
 		accent = rgb(236, 130, 255),
 		rock = rgb(92, 70, 140),
 		material = Enum.Material.Glacier,
-		cost = 4_500_000_000,
-		hp = 3_900_000,
+		cost = 5_000_000_000,
+		hp = 3_200_000,
 		coins = 245_000,
-		eggCost = 48_000_000,
+		egg = "Prism Egg",
+		eggCost = 32_000_000,
 		blurb = "Light bends strangely here.",
+	},
+	{
+		name = "Sugar Summit",
+		color = rgb(255, 190, 220),
+		accent = rgb(255, 104, 168),
+		rock = rgb(196, 130, 100),
+		material = Enum.Material.Pavement,
+		cost = 80_000_000_000,
+		hp = 26_000_000,
+		coins = 1_500_000,
+		egg = "Candy Egg",
+		eggCost = 250_000_000,
+		water = rgb(255, 170, 214),
+		blurb = "Please don't lick the scenery.",
+	},
+	{
+		name = "Storm Spire",
+		color = rgb(128, 150, 186),
+		accent = rgb(255, 226, 80),
+		rock = rgb(78, 92, 128),
+		material = Enum.Material.Concrete,
+		cost = 1_200_000_000_000,
+		hp = 215_000_000,
+		coins = 9_300_000,
+		egg = "Storm Egg",
+		eggCost = 1_900_000_000,
+		blurb = "Hold on to your hat.",
+	},
+	{
+		name = "Haunted Hollow",
+		color = rgb(96, 84, 122),
+		accent = rgb(255, 138, 44),
+		rock = rgb(58, 48, 78),
+		material = Enum.Material.Cobblestone,
+		cost = 18_000_000_000_000,
+		hp = 1_750_000_000,
+		coins = 57_000_000,
+		egg = "Haunted Egg",
+		eggCost = 14_000_000_000,
+		water = rgb(140, 255, 150),
+		blurb = "Nobody has lived here for years. Probably.",
+	},
+	{
+		name = "Neon City",
+		color = rgb(56, 54, 84),
+		accent = rgb(0, 236, 255),
+		rock = rgb(40, 38, 62),
+		material = Enum.Material.Asphalt,
+		cost = 270_000_000_000_000,
+		hp = 14_500_000_000,
+		coins = 350_000_000,
+		egg = "Neon Egg",
+		eggCost = 105_000_000_000,
+		water = rgb(0, 226, 255),
+		blurb = "The lights never go out.",
 	},
 	{
 		name = "Celestial Reach",
@@ -113,10 +178,11 @@ Config.Zones = {
 		accent = rgb(255, 230, 130),
 		rock = rgb(36, 36, 74),
 		material = Enum.Material.Slate,
-		cost = 85_000_000_000,
-		hp = 32_000_000,
-		coins = 1_500_000,
-		eggCost = 460_000_000,
+		cost = 4_000_000_000_000_000,
+		hp = 120_000_000_000,
+		coins = 2_150_000_000,
+		egg = "Celestial Egg",
+		eggCost = 800_000_000_000,
 		blurb = "The edge of the sky.",
 	},
 } :: { Zone }
@@ -131,30 +197,9 @@ Config.SPAWN_POS = Vector3.new(0, 4, 40)
 function Config.zoneCenter(index: number): Vector3
 	return Vector3.new(0, 0, 290 + 240 * (index - 1))
 end
--- Every island has three eggs. Egg n belongs to island (n - 1) // 3 + 1.
-Config.EGG_COST = { 1, 3, 9 }
-Config.EGG_POWER = { 1, 1.7, 2.9 }
-Config.EGG_NAMES = {
-	{ "Meadow Egg", "Blossom Egg", "Forest Egg" },
-	{ "Coral Egg", "Lagoon Egg", "Tropic Egg" },
-	{ "Amber Egg", "Temple Egg", "Fossil Egg" },
-	{ "Frost Egg", "Holiday Egg", "Glacier Egg" },
-	{ "Ember Egg", "Blaze Egg", "Demon Egg" },
-	{ "Glowcap Egg", "Toxic Egg", "Haunted Egg" },
-	{ "Prism Egg", "Candy Egg", "Cyber Egg" },
-	{ "Celestial Egg", "Heaven Egg", "Void Egg" },
-}
-local EGG_SPOTS = { Vector3.new(-46, 0, -52), Vector3.new(46, 0, -52), Vector3.new(-62, 0, 14) }
-function Config.eggZone(egg: number): (number, number)
-	return (egg - 1) // 3 + 1, (egg - 1) % 3 + 1
-end
+-- One big egg per island: egg n stands on island n.
 function Config.eggPosition(egg: number): Vector3
-	local zone, tier = Config.eggZone(egg)
-	return Config.zoneCenter(zone) + EGG_SPOTS[tier]
-end
-function Config.eggName(egg: number): string
-	local zone, tier = Config.eggZone(egg)
-	return Config.EGG_NAMES[zone][tier]
+	return Config.zoneCenter(egg) + Vector3.new(-46, 0, -42)
 end
 -- A pond on every island, with a river running to a waterfall at the edge.
 Config.POND_RADIUS = 15
@@ -187,23 +232,25 @@ Config.Combat = {
 	ZONE_CAP = 48,
 }
 
+-- weight: how often an egg gives that tier before luck. Everything above Epic is meant to be a real event.
 Config.Rarities = {
-	Common = { order = 1, weight = 5400, power = 1, color = rgb(190, 200, 210) },
-	Uncommon = { order = 2, weight = 2800, power = 1.7, color = rgb(110, 220, 120) },
-	Rare = { order = 3, weight = 1300, power = 3, color = rgb(80, 160, 255) },
-	Epic = { order = 4, weight = 420, power = 6, color = rgb(190, 100, 255) },
-	Legendary = { order = 5, weight = 72, power = 15, color = rgb(255, 180, 50) },
-	Mythic = { order = 6, weight = 8, power = 42, color = rgb(255, 80, 120) },
-	Secret = { order = 7, weight = 0.8, power = 130, color = rgb(120, 255, 220) },
-	Exclusive = { order = 8, weight = 0, power = 24, color = rgb(120, 240, 255) },
+	Common = { order = 1, weight = 600_000, power = 1, color = rgb(190, 200, 210) },
+	Uncommon = { order = 2, weight = 280_000, power = 2, color = rgb(110, 220, 120) },
+	Rare = { order = 3, weight = 100_000, power = 4, color = rgb(80, 160, 255) },
+	Epic = { order = 4, weight = 18_000, power = 9, color = rgb(190, 100, 255) },
+	Legendary = { order = 5, weight = 1_900, power = 25, color = rgb(255, 180, 50) },
+	Mythic = { order = 6, weight = 100, power = 90, color = rgb(255, 80, 120) },
+	Secret = { order = 7, weight = 5, power = 400, color = rgb(120, 255, 220) },
+	Divine = { order = 8, weight = 0.4, power = 2000, color = rgb(255, 240, 170) },
+	Exclusive = { order = 9, weight = 0, power = 45, color = rgb(120, 240, 255) },
 }
-Config.PITY = 150 -- a hatch this long after the last Legendary+ is guaranteed Legendary+
+Config.PITY = 400 -- a hatch this long after the last Legendary or better is guaranteed to be Legendary
 Config.Variants = {
 	Normal = { order = 0, power = 1, label = "" },
 	Golden = { order = 1, power = 3, label = "Golden", chance = 0.01 },
 	Rainbow = { order = 2, power = 9, label = "Rainbow", chance = 0.001 },
 }
-Config.FUSE_COUNT = 4
+Config.FUSE_COUNT = 6
 Config.Mutations = {
 	Frozen = { power = 1.5, color = rgb(150, 225, 255), icon = "❄️" },
 	Charged = { power = 2, color = rgb(255, 240, 90), icon = "⚡" },
@@ -211,6 +258,7 @@ Config.Mutations = {
 }
 Config.PET_ZONE_SCALE = 5 -- each island's pets are this many times stronger than the last
 Config.PET_BASE = 4
+Config.EXCLUSIVE_ZONE = 4 -- pets from no egg are at least as strong as this island's; they also keep up with their owner
 Config.PET_MAX_LEVEL = 50
 Config.PET_LEVEL_POWER = 0.04
 
@@ -274,24 +322,29 @@ Config.MainQuests = {
 	{ text = "Unlock Coral Cove", kind = "zone", goal = 2, total = true, gems = 25, hint = "Walk to the next gate or open Islands." },
 	{ text = "Buy 2 gem upgrades", kind = "upgrade", goal = 2, gems = 20, potion = "coins" },
 	{ text = "Hatch 15 eggs", kind = "hatch", goal = 15, gems = 30, potion = "luck" },
-	{ text = "Fuse a Golden pet", kind = "fuse", goal = 1, gems = 40, hint = "4 identical pets make 1 Golden. Open Pets, then Fuse." },
+	{ text = "Fuse a Golden pet", kind = "fuse", goal = 1, gems = 40, hint = "6 identical pets make 1 Golden. Open Pets, then Fuse." },
 	{ text = "Unlock Amber Dunes", kind = "zone", goal = 3, total = true, gems = 50, potion = "power" },
 	{ text = "Break 250 crystals", kind = "break", goal = 250, gems = 50 },
 	{ text = "Own 4 foundry machines", kind = "machines", goal = 4, total = true, gems = 60 },
 	{ text = "Damage a Titan Meteor", kind = "meteor", goal = 1, gems = 75, hint = "It lands in the hub plaza every 8 minutes." },
 	{ text = "Unlock Frostpeak", kind = "zone", goal = 4, total = true, gems = 80, potion = "luck" },
-	{ text = "Discover 25 pets", kind = "index", goal = 25, total = true, gems = 100 },
+	{ text = "Discover 15 pets", kind = "index", goal = 15, total = true, gems = 100 },
 	{ text = "Rebirth for the first time", kind = "rebirth", goal = 1, total = true, gems = 150, hint = "Rebirthing resets coins, islands and foundry, but multiplies everything." },
 	{ text = "Learn 3 skills", kind = "talent", goal = 3, gems = 100 },
 	{ text = "Unlock Ember Caldera", kind = "zone", goal = 5, total = true, gems = 150, potion = "power" },
 	{ text = "Hatch 200 eggs", kind = "hatch", goal = 200, gems = 200 },
 	{ text = "Rebirth 3 times", kind = "rebirth", goal = 3, total = true, gems = 300 },
 	{ text = "Unlock Glowcap Mire", kind = "zone", goal = 6, total = true, gems = 300 },
-	{ text = "Discover 100 pets", kind = "index", goal = 100, total = true, gems = 400 },
+	{ text = "Discover 35 pets", kind = "index", goal = 35, total = true, gems = 400 },
 	{ text = "Unlock Prism Hollow", kind = "zone", goal = 7, total = true, gems = 500 },
 	{ text = "Fuse 25 times", kind = "fuse", goal = 25, gems = 500 },
-	{ text = "Unlock Celestial Reach", kind = "zone", goal = 8, total = true, gems = 1000 },
+	{ text = "Unlock Sugar Summit", kind = "zone", goal = 8, total = true, gems = 1000 },
 	{ text = "Rebirth 10 times", kind = "rebirth", goal = 10, total = true, gems = 2500 },
+	{ text = "Unlock Storm Spire", kind = "zone", goal = 9, total = true, gems = 1500 },
+	{ text = "Unlock Haunted Hollow", kind = "zone", goal = 10, total = true, gems = 2000 },
+	{ text = "Discover 60 pets", kind = "index", goal = 60, total = true, gems = 2500 },
+	{ text = "Unlock Neon City", kind = "zone", goal = 11, total = true, gems = 3000 },
+	{ text = "Unlock Celestial Reach", kind = "zone", goal = 12, total = true, gems = 5000 },
 }
 Config.DailyQuests = {
 	{ text = "Break %d crystals", kind = "break", goal = 200, gems = 40 },
@@ -319,8 +372,9 @@ Config.Gifts = { -- minutes played this session
 	{ minutes = 50, gems = 75, potion = "power" },
 	{ minutes = 75, gems = 150 },
 }
-Config.IndexMilestones = {} :: { number } -- every 25 pets: gems = 4 x milestone, 2 Star Tokens, +5% power forever
-for milestone = 25, 500, 25 do
+Config.INDEX_GEMS = 25 -- per pet of the milestone, plus 2 Star Tokens and +5% power forever
+Config.IndexMilestones = {} :: { number }
+for milestone = 4, 80, 4 do
 	table.insert(Config.IndexMilestones, milestone)
 end
 Config.Codes = {

@@ -5,6 +5,8 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local Pets = require(ReplicatedStorage.Shared.Pets)
+local LegacyPets = require(script.Parent.LegacyPets)
 local Net = require(script.Parent.Net)
 
 local Data = {}
@@ -62,6 +64,26 @@ local MIGRATIONS: { [number]: (any) -> () } = {
 			found += 1
 		end
 		profile.indexClaimed = math.min(profile.indexClaimed, found // 25)
+	end,
+	[2] = function(profile) -- 24 eggs of 20 pets became one egg of 8 per island
+		local function current(id: string): string
+			local old = LegacyPets[id]
+			if old then
+				return Pets.ByEgg[old.zone][old.tier]
+			end
+			return if Pets.Defs[id] then id else "Titan Whelp" -- a meteor pet that was retired
+		end
+		for _, pet in profile.pets do
+			pet.id = current(pet.id)
+		end
+		local index, found = {}, 0
+		for id in profile.index do
+			local now = current(id)
+			found += if index[now] then 0 else 1
+			index[now] = true
+		end
+		profile.index = index
+		profile.indexClaimed = math.min(profile.indexClaimed, found // 4, #Config.IndexMilestones)
 	end,
 }
 

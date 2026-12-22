@@ -8,6 +8,7 @@ local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Pets = require(ReplicatedStorage.Shared.Pets)
 local Kit = require(script.Parent.Kit)
 local State = require(script.Parent.State)
+local StorePanel = require(script.Parent.StorePanel)
 
 local ProgressPanels = {}
 local C = Kit.Colors
@@ -39,18 +40,16 @@ local function islands()
 		Kit.label(badge, { text = tostring(index), height = 30 })
 		Kit.label(row, { text = zone.name, height = 24, size = UDim2.fromOffset(400, 30), pos = UDim2.fromOffset(88, 10), align = LEFT })
 		Kit.label(row, { text = zone.blurb, height = 16, font = Kit.Body, stroke = 0, size = UDim2.fromOffset(420, 24), pos = UDim2.fromOffset(88, 44), align = LEFT })
-		for tier = 1, 3 do -- the three eggs waiting there
-			local view = Kit.make("ViewportFrame", {
-				Name = "Egg",
-				BackgroundTransparency = 1,
-				Ambient = Color3.fromRGB(180, 180, 200),
-				LightDirection = Vector3.new(0.6, -1, 0.9),
-				Size = UDim2.fromOffset(60, 70),
-				Position = UDim2.new(1, -446 + tier * 50, 0, 7),
-			}, row)
-			EggModel.build((index - 1) * 3 + tier, CFrame.new(), 2.8).Parent = view
-			view.CurrentCamera = Kit.make("Camera", { FieldOfView = 30, CFrame = CFrame.lookAt(Vector3.new(1.6, 1.3, -7), Vector3.zero) }, view)
-		end
+		local view = Kit.make("ViewportFrame", {
+			Name = "Egg",
+			BackgroundTransparency = 1,
+			Ambient = Color3.fromRGB(180, 180, 200),
+			LightDirection = Vector3.new(0.6, -1, 0.9),
+			Size = UDim2.fromOffset(84, 84),
+			Position = UDim2.new(1, -312, 0, 0),
+		}, row)
+		EggModel.build(index, CFrame.new(), 2.7).Parent = view
+		view.CurrentCamera = Kit.make("Camera", { FieldOfView = 30, CFrame = CFrame.lookAt(Vector3.new(1.6, 1.6, -8), Vector3.new(0, 0.35, 0)) }, view)
 		rows[index] = Kit.button(row, {
 			text = "",
 			icon = "coin",
@@ -237,44 +236,27 @@ local function foundry()
 end
 
 local function index()
-	local panel = Kit.panel("Index", { title = "Pet Index", icon = "book", color = C.green, size = UDim2.fromOffset(1010, 610) })
-	local zoneIndex, tier = 1, 1 -- zone 9 = exclusives
+	local panel = Kit.panel("Index", { title = "Pet Index", icon = "book", color = C.green, size = UDim2.fromOffset(1010, 640) })
+	local exclusive = #Config.Zones + 1 -- the last tab
+	local zoneIndex = 1
 	local refresh
-	local islandTabs, eggTabs = {}, {}
-	for i = 1, 9 do
-		local zone = Config.Zones[i]
-		islandTabs[i] = Kit.button(panel.body, {
-			text = if zone then zone.name else "Exclusive",
+	local tabs = {}
+	local tabList = Kit.scroll(panel.body, { gap = 7, size = UDim2.new(0, 184, 1, 0) })
+	for i = 1, exclusive do
+		tabs[i] = Kit.button(tabList, {
+			text = "",
 			height = 16,
 			color = C.card,
-			size = UDim2.fromOffset(156, 48),
-			pos = UDim2.fromOffset(2, (i - 1) * 57),
+			order = i,
+			size = UDim2.new(1, 0, 0, 46),
 			onClick = function()
 				zoneIndex = i
 				refresh()
 			end,
 		})
 	end
-	for i = 1, 3 do
-		eggTabs[i] = Kit.button(panel.body, {
-			text = "",
-			height = 18,
-			color = C.card,
-			size = UDim2.fromOffset(262, 44),
-			pos = UDim2.fromOffset(174 + (i - 1) * 270, 0),
-			onClick = function()
-				tier = i
-				refresh()
-			end,
-		})
-	end
-	local grid = Kit.make("Frame", { Name = "Grid", BackgroundTransparency = 1, Size = UDim2.new(1, -172, 0, 400), Position = UDim2.fromOffset(172, 56) }, panel.body)
-	Kit.make(
-		"UIGridLayout",
-		{ CellSize = UDim2.fromOffset(107, 124), CellPadding = UDim2.fromOffset(9, 9), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder },
-		grid
-	)
-	local bar = Kit.bar(panel.body, { size = UDim2.new(1, -420, 0, 34), pos = UDim2.new(0, 176, 1, -44), color = C.green, height = 17 })
+	local holder = Kit.make("Frame", { Name = "Grid", BackgroundTransparency = 1, Size = UDim2.new(1, -192, 1, -66), Position = UDim2.fromOffset(192, 0) }, panel.body)
+	local bar = Kit.bar(panel.body, { size = UDim2.new(1, -444, 0, 34), pos = UDim2.new(0, 200, 1, -44), color = C.green, height = 17 })
 	local claim = Kit.button(panel.body, {
 		text = "",
 		icon = "gem",
@@ -286,42 +268,52 @@ local function index()
 			State.fire("ClaimIndex")
 		end,
 	})
+	local function petsIn(i)
+		if i < exclusive then
+			return Pets.ByEgg[i]
+		end
+		local list = {}
+		for _, id in Pets.Order do
+			if Pets.Defs[id].zone == 0 then
+				table.insert(list, id)
+			end
+		end
+		return list
+	end
+	local SOURCES = { shop = "STORE", starter = "STORE", streak = "Login streak", meteor = "Titan Meteor" }
 	function refresh()
 		local profile = State.profile
-		local list = {}
-		if zoneIndex <= 8 then
-			list = Pets.ByEgg[(zoneIndex - 1) * 3 + tier]
-		else
-			for _, id in Pets.Order do
-				if Pets.Defs[id].rarity == "Exclusive" then
-					table.insert(list, id)
-				end
+		for i, tab in tabs do
+			local have, all = 0, petsIn(i)
+			for _, id in all do
+				have += if profile.index[id] then 1 else 0
 			end
+			tab.set(`{if i < exclusive then Config.Zones[i].name else "Exclusive"}\n{have}/{#all}`, true, if i == zoneIndex then C.green else C.card)
 		end
-		for i, tab in islandTabs do
-			tab.set(tab.label.Text, true, if i == zoneIndex then C.green else C.card)
-		end
-		for i, tab in eggTabs do
-			tab.frame.Visible = zoneIndex <= 8
-			if zoneIndex <= 8 then
-				local egg = (zoneIndex - 1) * 3 + i
-				local have = 0
-				for _, id in Pets.ByEgg[egg] do
-					have += if profile.index[id] then 1 else 0
-				end
-				tab.set(`{Config.eggName(egg)}  {have}/20`, true, if i == tier then C.blue else C.card)
-			end
-		end
-		Kit.clear(grid)
-		for order, id in list do
+		Kit.clear(holder)
+		local grid = Kit.scroll(holder, { cell = UDim2.fromOffset(184, 214), gap = 9 })
+		for order, id in petsIn(zoneIndex) do
+			local def = Pets.Defs[id]
 			local known = profile.index[id]
-			Kit.petCard(grid, { id = id }, { order = order, hidden = not known, text = if known then id else "???", tag = Pets.Defs[id].rarity }).Label.TextScaled = known ~= nil and #id > 10
+			local paid = Pets.isPaid(id)
+			Kit.petCard(grid, { id = id }, {
+				order = order,
+				hidden = not known and not paid, -- store pets are shown to everyone
+				name = if known or paid then id else "???",
+				text = if known then "Discovered" else SOURCES[def.source] or "Not found yet",
+				tag = def.rarity,
+				onClick = if paid and not known
+					then function()
+						StorePanel.open(if def.source == "starter" then "Featured" else "Pets")
+					end
+					else nil,
+			})
 		end
 		local found = Formulas.indexCount(profile.index)
 		local milestone = Config.IndexMilestones[profile.indexClaimed + 1]
 		if milestone then
 			bar.set(found / milestone, `{math.min(found, milestone)} / {milestone} discovered`)
-			claim.set(`+{milestone * 4}, +2 tokens\n+5% power`, found >= milestone)
+			claim.set(`+{Format.number(milestone * Config.INDEX_GEMS)}, +2 tokens\n+5% power`, found >= milestone)
 		else
 			bar.set(1, "Every milestone claimed!")
 			claim.set("Complete", false)

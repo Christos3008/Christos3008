@@ -1,242 +1,182 @@
 --!strict
--- 500 pets: 24 eggs with 20 pets each, plus 20 exclusives.
--- Each entry is "Name species"; PetModel turns the species, colours and gear into a model.
-export type PetDef = {
-	zone: number,
-	egg: number,
-	tier: number,
-	rarity: string,
-	species: string,
-	gear: string,
-	primary: Color3,
-	secondary: Color3,
-	accent: Color3,
-}
+-- One egg per island with eight pets each, one for every tier, plus the exclusives.
+-- PetLooks.luau has the model of each pet, under the same name.
+export type PetDef = { zone: number, egg: number, rarity: string, source: string, colors: { Color3 } }
 
--- Rarity of each of the 20 places in an egg.
-local SLOTS = {
-	"Common",
-	"Common",
-	"Common",
-	"Common",
-	"Common",
-	"Uncommon",
-	"Uncommon",
-	"Uncommon",
-	"Uncommon",
-	"Rare",
-	"Rare",
-	"Rare",
-	"Rare",
-	"Epic",
-	"Epic",
-	"Epic",
-	"Legendary",
-	"Legendary",
-	"Mythic",
-	"Secret",
-}
-
--- Per egg: palette (hex) and the pets in rarity order.
+local TIERS = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret", "Divine" }
+-- { name, colours used by its model }, from Common to Divine
 local EGGS = {
-	-- 1 Mossy Meadow
-	{
-		"96cd78 f5f0e6 966946 ebaa46 78be82 3caa5a ffa0c8 e1be96",
-		"Sprout Cat cat,Moss Mouse mouse,Daisy Duck duck,Acorn Piglet pig,Pebble Frog frog,Clover Bunny bunny,Fern Fox fox,Barn Lamb sheep,Buzzy Bee bee,Bark Pup dog,Willow Deer deer,Thistle Hedgehog hedgehog,Meadow Pony horse,Honey Bear bear,Briar Boar pig,Garden Snail snail,Bloom Stag deer,Orchard Owl owl,Verdant Drake dragon,Worldroot Elder golem",
+	{ -- 1 Mossy Meadow
+		{ "Sprout Cat", "a5d977 f7f3dc 5cb85c ffb3c7" },
+		{ "Buzzy Bee", "ffd23f 2e2a36 dff4ff ff9f1c" },
+		{ "Thistle Hedgehog", "f2d8b8 6b4f8f c77dff 8fd694" },
+		{ "Bloom Stag", "c98f5e fbeedb ff8fb8 8a5a38" },
+		{ "Monarch Queen", "ff8a1f 2b2233 ffe08a 7ad7ff" },
+		{ "Flytrap Hydra", "58b947 ff4f7b 2f7a3a fff6d0" },
+		{ "Worldroot Elder", "8a5f3c 5fbf4a 3c2a1e b8ff6a" },
+		{ "Gaia Turtle", "4f9d69 8fdc6a c9a36b 7fe9ff" },
 	},
-	{
-		"ff9ec4 fff2a8 b48cff 8ee0a0 ffffff ff7a7a 7ac8ff ffc27a",
-		"Petal Mouse mouse,Tulip Chick bird,Poppy Pug dog,Lilac Lamb sheep,Buttercup Calf cow,Rose Rabbit bunny,Marigold Monkey monkey,Violet Vole mouse,Peony Panda panda,Orchid Mantis beetle,Bluebell Bat bat,Lotus Frog frog,Dandelion Lion lion,Sunflower Bear bear,Hibiscus Hare bunny,Wisteria Wolf wolf,Blossom Unicorn unicorn,Garland Griffin griffin,Springtide Dragon dragon,Flora the Eternal deer",
+	{ -- 2 Coral Cove
+		{ "Sandy Crab", "ff7a59 ffd9b0 d9472f fff3e0" },
+		{ "Puffer", "ffc94d fff4d1 e08a1e 5cc8d8" },
+		{ "Moon Jelly", "b79cff ffd6f6 7af0ff ffffff" },
+		{ "Coral Seahorse", "ff8fab ffe5a5 ff5d8f 46c7c7" },
+		{ "Royal Manta", "2b4c9b dff2ff 59d0ff ffd45c" },
+		{ "Angler King", "3b3763 6e63a8 7dffcf ff6b8b" },
+		{ "Kraken", "8e2f5c ffb199 ff5e7e ffe37a" },
+		{ "Leviathan", "0e7c86 b9f6e9 19e3d1 ffcf56" },
 	},
-	{
-		"5a8f4a c8a06a 3f6b52 e6d9a8 8a5a3a a8d060 6a7f5a f0b050",
-		"Twig Cat cat,Mud Pig pig,Bramble Mouse mouse,Pinecone Pup dog,Grove Duckling duck,Badger Scout raccoon,Forest Goat goat,Hollow Owl owl,Mossback Turtle turtle,Timber Wolf wolf,Chestnut Horse horse,Woodland Lynx tiger,Stump Golem golem,Ivy Serpent wyrm,Oakhorn Ram ram,Glade Moth bat,Ancient Elk deer,Canopy Phoenix phoenix,Thornwood Hydra hydra,Heart of the Forest slime",
+	{ -- 3 Amber Dunes
+		{ "Dune Fennec", "f0c987 fff2da e8a15a ff9fa8" },
+		{ "Cactus Buddy", "63b05a a7de7f ff6fa3 e0b070" },
+		{ "Sun Scarab", "1f8a8c ffc93c 0d4f5c ff8a1f" },
+		{ "Temple Cobra", "d9a441 fff0c2 27608f e6394a" },
+		{ "Scorpion King", "4a2c5e ff7a2f 7c4a94 ffd24a" },
+		{ "Sphinx", "e3b76a 2f6fb0 ffd24a fff0cf" },
+		{ "Anubis", "26232f ffc93c 2b9ea8 e63946" },
+		{ "Ra, the Sun", "f4a32a fff1b8 e0452c 2a7fb8" },
 	},
-	-- 2 Coral Cove
-	{
-		"ff8264 8cbedc 5abe96 aa826e 3282dc ff5a8c ffd278 f0faff",
-		"Sandy Crab crab,Shelly Snail snail,Tidepool Frog frog,Beach Pup dog,Puddle Duck duck,Bubble Seal seal,Dock Cat cat,Gull Chick bird,Clownfish fish,Reef Turtle turtle,Starry Octopus octopus,Pufferfish fish,Lagoon Lizard lizard,Pearl Otter raccoon,Barnacle Crab crab,Manta Glider bat,Tide Serpent wyrm,Captain Shark shark,Coral Leviathan whale,Moonwave Siren axolotl",
+	{ -- 4 Frostpeak
+		{ "Pudgy Penguin", "34507a ffffff ffb03a ff5d6c" },
+		{ "Snow Pal", "f7fbff ff8a2b d6334a 3a2b2b" },
+		{ "Narwhal", "7fb2e5 f1f8ff ffd98a 4b7fbf" },
+		{ "Yeti", "eaf6ff 7fb8dd 5a86b5 ffffff" },
+		{ "Frost Mammoth", "7a8fb0 dceaf8 b9ecff f6f1e0" },
+		{ "Ice Wyvern", "5cc3f2 e8fbff 2a6fb5 b8fbff" },
+		{ "Absolute Zero", "a8ecff ffffff 4aa8ff d5f8ff" },
+		{ "Borealis Dragon", "1fbf9f e9fff4 9b6bff 7dffb8" },
 	},
-	{
-		"2a9df4 7fe0e0 ffd1a4 ff9aa2 1c5fb0 b8f0d0 fff6c8 9a7fe0",
-		"Seafoam Slime slime,Minnow fish,Driftwood Dog dog,Coconut Monkey monkey,Hermit Crab crab,Jelly Octopus octopus,Harbor Seal seal,Pelican Pal duck,Kelp Horse horse,Lantern Fish fish,Hammerhead shark,Axolotl Prince axolotl,Sailor Penguin penguin,Whale Calf whale,Swordfish shark,Sea Dragonling dragon,Trident Turtle turtle,Maelstrom Shark shark,Poseidon's Steed unicorn,Abyss Watcher octopus",
+	{ -- 5 Ember Caldera
+		{ "Cinder Imp", "e4472f ffb15c 7a1a1a ffd23f" },
+		{ "Magma Slug", "4a3a40 ff7a1f ffce3a 2c2328" },
+		{ "Bomb Beetle", "2f2f3d ff5a2a ffcf3f 8a8fa3" },
+		{ "Lava Golem", "53434a ff6a1a ffc93c 352a30" },
+		{ "Phoenix", "ff5a1f ffc93c ff2e4d fff1a8" },
+		{ "Cerberus", "3a2a38 ff6a2a 6d3a4a ffd23f" },
+		{ "Volcano Titan", "5b4648 ff5a14 ffd23f 332629" },
+		{ "Infernal Dragon", "a3141c ffb02e 2a1218 ff5a14" },
 	},
-	{
-		"ffb347 e85d75 2ec4b6 fdf0d5 6a4c93 ff6b6b 4ecdc4 f7d060",
-		"Mango Parrot bird,Papaya Piglet pig,Lime Gecko lizard,Island Kitten cat,Palm Mouse mouse,Tiki Turtle turtle,Lei Llama goat,Toucan Tim bird,Surfer Sloth bear,Volcano Crab crab,Coral Fox fox,Tropic Tiger tiger,Hula Hedgehog hedgehog,Pirate Parrot phoenix,Kraken Kid octopus,Golden Seahorse horse,Sunset Whale whale,Tidal Griffin griffin,Ocean Emperor hydra,The Sunken King crab",
+	{ -- 6 Glowcap Mire
+		{ "Glowcap", "fff0dc ff5f7a ffffff 8ff5c1" },
+		{ "Bog Toad", "7da63f d9e59a 566f2c ffb347" },
+		{ "Eyebat", "7a4fb5 ffffff 3f2a66 9dff57" },
+		{ "Venom Spider", "3a2a55 9dff57 6a45a0 ff4f9a" },
+		{ "Cauldron Slime", "3d3a4a 7dff6a b6ff9e b87aff" },
+		{ "Wraith", "39305a 1c1730 7dffd8 c0b6e8" },
+		{ "Mycelium King", "efe0ff 7b3fe4 7dffd8 ffd24a" },
+		{ "Eldritch Watcher", "5a2f7a ff5fa8 9dff57 2b1440" },
 	},
-	-- 3 Amber Dunes
-	{
-		"e1be82 eb9646 327890 ffaa28 3c3246 f0be46 ffe6be b46a3c",
-		"Dune Mouse mouse,Sand Lizard lizard,Tumbleweed Pup dog,Cactus Chick bird,Dusty Goat goat,Desert Fox fox,Camel Calf cow,Oasis Frog frog,Sandstone Snail snail,Scarab beetle,Vulture Chick owl,Meerkat Guard raccoon,Scorpion crab,Amber Lynx tiger,Mirage Horse horse,Sandstorm Snake wyrm,Sun Jackal wolf,Dune Colossus golem,Pharaoh Sphinx lion,Eternal Scarab beetle",
+	{ -- 7 Prism Hollow
+		{ "Shardling", "c79bff ffffff 8fe8ff ff9be3" },
+		{ "Crystal Snail", "ffc2e8 fff2fb 7de8ff b06bff" },
+		{ "Prism Chameleon", "5ce0b0 fff29a ff7ac8 7a8cff" },
+		{ "Cube Bot", "e8ecf7 3a3f63 5cf0ff ff6fb5" },
+		{ "Opal Peacock", "4a5be0 7ff0e0 ff8ae0 ffe27a" },
+		{ "Mirror Mantis", "a8ffe0 ffffff ff6fd8 5a7dff" },
+		{ "Crystal Alicorn", "fdf4ff c9a2ff 7fe9ff ff9be3" },
+		{ "Spectrum Quetzal", "ff5f8f ffd23f 3fd0a0 6a7dff" },
 	},
-	{
-		"d9a441 1f6f78 f4e3b2 a63d40 3f88c5 e9b872 6b2737 90a959",
-		"Clay Cat cat,Papyrus Duck duck,Urn Mouse mouse,Linen Lamb sheep,Bronze Beetle beetle,Mummy Mutt dog,Temple Tabby cat,Ibis bird,Nile Croc dino,Obelisk Owl owl,Cobra Charm wyrm,Tomb Bat bat,Relic Ram ram,Anubis Pup wolf,Golden Camel horse,Hieroglyph Golem golem,Royal Falcon phoenix,Sunstone Lion lion,Ra the Radiant griffin,Curse of the Sands ghost",
+	{ -- 8 Sugar Summit
+		{ "Gummy Bear", "ff5f7e ffb3c0 8f1f3f 7ad7ff" },
+		{ "Cupcake Kitty", "ffd9ec fff7fb ff8fc4 e8354f" },
+		{ "Sprinkle Donut", "ff9ad0 e5ab6b 7ad7ff ffe066" },
+		{ "Gingerbread Knight", "c47a44 fff6ea ef3f55 6fd08c" },
+		{ "Cotton Candy Alpaca", "ffb8e0 a9defa d9c2ff fff3ea" },
+		{ "Gumball Golem", "ef3f55 ffd23f 4aa8ff ff9f43" },
+		{ "Cake Queen", "ffa6cf fff3e0 b05cff ffd24a" },
+		{ "Sugar Palace Titan", "ffc2dd fff6fb ff5f9e 7fe3ff" },
 	},
-	{
-		"8c5e3c f2d49b 5b7553 c8553d 3e3c3a e8a87c b0c4b1 ffb703",
-		"Fossil Fish fish,Pebble Raptor dino,Bone Pup dog,Trilobite beetle,Cave Mouse mouse,Dodo duck,Amber Mosquito bee,Tar Slime slime,Saber Kitten tiger,Woolly Calf elephant,Pterodactyl bat,Triceratops dino,Ankylosaur turtle,Mammoth elephant,Spinosaurus dino,Terror Bird phoenix,Tyrant Rex dino,Amber Dragonfly bee,Primeval Hydra hydra,First Fossil ghost",
+	{ -- 9 Storm Spire
+		{ "Cloud Lamb", "ffffff d5e4f7 6f7fa8 5cc8ff" },
+		{ "Raindrop", "5cb8ff e2f5ff ffc93c 2f6fd0" },
+		{ "Balloon Hamster", "ff6b5e f2b877 ffe27a b07a4a" },
+		{ "Storm Ram", "56628c 7f8db8 343c5c ffe14a" },
+		{ "Tempest Djinn", "5a7fe8 a9c8ff 27356e 8ff4ff" },
+		{ "Storm Griffin", "c99b5c 4a5fa8 8fe8ff ffb93a" },
+		{ "Raijin", "e2514a f4f6ff 2c3566 ffe14a" },
+		{ "Tempest King", "8fb0ea c3d4f2 5b6ba0 fff06a" },
 	},
-	-- 4 Frostpeak
-	{
-		"fafaff 3c4b69 a0c3e6 e1f0ff 5a6ec8 82d2ff bedcf5 82ffd2",
-		"Snow Hare bunny,Frosty Mouse mouse,Icicle Kitten cat,Mitten Lamb sheep,Sleet Slime slime,Penguin Chick penguin,Snowball Bear bear,Arctic Fox fox,Flurry Bird bird,Ice Wolf wolf,Polar Seal seal,Caribou deer,Tundra Goat goat,Glacier Yeti monkey,Walrus Chief seal,Snowdrift Ram ram,Aurora Owl owl,Blizzard Tiger tiger,Frost Wyrm wyrm,Absolute Zero golem",
+	{ -- 10 Haunted Hollow
+		{ "Boo", "f4f6ff 3a2f55 ff7f9f ff8a2b" },
+		{ "Pumpkin Pal", "ff8a2b 4f8f3f ffe14a 6b4a2f" },
+		{ "Mummy Cub", "ece0c4 3a3040 b8a27a 7dffb0" },
+		{ "Skele-Rex", "f3efe2 cfc7b2 7dff8a 3a3448" },
+		{ "Count Fang", "d8c8ee 241c33 c8203f ff4f6a" },
+		{ "Gargoyle", "7f8596 5c6172 4a4e5e ff8a2b" },
+		{ "Haunted Mansion", "6a5484 2e2542 ffd84a f0a03a" },
+		{ "Pumpkin King", "ff7a1a 261c36 ffe14a 5e4530" },
 	},
-	{
-		"c1e7ff 7aa6c2 fff1f1 9be3de 4a6fa5 e0c3fc b8d8ba f4a6b7",
-		"Cocoa Pup dog,Peppermint Pig pig,Ginger Cat cat,Sugar Mouse mouse,Marshmallow Lamb sheep,Candy Cane Fox fox,Sleigh Husky wolf,Nutcracker Owl owl,Frosting Bear bear,Jingle Deer deer,Snowglobe Turtle turtle,Tinsel Dragon dragon,Icing Bunny bunny,Present Golem golem,Holly Horse horse,Carol Bird bird,Northern Star Stag deer,Winter Unicorn unicorn,Krampus Kid imp,Spirit of Winter ghost",
+	{ -- 11 Neon City
+		{ "Pixel Pup", "ffa94d fff3dc 00f0ff ff3fa4" },
+		{ "Hover Drone", "f2f5ff 2c3150 00f0ff ff3fa4" },
+		{ "Arcade Cat", "5b3fd0 1e1a3c 00f0ff ff3fa4" },
+		{ "Boombox Frog", "4fe07a 3a3f66 ff3fa4 00f0ff" },
+		{ "Hologram Wolf", "6fdcff c8f6ff 00f0ff 2a3a80" },
+		{ "Mecha Gorilla", "39406b 8f9ac4 ff3fa4 ffb52e" },
+		{ "Turbo Panther", "2a1f55 1a1433 00f0ff ff3fa4" },
+		{ "Omega Mech", "f4f6ff 4a5388 00e5ff ff2e63" },
 	},
-	{
-		"6d9dc5 dfe7fd 2f4b7c a0ecd0 f6f7eb 8d99ae 5bc0be c5baff",
-		"Cave Bat bat,Crystal Frog frog,Frozen Fish fish,Chill Chick bird,Slate Mouse mouse,Permafrost Pig pig,Cryo Crab crab,Shiver Snake wyrm,Hail Hedgehog hedgehog,Frostbite Spider spider,Iceberg Whale whale,Diamond Dog dog,Subzero Shark shark,Boreal Bear bear,Rime Rhino elephant,Avalanche Ape monkey,Polaris Lion lion,Icefall Phoenix phoenix,Glacial Hydra hydra,Last Snowflake bee",
-	},
-	-- 5 Ember Caldera
-	{
-		"c84632 5a3232 504b55 ff7828 ffdc50 aa141e ffaa50 462d30",
-		"Cinder Imp imp,Soot Mouse mouse,Coal Cat cat,Toasty Chick bird,Ember Slime slime,Magma Slug snail,Charcoal Pup dog,Spark Bee bee,Smolder Pig pig,Ash Hound wolf,Lava Lizard lizard,Obsidian Beetle beetle,Flare Fox fox,Lava Golem golem,Scorch Ram ram,Molten Turtle turtle,Phoenix phoenix,Hellfire Bull cow,Inferno Dragon dragon,Heart of the Volcano slime",
-	},
-	{
-		"ff4d00 2b2d42 ffb627 8d0801 e0afa0 f48c06 6a040f dad7cd",
-		"Match Mouse mouse,Candle Cat cat,Pepper Pup dog,Chili Crab crab,Torch Duck duck,Bonfire Bear bear,Furnace Frog frog,Lantern Moth bat,Firecracker Monkey monkey,Blaze Horse horse,Sunburn Snake wyrm,Kiln Golem golem,Salamander lizard,Wildfire Wolf wolf,Pyre Owl owl,Brimstone Boar pig,Solar Lion lion,Eruption Rex dino,Balefire Hydra hydra,Eternal Flame ghost",
-	},
-	{
-		"3d0c11 d72638 f49d37 140f2d 7b2d26 ffd6a5 540b0e 9e2a2b",
-		"Gremlin imp,Grave Cat cat,Bone Bat bat,Dusk Hound dog,Rust Rat mouse,Horned Toad frog,Crimson Crow bird,Chain Golem golem,Shadow Goat goat,Hell Spider spider,Blood Moon Owl owl,Dread Horse horse,Fury Bull cow,Cerberus Pup wolf,Demon Bunny bunny,Pit Fiend imp,Overlord Ram ram,Abyssal Wyrm wyrm,Lord of Cinders dragon,Unbound One hydra",
-	},
-	-- 6 Glowcap Mire
-	{
-		"6e9650 6e5082 96aa6e 5adc46 3c2d50 c8505a b4ff6e 78ffb4",
-		"Mire Toad frog,Bog Mouse mouse,Swamp Slime slime,Marsh Duck duck,Puddle Newt axolotl,Spore Bat bat,Murk Fish fish,Mudskipper lizard,Moss Pig pig,Glowcap Snail snail,Firefly bee,Leech Prince wyrm,Lantern Frog frog,Toxic Gecko lizard,Gloom Owl owl,Fungal Bear bear,Bog Witchcat cat,Swamp Rex dino,Mycelium King golem,Whispering Mire ghost",
-	},
-	{
-		"39ff14 7f00ff 00f5d4 f15bb5 1a1a2e fee440 9b5de5 00bbf9",
-		"Neon Newt lizard,Glow Mouse mouse,Slime Pup dog,Goo Cat cat,Bubble Frog frog,Radio Rabbit bunny,Isotope Crab crab,Acid Snail snail,Plasma Pig pig,Mutant Fish fish,Gamma Goat goat,Biohazard Bee bee,Fusion Fox fox,Reactor Turtle turtle,Venom Spider spider,Atomic Ape monkey,Toxic Unicorn unicorn,Meltdown Golem golem,Neon Hydra hydra,Patient Zero slime",
-	},
-	{
-		"4a5759 b0c4b1 dedbd2 f7e1d7 edafb8 52796f 84a98c 354f52",
-		"Mist Mouse mouse,Will-o-Wisp ghost,Stray Cat cat,Fog Duck duck,Gloomy Lamb sheep,Lost Pup dog,Banshee Bird bird,Willow Fox fox,Grave Turtle turtle,Phantom Horse horse,Hex Bat bat,Cauldron Frog frog,Raven Seer owl,Bog Mummy bear,Specter Wolf wolf,Swamp Siren axolotl,Headless Stag deer,Wraith Wyrm wyrm,Crone's Dragon dragon,Nameless Thing octopus",
-	},
-	-- 7 Prism Hollow
-	{
-		"be96ff e6d2f5 6edcdc 5a4696 fff0ff 823ce6 ff96dc 64fff0",
-		"Shardling slime,Quartz Kitten cat,Topaz Chick bird,Opal Mouse mouse,Gemstone Pig pig,Quartz Hedgehog hedgehog,Amethyst Frog frog,Citrine Bee bee,Jade Turtle turtle,Prism Pup dog,Ruby Fox fox,Sapphire Seal seal,Emerald Beetle beetle,Gem Ferret raccoon,Garnet Ram ram,Crystal Bat bat,Mirror Panther tiger,Opal Unicorn unicorn,Spectrum Hydra hydra,Flawless Diamond golem",
-	},
-	{
-		"ffadad caffbf 9bf6ff bdb2ff ffc6ff fdffb6 a0c4ff ffd6a5",
-		"Rainbow Slime slime,Pastel Pup dog,Sherbet Sheep sheep,Bubblegum Bunny bunny,Lollipop Cat cat,Taffy Turtle turtle,Gummy Bear bear,Cotton Candy Cow cow,Jellybean Bird bird,Macaron Mouse mouse,Sprinkle Pony horse,Soda Seal seal,Parfait Panda panda,Kaleido Fox fox,Glitter Griffin griffin,Hologram Hare bunny,Chromatic Lion lion,Iridescent Whale whale,Prismatic Dragon dragon,Color Out of Space octopus",
-	},
-	{
-		"2b2d42 8d99ae edf2f4 ef233c d90429 7209b7 4cc9f0 f72585",
-		"Glitch Mouse mouse,Pixel Pup dog,Byte Bat bat,Static Cat cat,Laser Lizard lizard,Robo Rabbit bunny,Circuit Crab crab,Vector Fox fox,Chrome Turtle turtle,Cyber Wolf wolf,Data Dragonling dragon,Mecha Monkey monkey,Synth Spider spider,Quantum Cat cat,Android Bear bear,Neon Tiger tiger,Overclock Horse horse,Titan Mech golem,Singularity Shark shark,System Error ghost",
-	},
-	-- 8 Celestial Reach
-	{
-		"d7dcf5 ffbe6e 6e46b4 3c46a0 ffcd50 1e1446 78beff ff8ce6",
-		"Moon Rabbit bunny,Stardust Mouse mouse,Orbit Chick bird,Cosmic Kitten cat,Lunar Lamb sheep,Comet Corgi dog,Satellite Bee bee,Meteor Pig pig,Eclipse Bat bat,Nebula Ram ram,Saturn Turtle turtle,Rocket Penguin penguin,Alien Axolotl axolotl,Astral Tiger tiger,Constellation Bear bear,Pulsar Fox fox,Solar Griffin griffin,Nova Phoenix phoenix,Galaxy Devourer dragon,Edge of the Universe whale",
-	},
-	{
-		"fff8e7 ffd700 a2d2ff cdb4db ffafcc bde0fe f1faee e0aaff",
-		"Cloud Sheep sheep,Halo Hamster mouse,Feather Pup dog,Harp Bird bird,Dove Duck duck,Cherub Cat cat,Blessed Bunny bunny,Choir Frog frog,Sunbeam Bee bee,Pearl Deer deer,Marble Lion lion,Sky Whale whale,Temple Turtle turtle,Seraph Fox fox,Ivory Elephant elephant,Celestial Horse horse,Archangel Owl owl,Divine Unicorn unicorn,Heavenly Dragon dragon,Genesis phoenix",
-	},
-	{
-		"10002b 5a189a e0aaff 240046 ff006e 3a0ca3 4cc9f0 c77dff",
-		"Void Slime slime,Null Mouse mouse,Dark Matter Pup dog,Umbra Cat cat,Rift Frog frog,Wormhole wyrm,Gravity Goat goat,Shade Bunny bunny,Echo Bat bat,Event Horizon Fox fox,Antimatter Bear bear,Paradox Owl owl,Entropy Spider spider,Oblivion Wolf wolf,Black Hole Octopus octopus,Dimension Ripper tiger,Timekeeper Turtle turtle,Starless Dragon dragon,Cosmic Hydra hydra,The Creator golem",
+	{ -- 12 Celestial Reach
+		{ "Astro Bunny", "f4f6ff ff9f5a 8fd8ff c3c9e6" },
+		{ "Saucer Buddy", "a0f07a c9d2ea 6a5acd ff6fb5" },
+		{ "Ringling", "ffb26b ffe3b0 c78bff ff7f8f" },
+		{ "Rocket Squid", "ff5f6d f4f6ff 4a5fd0 ffc93c" },
+		{ "Star Whale", "2d2f7a 8f9bff fff2a8 6fe3ff" },
+		{ "Clockwork Owl", "c98b3c fff3d0 6b4423 5ce0ff" },
+		{ "Seraph of Eyes", "fff4d6 ffd24a ffffff 5cb8ff" },
+		{ "Infinity", "150c36 9b5cff ff7ae0 fff2b8" },
 	},
 }
-
--- "source": meteor = rare meteor drop, shop = sold directly (never random), starter = starter pack, streak = 7-day login
+-- shop and starter are sold directly for Robux and come from nowhere else (they can't be traded either).
 local EXCLUSIVES = {
-	{ "Meteor Mite beetle", "meteor", 0x505064, 0x78F0FF },
-	{ "Stardust Fox fox", "meteor", 0x5A6EDC, 0xFFF0AA },
-	{ "Titan Whelp dragon", "meteor", 0x323C5A, 0x50FFF0 },
-	{ "Crater Crab crab", "meteor", 0x6B5B95, 0xFF7B54 },
-	{ "Impact Bear bear", "meteor", 0x3B3B58, 0xFFB347 },
-	{ "Asteroid Turtle turtle", "meteor", 0x7D7C84, 0x7DF9FF },
-	{ "Shooting Star bird", "meteor", 0xFFE66D, 0x4ECDC4 },
-	{ "Tektite Wolf wolf", "meteor", 0x1A535C, 0x9BF6FF },
-	{ "Iron Comet horse", "meteor", 0x495867, 0xFE5F55 },
-	{ "Gravity Whale whale", "meteor", 0x2D3047, 0xE0AAFF },
-	{ "Cosmic Shard golem", "meteor", 0x3D348B, 0x00F5D4 },
-	{ "Extinction Rex dino", "meteor", 0x2B2D42, 0xFF4D6D },
-	{ "Royal Corgi dog", "shop", 0xF4A259, 0xFFFFFF },
-	{ "Sakura Kitsune fox", "shop", 0xFFC2D9, 0xFFFFFF },
-	{ "Thunder Tiger tiger", "shop", 0xFFD60A, 0x1D3557 },
-	{ "Midnight Unicorn unicorn", "shop", 0x22223B, 0xC77DFF },
-	{ "Emperor Dragon dragon", "shop", 0xC1121F, 0xFFD700 },
-	{ "Founder's Fox fox", "starter", 0x5E60CE, 0x80FFDB },
-	{ "Lucky Cat cat", "streak", 0xFFFFFF, 0xFFC300 },
-	{ "Birthday Bear bear", "streak", 0xFF99C8, 0xA9DEF9 },
-}
-
-local GEAR = {
-	Common = { "", "", "", "" },
-	Uncommon = { "scarf", "", "bow", "" },
-	Rare = { "flower", "collar", "leaf", "gem" },
-	Epic = { "gem collar", "flower collar", "horns", "gem" },
-	Legendary = { "crown collar", "crown gem" },
-	Mythic = { "wings crown" },
-	Secret = { "wings halo aura" },
+	{ "Samurai Panda", "ffffff 2b2b38 d62839 ffc93c", "shop" },
+	{ "Royal Corgi", "f4a259 ffffff 7b2cbf ffc93c", "shop" },
+	{ "Sakura Kitsune", "ffd0e2 ffffff ff6fa3 ffe08a", "shop" },
+	{ "Thunder Tiger", "ffc21a fffbe6 1d2b52 6ff0ff", "shop" },
+	{ "Galaxy Axolotl", "6a4be0 ffb3f0 ff6fd0 9df6ff", "shop" },
+	{ "Midnight Unicorn", "26243f c77dff 7df0ff ffffff", "shop" },
+	{ "Cyber Rex", "2a2f45 9aa6c8 00ffc6 ff2e88", "shop" },
+	{ "Emperor Dragon", "c1121f ffd24a 6a040f fff1b8", "shop" },
+	{ "Founder's Fox", "5e60ce f0fbff 80ffdb ffd24a", "starter" },
+	{ "Lucky Cat", "ffffff ffc93c e63946 ffb3c7", "streak" },
+	{ "Birthday Bear", "ffb3d1 fff3e0 7cc8ff ffe066", "streak" },
+	{ "Meteor Mite", "505064 78f0ff 34344a ff8a3f", "meteor" },
+	{ "Stardust Fox", "5a6edc fff0aa 2f3a8c ffffff", "meteor" },
+	{ "Asteroid Turtle", "7d7c84 7df9ff 5a5964 ffb347", "meteor" },
+	{ "Shooting Star", "ffe66d fffbe0 4ecdc4 ff9f5a", "meteor" },
+	{ "Titan Whelp", "323c5a 50fff0 1e2438 b8c4e8", "meteor" },
+	{ "Extinction Rex", "3b3148 ff4d3d 221b2c ffb347", "meteor" },
 }
 
 local Defs: { [string]: PetDef } = {}
-local Order: { string } = {}
-local ByEgg: { { string } } = {}
-local Sources: { [string]: { string } } = { meteor = {}, shop = {}, starter = {}, streak = {} }
+local Order: { string } = {} -- eggs first, then exclusives
+local ByEgg: { { string } } = {} -- index = tier
+local BySource: { [string]: { string } } = { shop = {}, starter = {}, streak = {}, meteor = {} }
 
-local function split(entry: string): (string, string)
-	local name, species = string.match(entry, "^(.-)%s(%a+)$")
-	return name :: string, species :: string
-end
--- The last word of an entry is the species; everything before it is the name.
-for egg, data in EGGS do
-	local palette = {}
-	for _, hex in string.split(data[1], " ") do
-		table.insert(palette, Color3.fromHex(hex))
+local function define(entry: { string }, egg: number, rarity: string, source: string)
+	local colors = {}
+	for _, hex in string.split(entry[2], " ") do
+		table.insert(colors, Color3.fromHex(hex))
 	end
+	assert(not Defs[entry[1]], entry[1])
+	Defs[entry[1]] = { zone = egg, egg = egg, rarity = rarity, source = source, colors = colors }
+	table.insert(Order, entry[1])
+end
+for egg, list in EGGS do
 	ByEgg[egg] = {}
-	local seen: { [string]: number } = {}
-	for place, entry in string.split(data[2], ",") do
-		local name, species = split(entry)
-		local rarity = SLOTS[place]
-		seen[rarity] = (seen[rarity] or 0) + 1
-		local options = (GEAR :: any)[rarity]
-		local main = palette[(place - 1) % #palette + 1]
-		local other = palette[(place * 3 + 1 + (place - 1) // #palette) % #palette + 1]
-		if other == main then
-			other = main:Lerp(Color3.new(1, 1, 1), 0.6)
-		end
-		Defs[name] = {
-			zone = (egg - 1) // 3 + 1,
-			egg = egg,
-			tier = (egg - 1) % 3 + 1,
-			rarity = rarity,
-			species = species,
-			gear = options[(seen[rarity] + egg - 1) % #options + 1],
-			primary = main,
-			secondary = other,
-			accent = palette[(place * 5 + 2) % #palette + 1],
-		}
-		table.insert(Order, name)
-		table.insert(ByEgg[egg], name)
+	for tier, entry in list do
+		define(entry, egg, TIERS[tier], "egg")
+		ByEgg[egg][tier] = entry[1]
 	end
 end
-for _, data in EXCLUSIVES do
-	local name, species = split(data[1] :: string)
-	local source = data[2] :: string
-	Defs[name] = {
-		zone = 0,
-		egg = 0,
-		tier = 2,
-		rarity = "Exclusive",
-		species = species,
-		gear = if source == "meteor" then "gem aura" else "crown aura",
-		primary = Color3.fromHex(string.format("%06x", data[3] :: number)),
-		secondary = Color3.fromHex(string.format("%06x", data[4] :: number)),
-		accent = Color3.fromRGB(255, 214, 90),
-	}
-	table.insert(Order, name)
-	table.insert(Sources[source], name)
+for _, entry in EXCLUSIVES do
+	define(entry, 0, "Exclusive", entry[3])
+	table.insert(BySource[entry[3]], entry[1])
+end
+-- Bought with Robux: impossible to get any other way.
+local function isPaid(id: string): boolean
+	local def = Defs[id]
+	return def ~= nil and (def.source == "shop" or def.source == "starter")
 end
 
-return { Defs = Defs, Order = Order, ByEgg = ByEgg, Meteor = Sources.meteor, Shop = Sources.shop, Starter = Sources.starter, Streak = Sources.streak }
+return { Defs = Defs, Order = Order, ByEgg = ByEgg, Tiers = TIERS, isPaid = isPaid, Shop = BySource.shop, Meteor = BySource.meteor }

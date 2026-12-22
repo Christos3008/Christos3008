@@ -12,7 +12,8 @@ local localPlayer = Players.LocalPlayer
 local folder
 local teams = {} -- [player] = { pet }
 local connections = {}
-local VIEW_DISTANCE = 190
+local VIEW_DISTANCE = 160
+local OTHERS_PARTS = 34
 
 local function clearTeam(player)
 	for _, pet in teams[player] or {} do
@@ -33,12 +34,26 @@ local function rebuild(player)
 		local root = model.PrimaryPart
 		local parts, offsets = {}, {}
 		for _, part in model:GetChildren() do
-			if part:IsA("BasePart") and player ~= localPlayer and part.Name ~= "Eye" and part.Size.Magnitude < 0.75 then
-				part:Destroy() -- other players' pets skip tiny details to stay fast
-			elseif part:IsA("BasePart") then
+			if part:IsA("BasePart") then
 				table.insert(parts, part)
-				table.insert(offsets, root.CFrame:ToObjectSpace(part.CFrame))
 			end
+		end
+		if player ~= localPlayer then -- other players' pets keep only their biggest parts and eyes, to stay fast
+			local function weight(part)
+				return if part.Name == "Eye" then math.huge else part.Size.Magnitude
+			end
+			table.sort(parts, function(x, y)
+				return weight(x) > weight(y)
+			end)
+			for i = #parts, OTHERS_PARTS + 1, -1 do
+				if parts[i] ~= root then
+					parts[i]:Destroy()
+					table.remove(parts, i)
+				end
+			end
+		end
+		for i, part in parts do
+			offsets[i] = root.CFrame:ToObjectSpace(part.CFrame)
 		end
 		model.Parent = folder
 		team[index] = { model = model, parts = parts, offsets = offsets, position = nil, facing = Vector3.zAxis, phase = index * 1.7 }

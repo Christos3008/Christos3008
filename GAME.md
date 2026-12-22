@@ -20,18 +20,39 @@ Everything for sale is listed in `src/shared/Catalog.luau` (in Studio: Replicate
 
 You can start with a few items: VIP, Starter Pack and the gem packs are good first ones. Premium members get +10% coins. Eggs can't be bought with Robux.
 
+**Robux-only pets.** Eight store pets and Founder's Fox (Starter Pack) come from nowhere else. They can't be traded, and they get stronger each time their owner reaches a new island.
+
+**Luck.** Three passes that add up (+50%, +100%, +200%), luck potions and server-wide luck. Some countries restrict paid random items, so the game asks Roblox about each player and hides everything that sells luck where it isn't allowed. The egg window always shows the real odds; keep it that way, Roblox requires it for paid randomness.
+
+## Egg odds
+
+At normal luck. Change them in `Config.Rarities`.
+
+| Tier | Chance | Power |
+| --- | --- | --- |
+| Common | 60% | x1 |
+| Uncommon | 28% | x2 |
+| Rare | 10% | x4 |
+| Epic | 1.8% | x9 |
+| Legendary | 0.19% | x25 |
+| Mythic | 1 in 10,000 | x90 |
+| Secret | 1 in 200,000 | x400 |
+| Divine | 1 in 2,500,000 | x2,000 |
+
+A Legendary is guaranteed after 400 hatches without one. Luck raises Rare and above, the rarest tiers most.
+
 ## How it plays
 
 | System | What it does |
 | --- | --- |
 | Crystals | Pets attack by themselves; tapping adds damage and picks the target |
-| Pets | 500 pets: 24 eggs with 20 pets each (Common to Secret) and 20 exclusives, levels, Golden and Rainbow fusing, 3 weather mutations |
-| Islands | 8 islands, each with three eggs |
+| Pets | 113 pets, each with its own shape: 12 eggs with 8 pets each, one per tier, and 17 exclusives. Levels, Golden and Rainbow fusing, 3 weather mutations |
+| Islands | 12 islands, each with one egg themed to it |
 | Foundry | A personal plot with 10 machines that earn while you play and while you're offline |
 | Rebirth | Resets coins, islands and foundry for a permanent multiplier and Star Tokens |
 | Skill tree | 78 skills on 6 branches, bought with Star Tokens from rebirths, meteors and the Pet Index |
 | Events | Five kinds of weather, and a co-op Titan Meteor every 8 minutes |
-| Rewards | 25-step quest line, daily quests, login streak, playtime gifts, pet index, codes |
+| Rewards | 30-step quest line, daily quests, login streak, playtime gifts, pet index, codes |
 | Social | Trading, global leaderboards |
 
 Codes: `STARFALL`, `RELEASE`, `METEOR` (edit in `Config.Codes`).
@@ -39,7 +60,8 @@ Codes: `STARFALL`, `RELEASE`, `METEOR` (edit in `Config.Codes`).
 ## Changing things
 
 - `src/shared/Config.luau`: every price, chance, reward and timer
-- `src/shared/Pets.luau`: the pets; `PetModel.luau` builds their looks
+- `src/shared/Pets.luau`: the pets, their tiers and colours; `PetLooks.luau` draws each one
+- `src/shared/EggModel.luau`: the eggs
 - `src/shared/Skills.luau`: the skill tree
 - `src/shared/Catalog.luau`: the Robux store
 - `src/shared/Landscape.luau`: the shape of the islands (terrain is made when the game starts; the flat discs in Studio are only a preview)

@@ -6,6 +6,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Data = require(script.Parent.Data)
 local Economy = require(script.Parent.Economy)
 local Net = require(script.Parent.Net)
+local PetService = require(script.Parent.PetService)
 local Quests = require(script.Parent.Quests)
 
 local World = {}
@@ -64,6 +65,7 @@ function World.init()
 		profile.zone += 1
 		profile.bestZone = math.max(profile.bestZone, profile.zone)
 		Data.mark(player, "zone", "bestZone")
+		PetService.growPaid(player, profile)
 		Quests.track(player, "zone", 0)
 		Net.notify(player, `🏝️ {nextZone.name} unlocked!`, "epic")
 	end)

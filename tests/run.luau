@@ -52,30 +52,65 @@ end
 local Pets, Skills, Catalog = H.module("Pets"), H.module("Skills"), H.module("Catalog")
 local PetModel = H.module("PetModel", alice)
 do
-	local names, looks, twins = {}, {}, 0
+	local names, count, shapes, twins, broken, heaviest = {}, 0, {}, 0, {}, 0
 	for _, id in Pets.Order do
+		count += if names[id] then 0 else 1
 		names[id] = true
-		local def = Pets.Defs[id]
-		assert(PetModel.Species[def.species], `{id} has unknown species {def.species}`)
-		local look = `{def.species}|{def.gear}|{def.primary}|{def.secondary}|{def.accent}`
-		twins += if looks[look] then 1 else 0
-		looks[look] = true
-	end
-	local count = 0
-	for _ in names do
-		count += 1
-	end
-	check("exactly 500 pets with unique names", count == 500 and #Pets.Order == 500, tostring(count))
-	check("no two pets look the same", twins == 0, tostring(twins))
-	local eggsOk = #Pets.ByEgg == 24
-	for egg, list in Pets.ByEgg do
-		local sum = 0
-		for _, entry in Formulas.eggOdds(egg, 1) do
-			sum += entry.chance
+		local ok, model = pcall(PetModel.build, id, nil, nil)
+		if not ok then
+			table.insert(broken, id)
+			continue
 		end
-		eggsOk = eggsOk and #list == 20 and math.abs(sum - 1) < 1e-6
+		-- the shape alone, ignoring colours: size and place of every part
+		local shape, parts = {}, 0
+		for _, part in model:GetChildren() do
+			if part:IsA("BasePart") then
+				parts += 1
+				table.insert(shape, string.format("%.1f,%.1f,%.1f", part.Size.X, part.Size.Y, part.Position.Y))
+			end
+		end
+		heaviest = math.max(heaviest, parts)
+		local key = table.concat(shape, "|")
+		twins += if shapes[key] then 1 else 0
+		shapes[key] = true
 	end
-	check("24 eggs of 20 pets, odds add up to 100%", eggsOk)
+	check("113 pets with unique names", count == 113 and #Pets.Order == 113, tostring(count))
+	check("every pet can be built", #broken == 0, table.concat(broken, ", "))
+	check("every pet has its own shape", twins == 0, tostring(twins))
+	check("no pet is too heavy to draw", heaviest <= 125, tostring(heaviest))
+	local eggsOk = #Pets.ByEgg == 12 and #Config.Zones == 12
+	for egg, list in Pets.ByEgg do
+		local sum, last = 0, math.huge
+		for tier, entry in Formulas.eggOdds(egg, 1) do
+			sum += entry.chance
+			eggsOk = eggsOk and entry.chance < last and Config.Rarities[entry.rarity].order == tier
+			last = entry.chance
+		end
+		eggsOk = eggsOk and #list == 8 and math.abs(sum - 1) < 1e-6
+	end
+	check("one egg per island, 8 pets sorted by tier, each rarer than the last", eggsOk)
+	local odds, lucky = Formulas.eggOdds(1, 1), Formulas.eggOdds(1, 4.5)
+	check("the top tiers are very rare", odds[7].chance < 1e-5 and odds[8].chance < 1e-6)
+	check("luck helps the rarest tiers the most", lucky[8].chance / odds[8].chance > lucky[5].chance / odds[5].chance and lucky[5].chance > odds[5].chance)
+	local order = 0
+	local function low()
+		order += 1
+		return 0.999999
+	end
+	check("pity gives exactly a Legendary", Pets.Defs[Formulas.rollEgg(1, 1, Config.PITY - 1, low)].rarity == "Legendary")
+	local inEggs = {}
+	for _, list in Pets.ByEgg do
+		for _, id in list do
+			inEggs[id] = true
+		end
+	end
+	local onSale = 0
+	for _, product in Catalog.Products do
+		if product.pet then
+			onSale += if Pets.isPaid(product.pet) and not inEggs[product.pet] and not table.find(Pets.Meteor, product.pet) then 1 else 0
+		end
+	end
+	check("9 pets come only from the store", onSale == 9, tostring(onSale))
 	local reachable = 0
 	for _, skill in Skills.List do
 		local step, hops = skill, 0
@@ -144,7 +179,7 @@ H.fire(alice, "Hatch", 1, 1)
 H.advance(0.5)
 check("hatching far from the egg is refused", profile.hatched == 0)
 place(alice, Config.eggPosition(1) + V3.new(6, 0, 0))
-local prompt = find(H.service("Workspace").Map.Zones.Zone1.EggStand1, function(item)
+local prompt = find(H.service("Workspace").Map.Zones.Zone1.EggStand, function(item)
 	return item.ClassName == "ProximityPrompt"
 end)
 H.trigger(prompt)
@@ -165,35 +200,39 @@ H.advance(4)
 check("pity resets after a guaranteed Legendary", profile.pity == 0)
 
 -- fusing ----------------------------------------------------------------------------
+local basic = Pets.ByEgg[1][2]
 local uids = {}
-for i = 1, 4 do
-	uids[i] = PetService.give(alice, profile, { id = "Bark Pup" })
+for i = 1, Config.FUSE_COUNT do
+	uids[i] = PetService.give(alice, profile, { id = basic })
 end
-profile.pets[uids[4]].lock = true
+profile.pets[uids[#uids]].lock = true
 for uid, pet in profile.pets do
-	if pet.id == "Bark Pup" and not table.find(uids, uid) then
+	if pet.id == basic and not table.find(uids, uid) then
 		PetService.take(alice, profile, uid)
 	end
 end
 H.fire(alice, "Fuse", uids[1])
 H.advance(1)
-check("locked pets are not consumed", profile.pets[uids[1]].v == nil and profile.pets[uids[4]] ~= nil)
-profile.pets[uids[4]].lock = nil
+check("locked pets are not consumed", profile.pets[uids[1]].v == nil and profile.pets[uids[#uids]] ~= nil)
+profile.pets[uids[#uids]].lock = nil
 H.fire(alice, "Fuse", uids[1])
 H.advance(1)
 check("fusing makes a Golden", profile.pets[uids[1]].v == "Golden" and profile.pets[uids[2]] == nil)
 
 -- islands, foundry, upgrades, rebirth ----------------------------------------------------
-profile.coins = 1e12
-for _ = 2, 8 do
+profile.coins = 1e17
+local paidUid = PetService.give(alice, profile, { id = "Royal Corgi" })
+local paidPower = Formulas.petPower(profile.pets[paidUid])
+for _ = 2, 12 do
 	H.fire(alice, "UnlockZone")
 	H.advance(1)
 end
-check("all islands unlock", profile.zone == 8)
+check("all 12 islands unlock", profile.zone == 12)
+check("store pets grow with their owner", Formulas.petPower(profile.pets[paidUid]) > paidPower * 1000)
 H.fire(alice, "UnlockZone")
-H.fire(alice, "Teleport", 8)
+H.fire(alice, "Teleport", 12)
 H.advance(1)
-check("teleport works", (alice.Character.PrimaryPart.Position - Config.zoneCenter(8)).Magnitude < 100)
+check("teleport works", (alice.Character.PrimaryPart.Position - Config.zoneCenter(12)).Magnitude < 100)
 for i = 1, 10 do
 	H.fire(alice, "BuyMachine", i)
 	H.advance(0.3)
@@ -296,9 +335,13 @@ do
 	H.fire(alice, "Buy", "product", "starter")
 	H.advance(1)
 	check("the starter pack is once only", H.prompted == nil)
-	local luck = Economy.stats(alice).luck
+	local function luckNow() -- without the weather, which changes at random
+		local weather = Economy.weather
+		return Economy.stats(alice).luck / (weather and weather.luck or 1)
+	end
+	local luck = luckNow()
 	buy(557, "p5")
-	check("server luck doubles luck", math.abs(Economy.stats(alice).luck / luck - 2) < 1e-6)
+	check("server luck doubles luck", math.abs(luckNow() / luck - 2) < 1e-6)
 	H.fire(alice, "Buy", "pass", "vip")
 	H.advance(1)
 	check("no free passes outside Studio", alice:GetAttribute("Pass_vip") == nil)
@@ -307,11 +350,27 @@ do
 	H.advance(1)
 	H.studio = false
 	check("VIP gives a tag and 50% coins", alice.Character.HumanoidRootPart:FindFirstChild("VipTag") ~= nil and Economy.passes[alice].vip == true)
+	Economy.passes[alice].luck, Economy.passes[alice].luck2, Economy.passes[alice].luck3 = true, true, true
+	H.call(Economy.refresh, alice)
+	local boosted = luckNow()
+	Economy.passes[alice].luck, Economy.passes[alice].luck2, Economy.passes[alice].luck3 = nil, nil, nil
+	H.call(Economy.refresh, alice)
+	check("luck passes add up to 4.5x", math.abs(boosted / luckNow() - 4.5) < 1e-6, tostring(boosted / luckNow()))
+	for _, product in H.module("Catalog", alice).Products do
+		product.id = if product.key == "server" then 557 else product.id
+	end
+	check("luck is on sale here", H.module("StorePanel", alice).sellsLuck() == true)
+	alice:SetAttribute("CanBuyLuck", false)
+	H.prompted = nil
+	H.fire(alice, "Buy", "product", "server")
+	H.advance(1)
+	check("luck is refused and hidden where it is restricted", H.prompted == nil and H.module("StorePanel", alice).sellsLuck() == false)
+	alice:SetAttribute("CanBuyLuck", true)
 	Economy.passes[alice].vip = nil
 	alice:SetAttribute("Pass_vip", nil)
 	Economy.serverLuckUntil = 0
 	H.advance(12)
-	check("server luck ends by itself", math.abs(Economy.stats(alice).luck / luck - 1) < 1e-6, tostring(Economy.stats(alice).luck / luck))
+	check("server luck ends by itself", math.abs(luckNow() / luck - 1) < 1e-6, tostring(luckNow() / luck))
 end
 
 -- rewards -----------------------------------------------------------------------------------
@@ -375,6 +434,15 @@ local function startTrade()
 end
 startTrade()
 check("trade window opens for both", gui(alice, "Panels").TradeWindow.Visible and gui(bob, "Panels").TradeWindow.Visible)
+H.fire(alice, "TradePet", paidUid)
+H.advance(1)
+H.fire(alice, "TradeReady", true)
+H.fire(bob, "TradeReady", true)
+H.advance(7)
+check("store pets can't be traded", profile.pets[paidUid] ~= nil)
+if not PetService.isTrading(alice) then
+	startTrade()
+end
 local golden = uids[1]
 H.fire(alice, "TradePet", golden)
 H.fire(bob, "TradeGems", 200)
@@ -395,7 +463,7 @@ local total = PetService.count(profile) + PetService.count(bobProfile)
 H.advance(7)
 local bobHas = false
 for _, pet in bobProfile.pets do
-	bobHas = bobHas or (pet.id == "Bark Pup" and pet.v == "Golden")
+	bobHas = bobHas or (pet.id == basic and pet.v == "Golden")
 end
 check("trade swaps pet for gems", profile.pets[golden] == nil and bobHas and profile.gems == gems + 200 and bobProfile.gems == 300)
 check("trade never duplicates", PetService.count(profile) + PetService.count(bobProfile) == total)
@@ -450,12 +518,20 @@ do -- a save from the first version
 	local copy = H.service("HttpService"):JSONDecode(H.service("HttpService"):JSONEncode(old))
 	copy.version, copy.skills, copy.receipts, copy.bought = 1, nil, nil, nil
 	copy.talents, copy.tokens, copy.indexClaimed = { tPower = 2, tSlots = 1 }, 1, 9
+	-- old names: one that exists no more, one that moved to another island, one retired meteor pet
+	copy.pets = { ["1"] = { id = "Worldroot Elder", v = "Golden", lv = 7 }, ["2"] = { id = "Gummy Bear" }, ["3"] = { id = "Gravity Whale" } }
+	copy.equipped, copy.index = { "1" }, { ["Worldroot Elder"] = true, ["Acorn Piglet"] = true, ["Moss Mouse"] = true, ["Gravity Whale"] = true }
 	H.store.Profiles_v1["1010"] = { data = copy }
 	local erin = H.join("Erin", 1010)
 	H.advance(8)
 	local moved = Data.get(erin)
 	check("old talents are refunded as Star Tokens", moved ~= nil and moved.talents == nil and moved.tokens == 1 + 1 + 1 + 5 and next(moved.skills) == nil, moved and tostring(moved.tokens))
-	check("index rewards can be claimed again from where they stand", moved ~= nil and moved.indexClaimed <= 9 and moved.indexClaimed == math.min(9, Formulas.indexCount(moved.index) // 25))
+	check("index rewards follow the new index", moved ~= nil and Formulas.indexCount(moved.index) == 3 and moved.indexClaimed == 0)
+	local first = moved and moved.pets["1"]
+	check(
+		"old pets become the same tier on the same island",
+		first ~= nil and first.id == Pets.ByEgg[1][7] and first.v == "Golden" and first.lv == 7 and moved.pets["2"].id == Pets.ByEgg[7][2] and Pets.Defs[moved.pets["3"].id].source == "meteor"
+	)
 	H.leave(erin)
 	H.advance(3)
 end

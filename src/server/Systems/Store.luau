@@ -3,6 +3,7 @@
 -- remembered in the profile, and a purchase is only confirmed after the profile has really been saved.
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
@@ -63,6 +64,9 @@ local function grantProduct(player: Player, profile: any, product: any)
 			Economy.addPotion(player, id, product.potions)
 		end
 	end
+	if product.luckPotions then
+		Economy.addPotion(player, "luck", product.luckPotions)
+	end
 	if product.pet then
 		-- Paid pets arrive even if the backpack is full.
 		PetService.give(player, profile, { id = product.pet })
@@ -118,6 +122,13 @@ function Store.init()
 			character:WaitForChild("HumanoidRootPart", 10)
 			vipTag(player)
 		end)
+		-- Some countries restrict paid random items. Luck is only sold once Roblox says it is fine for this player.
+		task.spawn(function()
+			local ok, policy = pcall(function()
+				return PolicyService:GetPolicyInfoForPlayerAsync(player)
+			end)
+			player:SetAttribute("CanBuyLuck", if ok then not policy.ArePaidRandomItemsRestricted else RunService:IsStudio())
+		end)
 		for _, pass in Catalog.Passes do
 			if pass.id > 0 then
 				task.spawn(function()
@@ -149,6 +160,8 @@ function Store.init()
 			if item.key == key then
 				if (item.once and profile.bought[key]) or player:GetAttribute(`Pass_{key}`) then
 					Net.notify(player, "You already own this.", "bad")
+				elseif Catalog.sellsLuck(item) and not player:GetAttribute("CanBuyLuck") then
+					Net.notify(player, "This isn't available in your region.", "bad")
 				elseif item.id > 0 and kind == "pass" then
 					MarketplaceService:PromptGamePassPurchase(player, item.id)
 				elseif item.id > 0 then

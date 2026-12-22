@@ -13,6 +13,10 @@ local TOPS: { { any } } = {
 	{ M.Basalt, M.CrackedLava },
 	{ M.Mud, M.LeafyGrass },
 	{ M.Glacier, nil },
+	{ M.Pavement, M.Limestone },
+	{ M.Concrete, M.Snow },
+	{ M.Cobblestone, M.LeafyGrass },
+	{ M.Asphalt, M.Brick },
 	{ M.Slate, nil },
 }
 Landscape.WATER_LEVEL = -1
@@ -41,6 +45,12 @@ Landscape.Colors = {
 	[M.Mud] = Color3.fromRGB(76, 88, 82),
 	[M.Glacier] = Color3.fromRGB(176, 142, 236),
 	[M.Slate] = Color3.fromRGB(70, 72, 128),
+	[M.Pavement] = Color3.fromRGB(255, 184, 216),
+	[M.Limestone] = Color3.fromRGB(255, 244, 232),
+	[M.Concrete] = Color3.fromRGB(124, 146, 184),
+	[M.Cobblestone] = Color3.fromRGB(94, 82, 122),
+	[M.Asphalt] = Color3.fromRGB(50, 48, 78),
+	[M.Brick] = Color3.fromRGB(78, 70, 122),
 	[M.Ground] = Color3.fromRGB(134, 100, 76),
 	[M.Rock] = Color3.fromRGB(112, 104, 120),
 }
@@ -65,10 +75,8 @@ function Landscape.surface(island: Island, x: number, z: number): (number, numbe
 	end
 	local hill = smooth(island.radius - 17, island.radius - 5, distance) * (3.5 + math.noise(dx * 0.035, dz * 0.035, island.zone * 7.3) * 9)
 	hill *= smooth(16, 30, math.abs(dx))
-	for tier = 1, 3 do
-		local egg = Config.eggPosition((island.zone - 1) * 3 + tier)
-		hill *= smooth(11, 21, math.sqrt((x - egg.X) ^ 2 + (z - egg.Z) ^ 2))
-	end
+	local egg = Config.eggPosition(island.zone)
+	hill *= smooth(15, 26, math.sqrt((x - egg.X) ^ 2 + (z - egg.Z) ^ 2))
 	local along = dx * RIVER.X + dz * RIVER.Z
 	local across = math.abs(dx * RIVER.Z - dz * RIVER.X)
 	local pond = Config.pondPosition(island.zone)

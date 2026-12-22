@@ -12,10 +12,21 @@ local C = Kit.Colors
 local LEFT = Enum.TextXAlignment.Left
 local ROBUX = utf8.char(0xE002)
 local player = Players.LocalPlayer
-local TABS = { { "Featured", "gift", C.gold }, { "Passes", "crown", C.purple }, { "Gems", "gem", C.blue }, { "Boosts", "clover", C.green }, { "Pets", "paw", C.pink } }
+local TABS =
+	{ { "Featured", "gift", C.gold }, { "Pets", "paw", C.pink }, { "Luck", "clover", C.green }, { "Passes", "crown", C.purple }, { "Gems", "gem", C.blue }, { "Boosts", "potionLuck", C.teal } }
 
 local function visible(item)
-	return item.id > 0 or RunService:IsStudio()
+	return (item.id > 0 or RunService:IsStudio()) and (not Catalog.sellsLuck(item) or player:GetAttribute("CanBuyLuck") == true)
+end
+function StorePanel.sellsLuck()
+	for _, list in { Catalog.Passes, Catalog.Products } do
+		for _, item in list do
+			if item.luck and visible(item) then
+				return true
+			end
+		end
+	end
+	return false
 end
 function StorePanel.available()
 	for _, list in { Catalog.Passes, Catalog.Products } do
@@ -82,7 +93,7 @@ function StorePanel.start()
 	local function tile(parent, kind, item, order, color)
 		local card = Kit.card(parent, { color = color, order = order })
 		if item.pet then
-			Kit.petView(card, { id = item.pet }, { size = UDim2.new(1, 0, 1, -76), pos = UDim2.fromOffset(0, 20) })
+			Kit.petView(card, { id = item.pet }, { size = UDim2.new(1, 0, 1, -76), pos = UDim2.fromOffset(0, 24) })
 		else
 			Kit.icon(card, item.icon, { size = UDim2.fromOffset(92, 92), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, 28) })
 			Kit.label(card, { text = item.text, height = 15, font = Kit.Body, stroke = 0, wrap = true, size = UDim2.new(1, -12, 0, 56), pos = UDim2.new(0, 6, 1, -112) })
@@ -132,7 +143,7 @@ function StorePanel.start()
 					end
 					Kit.label(card, { text = item.name, height = 26, size = UDim2.new(1, -20, 0, 36), pos = UDim2.fromOffset(10, 8) })
 					Kit.label(card, {
-						text = if item.pet then "Our rarest exclusive pet. Not from any egg." else item.text,
+						text = if item.pet then "Only in this store, never in an egg. It grows with you on every new island." else item.text,
 						height = 15,
 						font = Kit.Body,
 						stroke = 0,
@@ -146,15 +157,27 @@ function StorePanel.start()
 		elseif current == "Passes" then
 			local list = grid(174, 230)
 			for order, item in Catalog.Passes do
-				if visible(item) then
+				if visible(item) and not item.section then
 					tile(list, "pass", item, order, C.purple)
 				end
+			end
+		elseif current == "Luck" then
+			local list = grid(236, 240)
+			for kind, items in { pass = Catalog.Passes, product = Catalog.Products } do
+				for order, item in items do
+					if item.section == "Luck" and visible(item) then
+						tile(list, kind, item, order + (if kind == "pass" then 0 else 100), if kind == "pass" then C.green else C.blue)
+					end
+				end
+			end
+			if #list:GetChildren() <= 2 then
+				Kit.label(content, { text = "Nothing here right now.", height = 20, size = UDim2.new(1, 0, 0, 40), pos = UDim2.fromOffset(0, 200) })
 			end
 		else
 			local list = if current == "Pets" then grid(236, 236) elseif current == "Gems" then grid(360, 232) else grid(236, 240)
 			for order, item in Catalog.Products do
 				if item.section == current and visible(item) then
-					tile(list, "product", item, order, if current == "Gems" then C.purple elseif current == "Boosts" then C.blue else C.pink)
+					tile(list, "product", item, order, if current == "Gems" then C.purple elseif current == "Boosts" then C.teal else C.pink)
 				end
 			end
 		end
@@ -193,6 +216,11 @@ function StorePanel.start()
 		end
 	end
 	State.watch({ "bought" }, update)
+	player:GetAttributeChangedSignal("CanBuyLuck"):Connect(function()
+		if panel.isOpen then
+			draw()
+		end
+	end)
 	for _, pass in Catalog.Passes do
 		player:GetAttributeChangedSignal(`Pass_{pass.key}`):Connect(update)
 	end

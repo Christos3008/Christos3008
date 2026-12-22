@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local Pets = require(ReplicatedStorage.Shared.Pets)
 local Kit = require(script.Parent.Kit)
 local State = require(script.Parent.State)
 
@@ -129,7 +130,7 @@ function TradePanel.start()
 		end
 		local list = {}
 		for _, uid in Formulas.bestPets(State.profile.pets) do
-			if not State.profile.pets[uid].lock and not offered[uid] then
+			if not State.profile.pets[uid].lock and not offered[uid] and not Pets.isPaid(State.profile.pets[uid].id) then
 				table.insert(list, uid)
 			end
 		end

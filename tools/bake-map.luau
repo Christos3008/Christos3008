@@ -285,6 +285,276 @@ function D.lily(g, at, s)
 		part(g, "Round", v(0.4, 0.3, 1) * s, at * CFrame.new(0, 0.3 * s, 0) * CFrame.Angles(0, i * 1.257, 0) * CFrame.Angles(0.5, 0, 0) * CFrame.new(0, 0, -0.45 * s), rgb(255, 176, 210), nil, GHOST)
 	end
 end
+-- Sugar Summit
+local PINK, CREAM, CHERRY = rgb(255, 150, 196), rgb(255, 250, 240), rgb(236, 60, 96)
+local SWEETS = { rgb(255, 120, 170), rgb(120, 210, 255), rgb(255, 214, 90), rgb(150, 226, 140), rgb(190, 150, 255) }
+function D.lollipop(g, at, s)
+	local tone = SWEETS[math.floor(rand(1, 5.99))]
+	rod(g, (at * CFrame.new(0, -1, 0)).Position, (at * CFrame.new(0, 8 * s, 0)).Position, 0.8 * s, CREAM)
+	local disk = at * CFrame.new(0, 11 * s, 0) * CFrame.Angles(0, math.pi / 2, 0)
+	part(g, "Cylinder", v(1.5, 7.6, 7.6) * s, disk, tone)
+	for i = 0, 8 do -- a swirl on both faces
+		local t, r = i * 0.75, (0.3 + i * 0.34) * s
+		part(g, "Ball", Vector3.one * (0.9 + i * 0.07) * s, disk * CFrame.new(0, math.cos(t) * r, math.sin(t) * r) * CFrame.new(0.55 * s, 0, 0), CREAM, nil, GHOST)
+		part(g, "Ball", Vector3.one * (0.9 + i * 0.07) * s, disk * CFrame.new(-0.55 * s, math.cos(t) * r, math.sin(t) * r), CREAM, nil, GHOST)
+	end
+	part(g, "Round", v(2.6, 1, 0.7) * s, at * CFrame.new(0, 7.2 * s, 0) * CFrame.Angles(0, 0, 0.3), CHERRY, nil, GHOST)
+end
+function D.cane(g, at, s)
+	local last = at * v(0, -1, 0)
+	for i = 1, 12 do
+		local next
+		if i <= 6 then
+			next = at * v(0, i * 1.6 * s, 0)
+		else
+			local t = (i - 6) / 6 * math.pi * 1.1
+			next = at * v((1 - math.cos(t)) * 2 * s, (9.6 + math.sin(t) * 2.2) * s, 0)
+		end
+		rod(g, last, next, 1.3 * s, if i % 2 == 0 then CREAM else CHERRY, nil, { CanCollide = i < 7 })
+		last = next
+	end
+end
+function D.gumdrop(g, at, s)
+	for i = 0, 2 do
+		local size, tone = (1 - i * 0.22) * s, SWEETS[math.floor(rand(1, 5.99))]
+		local spot = at * CFrame.new(math.cos(i * 2.2) * 2.4 * s, 0, math.sin(i * 2.2) * 2.4 * s)
+		part(g, "Round", v(4.4, 5, 4.4) * size, spot * CFrame.new(0, 1.2 * size, 0), tone, M.Glass, { Transparency = 0.08 })
+		for k = 0, 4 do
+			part(
+				g,
+				"Block",
+				Vector3.one * 0.3 * size,
+				spot * CFrame.new(math.cos(k * 1.3) * 1.7 * size, (2 + k % 3 * 0.5) * size, math.sin(k * 1.3) * 1.7 * size) * CFrame.Angles(k, k, 0),
+				CREAM,
+				nil,
+				GHOST
+			)
+		end
+	end
+end
+function D.cupcake(g, at, s)
+	for i = 0, 9 do
+		local t = i / 10 * math.pi * 2
+		part(
+			g,
+			"Block",
+			v(2.1, 4.4, 1.2) * s,
+			at * CFrame.new(math.cos(t) * 2.5 * s, 1.8 * s, math.sin(t) * 2.5 * s) * CFrame.Angles(0, math.pi / 2 - t, 0) * CFrame.Angles(0.16, 0, 0),
+			if i % 2 == 0 then rgb(150, 94, 70) else rgb(180, 118, 88)
+		)
+	end
+	for i = 0, 3 do
+		local w = (8 - i * 2) * s
+		part(g, "Round", v(w, 2.6 * s, w), at * CFrame.new(0, (4.6 + i * 1.6) * s, 0), if i % 2 == 0 then PINK else rgb(255, 206, 226))
+	end
+	part(g, "Ball", Vector3.one * 1.8 * s, at * CFrame.new(0, 11.4 * s, 0), CHERRY, nil, GHOST)
+end
+function D.candytree(g, at, s)
+	D.tree(g, at, s, SWEETS[1], rgb(255, 214, 234))
+end
+-- Storm Spire
+local CLOUD, STEEL, BOLT = rgb(232, 240, 252), rgb(84, 98, 132), rgb(255, 226, 80)
+local function cloud(g, cf, s, tone)
+	for i = 0, 4 do
+		part(
+			g,
+			"Round",
+			v(4.4 - i % 2, 2.8, 3.8) * s,
+			cf * CFrame.new((i - 2) * 1.8 * s, (if i == 2 then 0.8 else i % 2 * 0.3) * s, (i % 2 - 0.5) * 1.6 * s),
+			tone:Lerp(rgb(255, 255, 255), i % 3 * 0.12),
+			nil,
+			GHOST
+		)
+	end
+end
+local function bolt(g, cf, s)
+	part(g, "Block", v(0.7, 3, 0.4) * s, cf * CFrame.new(0.3 * s, 1.9 * s, 0) * CFrame.Angles(0, 0, -0.4), BOLT, M.Neon, GHOST)
+	part(g, "Block", v(2.2, 0.6, 0.4) * s, cf * CFrame.new(0, 0.6 * s, 0) * CFrame.Angles(0, 0, 0.3), BOLT, M.Neon, GHOST)
+	part(g, "Block", v(0.6, 3, 0.4) * s, cf * CFrame.new(-0.3 * s, -0.8 * s, 0) * CFrame.Angles(0, 0, -0.4), BOLT, M.Neon, GHOST)
+end
+function D.stormrock(g, at, s) -- jagged rock with a small storm of its own
+	for i, o in { { 0, 0, 13 }, { 2.4, 1, 8 }, { -2.2, -1, 9.5 }, { 0.6, -2.4, 6 } } do
+		part(
+			g,
+			"Block",
+			v(3.4 - i * 0.3, o[3], 3.2 - i * 0.3) * s,
+			at * CFrame.new(o[1] * s, o[3] * 0.4 * s, o[2] * s) * CFrame.Angles(o[2] * 0.06, i, -o[1] * 0.06),
+			STEEL:Lerp(rgb(140, 156, 196), i * 0.14),
+			M.Slate
+		)
+	end
+	cloud(g, at * CFrame.new(0, 15 * s, 0), 1.1 * s, rgb(150, 166, 200))
+	bolt(g, at * CFrame.new(2.8 * s, 11 * s, -1), s)
+end
+function D.cloudpuff(g, at, s)
+	cloud(g, at * CFrame.new(0, 1 * s, 0), 1.3 * s, CLOUD)
+end
+function D.turbine(g, at, s)
+	rod(g, (at * CFrame.new(0, -1, 0)).Position, (at * CFrame.new(0, 16 * s, 0)).Position, 1.2 * s, rgb(238, 242, 250), M.Metal)
+	local hub = at * CFrame.new(0, 16 * s, -1.2 * s)
+	part(g, "Round", v(1.8, 1.8, 3) * s, hub * CFrame.new(0, 0, 0.6 * s), rgb(238, 242, 250), M.Metal, GHOST)
+	for i = 0, 2 do
+		part(g, "Round", v(1.1, 8, 0.35) * s, hub * CFrame.Angles(0, 0, i * 2.094 + 0.4) * CFrame.new(0, 4 * s, 0), rgb(255, 255, 255), nil, GHOST)
+		part(g, "Round", v(0.8, 1.6, 0.4) * s, hub * CFrame.Angles(0, 0, i * 2.094 + 0.4) * CFrame.new(0, 7 * s, 0), rgb(255, 120, 90), nil, GHOST)
+	end
+end
+function D.lightningrod(g, at, s)
+	rod(g, (at * CFrame.new(0, -1, 0)).Position, (at * CFrame.new(0, 14 * s, 0)).Position, 0.9 * s, STEEL, M.Metal)
+	for i = 0, 3 do
+		part(
+			g,
+			"Cylinder",
+			v(0.5, 3.6 - i * 0.7, 3.6 - i * 0.7) * s,
+			at * CFrame.new(0, (5 + i * 2.4) * s, 0) * UP,
+			if i % 2 == 0 then rgb(216, 150, 90) else BOLT,
+			if i % 2 == 0 then M.Metal else M.Neon,
+			GHOST
+		)
+	end
+	part(g, "Ball", Vector3.one * 2.2 * s, at * CFrame.new(0, 14.8 * s, 0), rgb(150, 236, 255), M.Neon, GHOST)
+	part(g, "Block", v(4, 1.6, 4) * s, at * CFrame.new(0, 0.3 * s, 0), STEEL, M.DiamondPlate)
+end
+-- Haunted Hollow
+local DEAD, STONEY, GLOW = rgb(66, 50, 60), rgb(136, 134, 156), rgb(255, 200, 70)
+function D.deadtree(g, at, s)
+	local top = (at * CFrame.new(0.8 * s, 9 * s, 0)).Position
+	rod(g, (at * CFrame.new(0, -1, 0)).Position, (at * CFrame.new(-0.6 * s, 5 * s, 0)).Position, 1.9 * s, DEAD, M.Wood)
+	rod(g, (at * CFrame.new(-0.6 * s, 5 * s, 0)).Position, top, 1.4 * s, DEAD, M.Wood)
+	for i = 0, 4 do
+		local t = i * 1.257
+		local from = (at * CFrame.new(0, (5 + i * 0.9) * s, 0)).Position
+		local elbow = (at * CFrame.new(math.cos(t) * 3.4 * s, (7.4 + i * 0.9) * s, math.sin(t) * 3.4 * s)).Position
+		rod(g, from, elbow, 0.75 * s, DEAD, M.Wood, GHOST)
+		rod(g, elbow, (at * CFrame.new(math.cos(t + 0.5) * 5 * s, (10 + i * 0.9) * s, math.sin(t + 0.5) * 5 * s)).Position, 0.4 * s, DEAD, M.Wood, GHOST)
+		rod(g, elbow, (at * CFrame.new(math.cos(t - 0.6) * 5.2 * s, (8 + i * 0.9) * s, math.sin(t - 0.6) * 5.2 * s)).Position, 0.35 * s, DEAD, M.Wood, GHOST)
+	end
+	local lamp = at * CFrame.new(3.6 * s, 5.8 * s, 0)
+	part(g, "Block", v(0.1, 2.2, 0.1) * s, lamp * CFrame.new(0, 1.6 * s, 0), DEAD, nil, GHOST)
+	part(g, "Round", v(1.7, 1.9, 1.7) * s, lamp, GLOW, M.Neon, GHOST)
+end
+function D.grave(g, at, s)
+	for i = 0, 2 do
+		local cf = at * CFrame.new((i - 1) * 3.6 * s, 0, i % 2 * 1.4 * s) * CFrame.Angles(0.08 * (i - 1), 0.2 * (i - 1), 0.1 * (1 - i))
+		if i == 1 then
+			part(g, "Block", v(0.9, 5, 0.8) * s, cf * CFrame.new(0, 2 * s, 0), STONEY, M.Slate)
+			part(g, "Block", v(3, 0.9, 0.8) * s, cf * CFrame.new(0, 3.2 * s, 0), STONEY, M.Slate)
+		else
+			part(g, "Block", v(2.6, 2.8, 0.8) * s, cf * CFrame.new(0, 1 * s, 0), STONEY, M.Slate)
+			part(g, "Cylinder", v(0.8, 2.6, 2.6) * s, cf * CFrame.new(0, 2.4 * s, 0) * CFrame.Angles(0, math.pi / 2, 0), STONEY, M.Slate)
+			part(g, "Block", v(1.4, 0.24, 0.1) * s, cf * CFrame.new(0, 2.3 * s, -0.42 * s), rgb(70, 66, 90), nil, GHOST)
+		end
+		part(g, "Round", v(2.8, 0.8, 3.6) * s, cf * CFrame.new(0, 0, -2 * s), rgb(84, 66, 76), M.Ground, GHOST)
+	end
+end
+function D.pumpkin(g, at, s)
+	for k = 0, 1 do
+		local w = (if k == 0 then 1 else 0.55) * s
+		local cf = at * CFrame.new(k * 4.4 * s, 1.5 * w, k * 1.2 * s) * CFrame.Angles(0, -k * 0.5, 0)
+		for i = 0, 5 do
+			local t = i * 1.047
+			part(
+				g,
+				"Round",
+				v(3, 4.4, 3) * w,
+				cf * CFrame.new(math.cos(t) * 1.3 * w, 0, math.sin(t) * 1.3 * w),
+				if i % 2 == 0 then rgb(255, 138, 44) else rgb(230, 112, 34),
+				nil,
+				{ CanCollide = i % 2 == 0 }
+			)
+		end
+		for _, side in { -1, 1 } do
+			part(g, "Block", v(0.9, 0.9, 0.5) * w, cf * CFrame.new(side * 0.9 * w, 0.6 * w, -2.55 * w) * CFrame.Angles(0, 0, 0.785), GLOW, M.Neon, GHOST)
+		end
+		part(g, "Block", v(2.4, 0.5, 0.5) * w, cf * CFrame.new(0, -0.7 * w, -2.65 * w), GLOW, M.Neon, GHOST)
+		part(g, "Block", v(0.6, 1.4, 0.6) * w, cf * CFrame.new(0, 2.6 * w, 0) * CFrame.Angles(0, 0, 0.25), rgb(90, 130, 60), nil, GHOST)
+	end
+end
+function D.lantern(g, at, s)
+	rod(g, (at * CFrame.new(0, -1, 0)).Position, (at * CFrame.new(0, 9 * s, 0)).Position, 0.7 * s, rgb(40, 34, 54), M.Metal)
+	rod(g, (at * CFrame.new(0, 9 * s, 0)).Position, (at * CFrame.new(2.6 * s, 9.6 * s, 0)).Position, 0.5 * s, rgb(40, 34, 54), M.Metal, GHOST)
+	part(g, "Block", v(1.7, 2.2, 1.7) * s, at * CFrame.new(2.6 * s, 7.6 * s, 0), rgb(150, 255, 150), M.Neon, GHOST)
+	part(g, "Block", v(2.2, 0.4, 2.2) * s, at * CFrame.new(2.6 * s, 8.9 * s, 0), rgb(40, 34, 54), M.Metal, GHOST)
+	for i = -2, 2 do -- a bit of crooked fence
+		part(g, "Block", v(0.4, 3.4 + i % 2 * 0.6, 0.4) * s, at * CFrame.new(i * 1.7 * s, 1.2 * s, 2 * s) * CFrame.Angles(0, 0, i * 0.05), rgb(46, 38, 60), M.Metal, GHOST)
+	end
+	part(g, "Block", v(8, 0.35, 0.3) * s, at * CFrame.new(0, 2 * s, 2 * s), rgb(46, 38, 60), M.Metal, GHOST)
+end
+-- Neon City
+local NEONS = { rgb(0, 236, 255), rgb(255, 62, 164), rgb(170, 110, 255), rgb(120, 255, 150) }
+function D.tower(g, at, s)
+	local h, w, tone = rand(16, 30) * s, rand(6, 8.4) * s, NEONS[math.floor(rand(1, 4.99))]
+	local dark = rgb(38, 34, 66):Lerp(rgb(70, 60, 110), rand(0, 1))
+	part(g, "Block", v(w, h, w), at * CFrame.new(0, h / 2 - 1.5, 0), dark, M.Metal)
+	part(g, "Block", v(w * 0.7, h * 0.22, w * 0.7), at * CFrame.new(0, h * 1.08 - 1.5, 0), dark, M.Metal, { CanCollide = false })
+	local rows = math.floor(h / 4)
+	for i = 1, rows do -- bands of lit windows wrap all four sides
+		part(
+			g,
+			"Block",
+			v(w * (if i % 3 == 0 then 1.03 else 0.72), if i % 3 == 0 then 0.35 else 1.3, w * 1.02),
+			at * CFrame.new(0, i * 4 - 2.4, 0),
+			if i % 3 == 0 then tone else rgb(255, 226, 150),
+			M.Neon,
+			GHOST
+		)
+		if i % 3 ~= 0 then
+			part(g, "Block", v(w * 1.02, 1.3, w * 0.72), at * CFrame.new(0, i * 4 - 2.4, 0), rgb(150, 220, 255), M.Neon, GHOST)
+		end
+	end
+	rod(g, (at * CFrame.new(0, h * 1.18 - 1.5, 0)).Position, (at * CFrame.new(0, h * 1.18 + 3, 0)).Position, 0.4, rgb(120, 116, 160), M.Metal, GHOST)
+	part(g, "Ball", Vector3.one * 1.1, at * CFrame.new(0, h * 1.18 + 3.4, 0), rgb(255, 70, 90), M.Neon, GHOST)
+end
+function D.neonpalm(g, at, s)
+	local tone = NEONS[math.floor(rand(1, 4.99))]
+	for i = 0, 4 do
+		part(
+			g,
+			"Cylinder",
+			v(2.3, 0.9, 0.9) * s,
+			at * CFrame.new(i * i * 0.08 * s, (i * 2.1 + 0.4) * s, 0) * CFrame.Angles(0, 0, -i * 0.07) * UP,
+			if i % 2 == 0 then rgb(255, 62, 164) else rgb(120, 60, 200),
+			M.Neon
+		)
+	end
+	for i = 0, 6 do
+		local leaf = at * CFrame.new(1.5 * s, 10 * s, 0) * CFrame.Angles(0, i * 0.8976, 0)
+		part(g, "Round", v(0.8, 0.3, 4) * s, leaf * CFrame.Angles(0.35, 0, 0) * CFrame.new(0, 0, -1.8 * s), tone, M.Neon, GHOST)
+		part(g, "Round", v(0.65, 0.3, 3.2) * s, leaf * CFrame.new(0, 0.6 * s, -4.4 * s) * CFrame.Angles(-0.6, 0, 0), tone:Lerp(rgb(255, 255, 255), 0.25), M.Neon, GHOST)
+	end
+end
+function D.sign(g, at, s)
+	local tone = NEONS[math.floor(rand(1, 4.99))]
+	for _, side in { -1, 1 } do
+		rod(g, (at * CFrame.new(side * 2.6 * s, -1, 0)).Position, (at * CFrame.new(side * 2.6 * s, 7 * s, 0)).Position, 0.5 * s, rgb(90, 86, 130), M.Metal)
+	end
+	part(g, "Block", v(8.4, 5, 0.7) * s, at * CFrame.new(0, 8.6 * s, 0), rgb(24, 20, 48), M.Metal)
+	for _, y in { 6.2, 11 } do
+		part(g, "Block", v(8.6, 0.35, 0.9) * s, at * CFrame.new(0, y * s, 0), tone, M.Neon, GHOST)
+	end
+	for _, x in { -4.2, 4.2 } do
+		part(g, "Block", v(0.35, 5, 0.9) * s, at * CFrame.new(x * s, 8.6 * s, 0), tone, M.Neon, GHOST)
+	end
+	for i = 0, 2 do -- arrows, readable from both sides
+		part(g, "Block", v(0.5, 2, 0.95) * s, at * CFrame.new((i - 1) * 2 * s, 9.2 * s, 0) * CFrame.Angles(0, 0, 0.785), NEONS[i + 1], M.Neon, GHOST)
+		part(g, "Block", v(0.5, 2, 0.95) * s, at * CFrame.new((i - 1) * 2 * s, 8 * s, 0) * CFrame.Angles(0, 0, -0.785), NEONS[i + 1], M.Neon, GHOST)
+	end
+end
+function D.hologram(g, at, s)
+	local tone = NEONS[math.floor(rand(1, 4.99))]
+	part(g, "Cylinder", v(1.4, 4.4, 4.4) * s, at * CFrame.new(0, 0.3 * s, 0) * UP, rgb(50, 46, 84), M.DiamondPlate)
+	part(g, "Cylinder", v(0.3, 3.4, 3.4) * s, at * CFrame.new(0, 1.1 * s, 0) * UP, tone, M.Neon, GHOST)
+	for i = 0, 1 do
+		part(
+			g,
+			"Block",
+			Vector3.one * 2.6 * s,
+			at * CFrame.new(0, 5 * s, 0) * CFrame.Angles(0.78 * i + 0.4, 0.6 * i, 0.6),
+			tone,
+			M.Neon,
+			{ CanCollide = false, CanTouch = false, CastShadow = false, Transparency = 0.35 }
+		)
+	end
+end
 local THEMES = {
 	{ "tree", "blossom", "tree", "rock", "bush" },
 	{ "palm", "palm", "coral", "rock", "palm" },
@@ -293,6 +563,10 @@ local THEMES = {
 	{ "lava", "lava", "spire", "rock", "lava" },
 	{ "mushroom", "mushroom", "tree", "rock", "mushroom" },
 	{ "spire", "spire", "pillar", "rock", "spire" },
+	{ "lollipop", "cane", "gumdrop", "cupcake", "candytree" },
+	{ "stormrock", "cloudpuff", "turbine", "lightningrod", "cloudpuff" },
+	{ "deadtree", "grave", "pumpkin", "deadtree", "lantern" },
+	{ "tower", "neonpalm", "tower", "sign", "hologram" },
 	{ "star", "star", "spire", "pillar", "rock" },
 }
 
@@ -488,30 +762,30 @@ for i, zone in Config.Zones do
 		part(g, "Block", v(20.5, 9, 0.6), CFrame.new(0, 4.5, gateZ), zone.accent, M.ForceField, { Name = "Gate", CastShadow = false, Transparency = 0.2 })
 	end
 
-	-- three egg stands
-	local eggs = {}
-	for tier = 1, 3 do
-		local e = Config.eggPosition((i - 1) * 3 + tier)
-		table.insert(eggs, e)
-		local stand = group(`EggStand{tier}`, g)
-		disc(stand, e, 9.5, 0.7, 1.8, zone.rock, M.Slate)
-		disc(stand, e, 7.6, 1.3, 1.4, pale, M.Neon, GHOST)
-		disc(stand, e, 6.8, 2.2, 2, zone.rock:Lerp(Color3.new(1, 1, 1), 0.3), M.Marble)
-		for k = 0, tier * 2 + 1 do -- more pillars for better eggs
-			local t = k / (tier * 2 + 2) * math.pi * 2 + 0.4
-			local at = e + v(math.cos(t) * 8.4, 0, math.sin(t) * 8.4)
-			part(stand, "Cylinder", v(3.4, 1, 1), CFrame.new(at + v(0, 2, 0)) * UP, zone.rock:Lerp(Color3.new(1, 1, 1), 0.35), M.Marble)
-			part(stand, "Round", Vector3.one * 1.4, CFrame.new(at + v(0, 4.3, 0)), if tier == 3 then rgb(255, 214, 90) else pale, M.Neon, GHOST)
-		end
-		local egg = EggModel.build((i - 1) * 3 + tier, CFrame.new(e + v(0, 7.6, 0)), 8 + tier * 0.8)
-		egg.Parent = stand
-		local tag = part(stand, "Block", v(1, 1, 1), CFrame.new(e + v(0, 15.5, 0)), rgb(255, 255, 255), nil, { Transparency = 1, CanCollide = false, Name = "Tag" })
-		text(billboard(tag, v(17, 5, 0), Vector3.zero, 170), { Name = "Label", Size = UDim2.fromScale(1, 1), Text = Config.eggName((i - 1) * 3 + tier), TextColor3 = pale })
+	-- the island's egg, on a round stage with columns and floating lights
+	local e = Config.eggPosition(i)
+	local stand = group("EggStand", g)
+	disc(stand, e, 14, 0.7, 1.8, zone.rock, M.Slate)
+	disc(stand, e, 12, 1.3, 1.4, pale, M.Neon, GHOST)
+	disc(stand, e, 11.2, 1.9, 1.6, zone.rock:Lerp(Color3.new(1, 1, 1), 0.3), M.Marble)
+	disc(stand, e, 7.4, 2.7, 1.6, zone.rock:Lerp(Color3.new(1, 1, 1), 0.12), M.Slate)
+	disc(stand, e, 6.6, 2.9, 0.6, zone.accent, M.Neon, GHOST)
+	for k = 0, 7 do
+		local t = k / 8 * math.pi * 2 + 0.39
+		local at = e + v(math.cos(t) * 12.6, 0, math.sin(t) * 12.6)
+		local tall = if k % 2 == 0 then 6.4 else 3.6
+		part(stand, "Cylinder", v(tall, 1.5, 1.5), CFrame.new(at + v(0, tall / 2 + 0.4, 0)) * UP, zone.rock:Lerp(Color3.new(1, 1, 1), 0.35), M.Marble)
+		part(stand, "Cylinder", v(0.5, 2.1, 2.1), CFrame.new(at + v(0, tall + 0.5, 0)) * UP, zone.accent, M.Neon, GHOST)
+		part(stand, "Round", Vector3.one * 1.9, CFrame.new(at + v(0, tall + 2, 0)), if k % 2 == 0 then rgb(255, 214, 90) else pale, M.Neon, GHOST)
 	end
+	EggModel.build(i, CFrame.new(e + v(0, 9, 0)), 12).Parent = stand
+	local tag = part(stand, "Block", v(1, 1, 1), CFrame.new(e + v(0, 22.5, 0)), rgb(255, 255, 255), nil, { Transparency = 1, CanCollide = false, Name = "Tag" })
+	text(billboard(tag, v(20, 6, 0), Vector3.zero, 200), { Name = "Label", Size = UDim2.fromScale(1, 1), Text = zone.egg, TextColor3 = pale })
 
 	-- the river falls off the edge
 	local flow = Landscape.RIVER
-	local lava = i == 5
+	local glows = zone.water ~= nil and i ~= 8 -- lava, ghostly slime and neon
+	local water = zone.water or rgb(120, 205, 255)
 	local lip = c + flow * (R + 1.5)
 	local face = CFrame.lookAt(lip, lip + flow)
 	local fall = part(
@@ -519,9 +793,9 @@ for i, zone in Config.Zones do
 		"Block",
 		v(7.5, 62, 1.6),
 		face * CFrame.new(0, -32.4, -0.5),
-		if lava then rgb(255, 112, 30) else rgb(120, 205, 255),
-		if lava then M.Neon else M.Glass,
-		{ Name = "Waterfall", CanCollide = false, Transparency = if lava then 0 else 0.3, CastShadow = false }
+		water,
+		if glows then M.Neon else M.Glass,
+		{ Name = "Waterfall", CanCollide = false, Transparency = if i == 5 then 0 else 0.3, CastShadow = false }
 	)
 	for k = -1, 1 do
 		part(
@@ -529,13 +803,13 @@ for i, zone in Config.Zones do
 			"Block",
 			v(0.9, 58, 0.5),
 			face * CFrame.new(k * 2.3, -31 + k, -1.4),
-			if lava then rgb(255, 200, 80) else rgb(236, 250, 255),
+			water:Lerp(if i == 5 then rgb(255, 240, 90) else Color3.new(1, 1, 1), 0.7),
 			M.Neon,
 			{ CanCollide = false, Transparency = 0.45, CastShadow = false }
 		)
 	end
 	local mist = Instance.new("ParticleEmitter")
-	mist.Color = roblox.ColorSequence.new(if lava then rgb(255, 160, 70) else rgb(235, 248, 255))
+	mist.Color = roblox.ColorSequence.new(water:Lerp(Color3.new(1, 1, 1), if i == 5 then 0.3 else 0.8))
 	mist.Size = roblox.NumberSequence.new(2.5, 6)
 	mist.Transparency = roblox.NumberSequence.new(0.6, 1)
 	mist.Lifetime = roblox.NumberRange.new(1, 2)
@@ -562,12 +836,7 @@ for i, zone in Config.Zones do
 	-- scenery on the hills around the rim, clear of the bridges, eggs and river
 	local theme = THEMES[i]
 	local function clear(at, gap)
-		for _, e in eggs do
-			if (at - e).Magnitude < gap + 5 then
-				return false
-			end
-		end
-		return math.abs(at.X) > gap and (at - pond).Magnitude > Config.POND_RADIUS + 5 and (at - c - flow * (R - 5)).Magnitude > 16
+		return (at - e).Magnitude > gap + 7 and math.abs(at.X) > gap and (at - pond).Magnitude > Config.POND_RADIUS + 5 and (at - c - flow * (R - 5)).Magnitude > 16
 	end
 	local green = if i == 1 then rgb(84, 178, 88) elseif i == 6 then rgb(74, 128, 98) else zone.accent
 	for k = 0, 37 do
@@ -595,6 +864,17 @@ for i, zone in Config.Zones do
 			local cf, s = CFrame.new(ground) * CFrame.Angles(0, rand(0, 6), 0), rand(0.7, 1.2)
 			if i == 1 then
 				D[if k % 3 == 0 then "tuft" else "flower"](g, cf, s, ({ rgb(255, 130, 170), rgb(255, 255, 255), rgb(170, 140, 255) })[k % 3 + 1])
+			elseif i == 8 then
+				if k % 3 == 0 then
+					part(g, "Round", v(2, 1.7, 2) * s, cf * CFrame.new(0, 0.4 * s, 0), SWEETS[k % 5 + 1], nil, GHOST)
+				else
+					D.flower(g, cf, s, SWEETS[k % 5 + 1])
+				end
+			elseif i == 9 and k % 3 > 0 then
+				cloud(g, cf, 0.42 * s, CLOUD)
+			elseif i == 11 then
+				part(g, "Block", v(3, 0.2, 3) * s, cf * CFrame.new(0, 0.2, 0), NEONS[k % 4 + 1], M.Neon, GHOST)
+				part(g, "Block", v(2.4, 0.3, 2.4) * s, cf * CFrame.new(0, 0.2, 0), rgb(40, 36, 70), M.Metal, GHOST)
 			elseif i >= 4 and k % 3 == 0 then
 				shard(g, cf * CFrame.new(0, -0.3, 0) * CFrame.Angles(0.2, 0, 0.25), 0.7 * s, 1.6 * s, pale, M.Neon)
 			else
@@ -606,9 +886,9 @@ end
 
 -- sky dressing -----------------------------------------------------------------------
 local sky = group("Sky", map)
-for k = 1, 46 do
+for k = 1, 60 do
 	local side = if k % 2 == 0 then 1 else -1
-	local at = v(side * rand(210, 420), rand(-50, 60), rand(-260, 2150))
+	local at = v(side * rand(210, 420), rand(-50, 60), rand(-260, 3100))
 	if at.Z < 260 then
 		at = v(side * rand(330, 480), at.Y, at.Z)
 	end
@@ -619,8 +899,8 @@ for k = 1, 46 do
 		D.tree(sky, CFrame.new(at), 1.6, rgb(92, 186, 92), rgb(150, 214, 104))
 	end
 end
-for k = 1, 90 do -- a sea of clouds far below
-	local at = v(rand(-620, 620), rand(-150, -115), rand(-420, 2300))
+for k = 1, 125 do -- a sea of clouds far below
+	local at = v(rand(-620, 620), rand(-150, -115), rand(-420, 3300))
 	for j = 0, 2 do
 		local s = rand(70, 130)
 		part(

@@ -4,7 +4,7 @@ local load = Loader.shared()
 local Config, F, Pets, Fmt = load("Config"), load("Formulas"), load("Pets"), load("Format")
 local Skills = load("Skills")
 
-local seed = 7
+local seed = tonumber(require("@lune/process").args[2]) or 7
 local function rng()
 	seed = (seed * 16807) % 2147483647
 	return seed / 2147483647
@@ -27,7 +27,7 @@ for _, c in Config.Crystals do
 	avgCoin += c.weight / 100 * c.coins
 	avgGem += c.weight / 100 * c.gemChance * c.gems
 end
-local HOURS = 14
+local HOURS = tonumber(require("@lune/process").args[1]) or 24
 while clock < HOURS * 3600 do
 	local stats = F.stats(p, ctx)
 	local best = F.bestPets(p.pets)
@@ -85,7 +85,7 @@ while clock < HOURS * 3600 do
 	-- spend
 	local cost = F.rebirthCost(p.rebirths)
 	local nextZone = Config.Zones[p.zone + 1]
-	if p.coins >= cost and (p.zone >= math.min(8, 4 + p.rebirths // 2)) then
+	if p.coins >= cost and (p.zone >= math.min(#Config.Zones, 4 + p.rebirths // 2)) then
 		p.coins, p.zone, p.machines = 0, math.min(p.zone, 1 + stats.start), {}
 		p.tokens += F.rebirthTokens(p.rebirths)
 		p.rebirths += 1
@@ -108,13 +108,7 @@ while clock < HOURS * 3600 do
 			end
 		end
 	end
-	-- buy the best egg that a handful of can be afforded, or the cheap one
-	local eggId = p.zone * 3 - 2
-	for tier = 1, 3 do
-		if p.coins * 0.5 >= F.eggCost((p.zone - 1) * 3 + tier, stats) * 3 then
-			eggId = (p.zone - 1) * 3 + tier
-		end
-	end
+	local eggId = p.zone
 	local egg = F.eggCost(eggId, stats)
 	-- once the team one-shots this island, a sensible player saves up instead
 	local strong = power > Config.Zones[p.zone].hp * avgHp * 5
@@ -143,8 +137,13 @@ while clock < HOURS * 3600 do
 	p.tokens += 5 / Config.METEOR_INTERVAL -- one per meteor
 	while Config.IndexMilestones[p.indexClaimed + 1] and F.indexCount(p.index) >= Config.IndexMilestones[p.indexClaimed + 1] do
 		p.indexClaimed += 1
-		p.gems += Config.IndexMilestones[p.indexClaimed] * 4
+		p.gems += Config.IndexMilestones[p.indexClaimed] * Config.INDEX_GEMS
 		p.tokens += 2
 	end
 end
+for _, uid in F.bestPets(p.pets) do
+	print("best pet:", Fmt.petName(p.pets[uid]), Pets.Defs[p.pets[uid].id].rarity)
+	break
+end
+print("luck", F.stats(p, ctx).luck)
 mark(`end: {hatched} hatched, {F.indexCount(p.index)} discovered, {p.rebirths} rebirths`)

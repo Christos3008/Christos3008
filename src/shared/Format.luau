@@ -25,8 +25,11 @@ function Format.time(seconds: number): string
 end
 
 function Format.percent(chance: number): string
+	if chance < 0.001 then
+		return `1 in {Format.number(math.round(1 / chance))}`
+	end
 	local p = chance * 100
-	return if p >= 10 then string.format("%.0f%%", p) elseif p >= 1 then string.format("%.1f%%", p) elseif p >= 0.1 then string.format("%.2f%%", p) else string.format("%.3f%%", p)
+	return if p >= 10 then string.format("%.0f%%", p) elseif p >= 1 then string.format("%.1f%%", p) else string.format("%.2f%%", p)
 end
 
 function Format.petName(pet: any): string

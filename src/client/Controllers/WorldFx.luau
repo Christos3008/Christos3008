@@ -28,20 +28,17 @@ local function eggsAndGates(map)
 	local spinning = {}
 	for index, zone in Config.Zones do
 		local model = map.Zones:WaitForChild(`Zone{index}`)
-		for tier = 1, 3 do
-			local id = (index - 1) * 3 + tier
-			local stand = model:WaitForChild(`EggStand{tier}`)
-			local egg = stand:WaitForChild("Egg")
-			table.insert(spinning, { model = egg, base = egg:GetPivot() })
-			local open = prompt(egg.PrimaryPart, "Open", "", 16, function()
-				EggPanel.show(id)
-			end)
-			State.watch({ "skills" }, function()
-				local price = Format.number(Formulas.eggCost(id, State.stats()))
-				open.ObjectText = `{Config.eggName(id)} ({price} coins)`
-				stand.Tag.Gui.Label.Text = `{Config.eggName(id)}\n{price}`
-			end)
-		end
+		local stand = model:WaitForChild("EggStand")
+		local egg = stand:WaitForChild("Egg")
+		table.insert(spinning, { model = egg, base = egg:GetPivot() })
+		local use = prompt(egg.PrimaryPart, "Open", "", 24, function()
+			EggPanel.show(index)
+		end)
+		State.watch({ "skills" }, function()
+			local price = Format.number(Formulas.eggCost(index, State.stats()))
+			use.ObjectText = `{zone.egg} ({price} coins)`
+			stand.Tag.Gui.Label.Text = `{zone.egg}\n{price}`
+		end)
 		local gate = model:FindFirstChild("Gate")
 		if gate then
 			local tag = Kit.make("BillboardGui", { Size = UDim2.fromScale(14, 6), MaxDistance = 170, LightInfluence = 0 }, gate)
@@ -162,6 +159,10 @@ local AMBIENCE = {
 	{ clock = 18.1, ambient = rgb(150, 92, 80), air = rgb(255, 140, 96), haze = 2.6, density = 0.38, tint = rgb(255, 232, 220), particle = { rgb(255, 130, 40), 0.35, 5, 28 } },
 	{ clock = 5.7, ambient = rgb(92, 120, 116), air = rgb(130, 190, 160), haze = 3, density = 0.42, tint = rgb(232, 255, 240), particle = { rgb(180, 255, 110), 0.4, 2, 14 } },
 	{ clock = 19.6, ambient = rgb(144, 112, 184), air = rgb(214, 170, 255), haze = 1.8, density = 0.32, tint = rgb(248, 236, 255), particle = { rgb(240, 180, 255), 0.45, 2, 12 } },
+	{ clock = 15, ambient = rgb(190, 156, 176), air = rgb(255, 206, 230), haze = 1.4, density = 0.28, tint = rgb(255, 244, 250), particle = { rgb(255, 190, 222), 0.45, 3, 14 } },
+	{ clock = 7.2, ambient = rgb(120, 130, 164), air = rgb(158, 178, 214), haze = 2.6, density = 0.4, tint = rgb(230, 238, 255), particle = { rgb(190, 220, 255), 0.2, 70, 90 }, lightning = true },
+	{ clock = 18.6, ambient = rgb(112, 92, 142), air = rgb(150, 116, 190), haze = 3, density = 0.42, tint = rgb(240, 228, 255), particle = { rgb(150, 255, 160), 0.4, 2, 12 } },
+	{ clock = 21, ambient = rgb(110, 96, 170), air = rgb(110, 84, 190), haze = 1.6, density = 0.3, tint = rgb(240, 236, 255), particle = { rgb(0, 236, 255), 0.25, 3, 16 } },
 	{ clock = 0, ambient = rgb(112, 112, 172), air = rgb(120, 126, 214), haze = 0.6, density = 0.22, tint = rgb(238, 238, 255), particle = { rgb(255, 238, 170), 0.35, 2, 14 } },
 }
 local function zoneAt(position)

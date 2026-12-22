@@ -72,7 +72,10 @@ function PetsPanel.start()
 		local rarity = Config.Rarities[def.rarity]
 		Kit.petView(detail, pet, { size = UDim2.new(1, -20, 0, 160), pos = UDim2.fromOffset(10, 4) })
 		Kit.label(detail, { text = Kit.petText(pet), height = 20, wrap = true, size = UDim2.new(1, -16, 0, 44), pos = UDim2.fromOffset(8, 160) })
-		Kit.label(detail, { text = def.rarity, height = 18, color = rarity.color, size = UDim2.new(1, 0, 0, 20), pos = UDim2.fromOffset(0, 204) })
+		Kit.label(
+			detail,
+			{ text = if Pets.isPaid(pet.id) then "Exclusive, can't be traded" else def.rarity, height = 18, color = rarity.color, size = UDim2.new(1, 0, 0, 20), pos = UDim2.fromOffset(0, 204) }
+		)
 		Kit.label(detail, { text = `Power {Format.number(Formulas.petPower(pet))}`, height = 20, size = UDim2.new(1, 0, 0, 22), pos = UDim2.fromOffset(0, 226) })
 		local level = pet.lv or 1
 		local bar = Kit.bar(detail, { size = UDim2.new(1, -28, 0, 20), pos = UDim2.fromOffset(14, 252), color = C.blue })

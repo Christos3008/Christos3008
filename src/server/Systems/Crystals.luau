@@ -119,9 +119,7 @@ local function spawnIn(zone: number)
 		local angle, radius = rng:NextNumber(0, math.pi * 2), math.sqrt(rng:NextNumber()) * (Config.ZONE_RADIUS - 22)
 		local try = center + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
 		local clear = (try - Config.pondPosition(zone)).Magnitude > Config.POND_RADIUS + 5
-		for tier = 1, 3 do
-			clear = clear and (try - Config.eggPosition((zone - 1) * 3 + tier)).Magnitude > 16
-		end
+		clear = clear and (try - Config.eggPosition(zone)).Magnitude > 20
 		for _, other in byZone[zone] do
 			if (other.position - try).Magnitude < 8 then
 				clear = false

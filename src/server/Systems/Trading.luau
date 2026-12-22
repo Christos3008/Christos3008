@@ -7,6 +7,7 @@ local Economy = require(script.Parent.Economy)
 local Net = require(script.Parent.Net)
 local PetService = require(script.Parent.PetService)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local Pets = require(ReplicatedStorage.Shared.Pets)
 
 local Trading = {}
 local MAX_PETS = 12
@@ -69,7 +70,7 @@ local function problemWith(giver: Side, receiver: Side): string?
 	end
 	for _, uid in giver.pets do
 		local pet = from.pets[uid]
-		if not pet or pet.lock then
+		if not pet or pet.lock or Pets.isPaid(pet.id) then
 			return "A traded pet is no longer available."
 		end
 	end
@@ -179,6 +180,10 @@ function Trading.init()
 			table.remove(side.pets, at)
 		else
 			local pet = profile.pets[uid]
+			if pet and Pets.isPaid(pet.id) then
+				Net.notify(player, "Pets from the store can't be traded.", "bad")
+				return
+			end
 			if not pet or pet.lock or #side.pets >= MAX_PETS then
 				return
 			end

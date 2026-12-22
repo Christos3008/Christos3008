@@ -51,6 +51,9 @@ end
 function PetService.give(player: Player, profile: any, pet: Formulas.Pet): string
 	local uid = tostring(profile.nextPet)
 	profile.nextPet += 1
+	if Pets.Defs[pet.id].zone == 0 then
+		pet.z = math.max(pet.z or 0, profile.bestZone)
+	end
 	profile.pets[uid] = pet
 	Data.markPet(player, uid)
 	Data.mark(player, "nextPet")
@@ -73,6 +76,17 @@ function PetService.take(player: Player, profile: any, uid: string): boolean
 	return false
 end
 PetService.teamChanged = teamChanged
+
+-- Pets bought with Robux stay useful: they grow every time their owner reaches a new island.
+function PetService.growPaid(player: Player, profile: any)
+	for uid, pet in profile.pets do
+		if Pets.isPaid(pet.id) and (pet.z or 0) < profile.bestZone then
+			pet.z = profile.bestZone
+			Data.markPet(player, uid)
+		end
+	end
+	Economy.refresh(player)
+end
 
 function PetService.equipBest(player: Player)
 	local profile = Data.get(player)
@@ -140,7 +154,7 @@ local function hatch(player: Player, rawEgg: unknown, rawCount: unknown)
 	local egg = Net.int(rawEgg, 1, #Pets.ByEgg)
 	local wanted = Net.int(rawCount, 1, 11)
 	local profile = Data.get(player)
-	if not egg or not wanted or not profile or Config.eggZone(egg) > profile.zone then
+	if not egg or not wanted or not profile or egg > profile.zone then
 		return
 	end
 	if not near(player, Config.eggPosition(egg), 40) then
@@ -256,7 +270,7 @@ function PetService.init()
 			end
 		end
 		publish(player, profile)
-		Economy.refresh(player)
+		PetService.growPaid(player, profile)
 	end)
 	Net.on("Hatch", hatch)
 	Net.on("Fuse", fuse)

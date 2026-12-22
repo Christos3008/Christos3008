@@ -1,603 +1,288 @@
 --!strict
--- Builds all 500 pets from smooth primitives, so the game needs no uploaded meshes.
--- A species decides the shape; the pet's colours and gear make it unique.
+-- Turns the drawings in PetLooks into models made of smooth primitives, so the game needs no uploaded meshes.
 local Config = require(script.Parent.Config)
+local PetLooks = require(script.Parent.PetLooks)
 local Pets = require(script.Parent.Pets)
 local PetModel = {}
 
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.fromRGB(28, 24, 36)
 local GOLD, PINK = Color3.fromRGB(255, 200, 60), Color3.fromRGB(255, 150, 170)
-local BEAK = Color3.fromRGB(255, 176, 56)
+local NEON, SMOOTH = Enum.Material.Neon, Enum.Material.SmoothPlastic
+local KEEP = { Eye = true, Glint = true, Mouth = true } -- never recoloured by Golden and Rainbow
+local rad = math.rad
 
-type Look = { ears: string?, face: string?, tail: string?, back: string?, horns: string?, pattern: string?, feet: string?, body: Vector3?, head: Vector3?, eyes: number? }
-local v = Vector3.new
-local SPECIES: { [string]: Look } = {
-	cat = { ears = "point", face = "muzzle whiskers", tail = "long" },
-	dog = { ears = "flop", face = "snout", tail = "up", pattern = "patch" },
-	bunny = { ears = "long", face = "muzzle teeth", tail = "puff" },
-	bear = { ears = "round", face = "snout", tail = "puff", body = v(1.8, 1.7, 1.8) },
-	fox = { ears = "big", face = "snout cheeks", tail = "bushy" },
-	wolf = { ears = "big", face = "snout", tail = "bushy", back = "mane" },
-	mouse = { ears = "disc", face = "muzzle whiskers", tail = "thin", body = v(1.3, 1.2, 1.5) },
-	pig = { ears = "flop", face = "pig", tail = "curl", body = v(1.8, 1.6, 1.9) },
-	cow = { ears = "side", face = "pig", tail = "tuft", horns = "short", pattern = "spots", body = v(1.8, 1.6, 2) },
-	sheep = { ears = "side", face = "muzzle", tail = "puff", back = "wool" },
-	goat = { ears = "side", face = "snout beard", tail = "up", horns = "curved" },
-	ram = { ears = "side", face = "snout", tail = "puff", horns = "ram", back = "wool" },
-	deer = { ears = "side", face = "snout", tail = "puff", horns = "antlers", pattern = "spots" },
-	horse = { ears = "point", face = "snout", tail = "bushy", back = "ridge", body = v(1.4, 1.5, 2.1) },
-	unicorn = { ears = "point", face = "snout", tail = "bushy", back = "ridge", horns = "unicorn", body = v(1.4, 1.5, 2) },
-	lion = { ears = "round", face = "snout", tail = "tuft", back = "lionmane" },
-	tiger = { ears = "round", face = "muzzle whiskers", tail = "long", pattern = "stripes", body = v(1.6, 1.5, 2) },
-	panda = { ears = "round", face = "snout eyepatch", tail = "puff", pattern = "limbs", body = v(1.8, 1.7, 1.8) },
-	raccoon = { ears = "point", face = "snout eyepatch", tail = "ringed" },
-	monkey = { ears = "disc", face = "bigmuzzle", tail = "curl" },
-	hedgehog = { ears = "round", face = "snout", back = "quills", body = v(1.7, 1.4, 1.9) },
-	elephant = { ears = "huge", face = "trunk", tail = "thin", body = v(1.9, 1.7, 2), pattern = "tusks" },
-	seal = { face = "muzzle whiskers", tail = "fluke", feet = "flippers", body = v(1.6, 1.2, 2.3) },
-	whale = { face = "smile", tail = "fluke", feet = "flippers", back = "spout", body = v(2.1, 1.6, 2.4), head = v(2.2, 1.8, 1.9) },
-	shark = { face = "teethrow", tail = "sharktail", feet = "flippers", back = "fin", body = v(1.5, 1.3, 2.4) },
-	fish = { face = "smile", tail = "fishtail", feet = "flippers", back = "fin", body = v(1.2, 1.4, 1.6), pattern = "stripes" },
-	axolotl = { ears = "gills", face = "smile", tail = "fishtail" },
-	octopus = { face = "smile", feet = "tentacles", pattern = "spots", head = v(2.2, 2.1, 2), body = v(1.3, 0.8, 1.3) },
-	crab = { face = "smile", feet = "crab", eyes = 1, body = v(2.3, 1.1, 1.5), head = v(1.7, 1.1, 1.3) },
-	turtle = { face = "smile", tail = "thin", back = "shell" },
-	snail = { face = "smile", feet = "slug", back = "spiral", eyes = 1 },
-	frog = { face = "smile", eyes = 2, body = v(1.7, 1.2, 1.6), head = v(2, 1.4, 1.6) },
-	lizard = { face = "smile", tail = "lizard", back = "ridge", pattern = "spots" },
-	dino = { face = "snout", tail = "lizard", back = "spikes", body = v(1.6, 1.7, 1.8) },
-	dragon = { face = "snout", tail = "lizard", horns = "dragon", back = "wings spikes", body = v(1.6, 1.6, 1.9) },
-	wyrm = { face = "snout", tail = "lizard", horns = "dragon", back = "spikes", feet = "slug", body = v(1.3, 1.2, 2.4) },
-	hydra = { face = "snout", tail = "lizard", horns = "dragon", back = "twinheads spikes", body = v(1.8, 1.6, 2) },
-	bird = { face = "beak", tail = "feathers", back = "smallwings", feet = "bird", body = v(1.4, 1.4, 1.5) },
-	duck = { face = "duckbill", tail = "feathers", back = "smallwings", feet = "bird", body = v(1.5, 1.3, 1.8) },
-	owl = { ears = "tufts", face = "beak bigeyes", tail = "feathers", back = "smallwings", feet = "bird", body = v(1.6, 1.7, 1.5) },
-	penguin = { face = "beak facemask", tail = "feathers", back = "smallwings", feet = "bird", body = v(1.6, 1.8, 1.5) },
-	phoenix = { ears = "crest", face = "beak", tail = "flametail", back = "wings", feet = "bird" },
-	griffin = { ears = "tufts", face = "beak", tail = "tuft", back = "wings mane" },
-	bat = { ears = "big", face = "muzzle fangs", back = "batwings", feet = "bird", body = v(1.2, 1.2, 1.2) },
-	bee = { ears = "antennae", face = "smile", tail = "stinger", back = "bugwings", pattern = "stripes", feet = "bird", body = v(1.5, 1.4, 1.9) },
-	beetle = { ears = "antennae", face = "smile", horns = "beetle", back = "elytra", feet = "bug" },
-	spider = { face = "fangs foureyes", feet = "spider", body = v(1.9, 1.6, 1.9), pattern = "spots", head = v(1.5, 1.3, 1.3) },
-	slime = { face = "smile", feet = "slime", body = v(2.4, 1.3, 2.2), head = v(2.1, 1.7, 1.9) },
-	ghost = { face = "smile", feet = "ghost", body = v(1.7, 1.5, 1.5), head = v(1.9, 1.9, 1.7) },
-	golem = { ears = "bolts", face = "smile", back = "crystals", feet = "blocky", body = v(2, 1.8, 1.7) },
-	imp = { ears = "side", face = "fangs", tail = "devil", horns = "dragon", back = "batwings" },
-}
-
--- The model's PrimaryPart faces -Z. All parts are anchored; move it with PivotTo or per-part offsets.
+-- The pet faces -Z and stands on y = -1. Its PrimaryPart is the first part that was drawn.
+-- All parts are anchored; move the model with PivotTo or per-part offsets.
 function PetModel.build(petId: string, variant: string?, mutation: string?): Model
 	local def = Pets.Defs[petId]
-	local look = SPECIES[def.species]
 	local model = Instance.new("Model")
 	model.Name = petId
-	local main, second, third = def.primary, def.secondary, def.accent
-	local shine = 0
-	if variant == "Golden" then
-		main, second, third, shine = Color3.fromRGB(255, 196, 48), Color3.fromRGB(255, 238, 160), Color3.fromRGB(255, 160, 30), 0.35
-	end
-	local dark = main:Lerp(BLACK, 0.3)
 
-	-- "Round" parts are ellipsoids: a sphere mesh stretches to the part's size.
-	local function add(name: string, shape: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): BasePart
+	local function add(shape: string, cf: CFrame, x: number, y: number, z: number, color: Color3, material: Enum.Material?, clear: number?): BasePart
 		local part: BasePart = if shape == "Wedge" then Instance.new("WedgePart") else Instance.new("Part")
-		part.Name = name
-		part.Size = size
+		part.Name = "Part"
+		part.Size = Vector3.new(x, y, z)
 		part.CFrame = cf
 		part.Color = color
-		part.Material = material or Enum.Material.SmoothPlastic
-		part.Reflectance = shine
+		part.Material = material or SMOOTH
+		part.Transparency = clear or 0
 		part.TopSurface = Enum.SurfaceType.Smooth
 		part.BottomSurface = Enum.SurfaceType.Smooth
 		part.Anchored = true
 		part.CanCollide = false
 		part.CanQuery = false
 		part.CanTouch = false
-		part.CastShadow = name == "Body" or name == "Head"
-		if shape == "Round" then
+		part.CastShadow = x * y * z > 1.2
+		if shape == "Round" then -- an ellipsoid: a sphere mesh stretches to the part's size
 			local mesh = Instance.new("SpecialMesh")
 			mesh.MeshType = Enum.MeshType.Sphere
 			mesh.Parent = part
 		end
 		part.Parent = model
+		if not model.PrimaryPart then
+			part.Name = "Body"
+			model.PrimaryPart = part
+		end
 		return part
 	end
-	local function round(name: string, x: number, y: number, z: number, cf: CFrame, color: Color3, material: Enum.Material?)
-		return add(name, "Round", v(x, y, z), cf, color, material)
-	end
-	local neon = Enum.Material.Neon
-	local at, turn = CFrame.new, CFrame.Angles
-	local function has(field: string?, word: string): boolean
-		return field ~= nil and string.find(` {field} `, ` {word} `, 1, true) ~= nil
-	end
-
-	local bs = look.body or v(1.5, 1.4, 1.7)
-	local hs = look.head or v(2, 1.75, 1.7)
-	local floor = -1
-	local bodyY = floor + 0.35 + bs.Y / 2
-	if look.feet == "slime" or look.feet == "slug" then
-		bodyY = floor + bs.Y / 2
-	end
-	local bodyZ = 0.45
-	local body = round("Body", bs.X, bs.Y, bs.Z, at(0, bodyY, bodyZ), main)
-	model.PrimaryPart = body
-	round("Belly", bs.X * 0.78, bs.Y * 0.8, bs.Z * 0.8, at(0, bodyY - bs.Y * 0.12, bodyZ - bs.Z * 0.13), second)
-	local hy = bodyY + bs.Y * 0.3 + hs.Y * 0.42
-	local hz = -0.55
-	local head = at(0, hy, hz) -- everything on the face is placed relative to the head
-	round("Head", hs.X, hs.Y, hs.Z, head, main)
-	-- z of the head's surface at a point on the face
-	local function skin(x: number, y: number): number
-		local d = 1 - (x / (hs.X / 2)) ^ 2 - (y / (hs.Y / 2)) ^ 2
-		return -math.sqrt(math.max(0.05, d)) * hs.Z / 2
-	end
-	local top = hs.Y / 2
-
-	for _, side in { -1, 1 } do
-		-- eyes ------------------------------------------------------------
-		local ex, ey = side * hs.X * 0.24, 0.08
-		if look.eyes then -- on stalks (1) or on top of the head (2)
-			ex, ey = side * hs.X * 0.27, top + (if look.eyes == 1 then 0.35 else 0.02)
-			if look.eyes == 1 then
-				add("Stalk", "Block", v(0.14, 0.6, 0.14), head * at(ex, top, -0.15), main)
-			end
-			round("EyeBall", 0.62, 0.62, 0.62, head * at(ex, ey, -0.2), if look.eyes == 1 then WHITE else main)
-			round("Eye", 0.36, 0.44, 0.2, head * at(ex, ey, -0.45), BLACK)
-			round("Glint", 0.14, 0.16, 0.08, head * at(ex + 0.06, ey + 0.1, -0.54), WHITE, neon)
-		else
-			local big = if has(look.face, "bigeyes") then 1.35 else 1
-			local ez = skin(ex, ey)
-			if has(look.face, "eyepatch") then
-				round("Patch", 0.72, 0.8, 0.3, head * at(ex * 1.05, ey, ez + 0.1) * turn(0, 0, side * 0.4), second:Lerp(BLACK, 0.6))
-			elseif big > 1 then
-				round("EyeDisc", 0.86, 0.9, 0.3, head * at(ex * 1.05, ey, ez + 0.1), second)
-			end
-			round("Eye", 0.4 * big, 0.56 * big, 0.24, head * at(ex, ey, ez + 0.02), BLACK)
-			round("Glint", 0.17 * big, 0.2 * big, 0.1, head * at(ex + 0.07, ey + 0.13, ez - 0.09), WHITE, neon)
-			round("Glint", 0.08, 0.1, 0.08, head * at(ex - 0.07, ey - 0.12, ez - 0.09), WHITE, neon)
-			if has(look.face, "foureyes") then
-				round("Eye", 0.2, 0.24, 0.16, head * at(ex * 1.55, ey + 0.32, skin(ex * 1.55, ey + 0.32)), BLACK)
+	-- One maker per shape: position, size, colour, rotation in degrees, material, transparency.
+	local function maker(shape: string, mirrored: boolean)
+		return function(x: number, y: number, z: number, sx: number, sy: number, sz: number, color: Color3, rx: number?, ry: number?, rz: number?, material: Enum.Material?, clear: number?)
+			for _, side in if mirrored then { 1, -1 } else { 1 } do
+				add(shape, CFrame.new(x * side, y, z) * CFrame.Angles(rad(rx or 0), rad((ry or 0) * side), rad((rz or 0) * side)), sx, sy, sz, color, material, clear)
 			end
 		end
-		round("Cheek", 0.32, 0.2, 0.12, head * at(side * hs.X * 0.35, -0.24, skin(hs.X * 0.35, -0.24) + 0.02), PINK)
+	end
 
-		-- ears --------------------------------------------------------------
-		local ears = look.ears
-		if ears == "point" or ears == "big" or ears == "tufts" then
-			local s = if ears == "big" then 1.35 elseif ears == "tufts" then 0.75 else 1
-			local ear = head * at(side * hs.X * 0.3, top * 0.92 + 0.12 * s, 0) * turn(0, 0, -side * 0.28)
-			for _, half in { -1, 1 } do -- two wedges make one triangular ear
-				add("Ear", "Wedge", v(0.24, 0.72 * s, 0.36 * s), ear * at(half * 0.18 * s, 0, 0) * turn(0, -half * math.pi / 2, 0), main)
-			end
-			add("EarInner", "Wedge", v(0.08, 0.42 * s, 0.2 * s), ear * at(0.1 * s, -0.08, -0.12) * turn(0, -math.pi / 2, 0), second)
-			add("EarInner", "Wedge", v(0.08, 0.42 * s, 0.2 * s), ear * at(-0.1 * s, -0.08, -0.12) * turn(0, math.pi / 2, 0), second)
-		elseif ears == "long" then
-			local ear = head * at(side * 0.42, top + 0.55, 0.05) * turn(0, 0, -side * 0.18)
-			round("Ear", 0.5, 1.6, 0.34, ear, main)
-			round("EarInner", 0.28, 1.15, 0.2, ear * at(0, -0.02, -0.11), PINK)
-		elseif ears == "round" or ears == "disc" or ears == "huge" then
-			local s = if ears == "round" then 0.68 elseif ears == "disc" then 1 else 1.5
-			local ear = head * at(side * (hs.X * 0.36 + (s - 0.68) * 0.45), if ears == "huge" then 0.15 else top * 0.75, 0.1)
-			round("Ear", s, s, 0.34, ear, main)
-			round("EarInner", s * 0.62, s * 0.62, 0.2, ear * at(0, -0.02, -0.11), if ears == "round" then second else PINK)
-		elseif ears == "flop" then
-			round("Ear", 0.32, 1.05, 0.62, head * at(side * hs.X * 0.5, 0.08, 0) * turn(0, 0, side * 0.22), dark)
-		elseif ears == "side" then
-			round("Ear", 0.78, 0.34, 0.26, head * at(side * (hs.X * 0.5 + 0.2), 0.3, 0.05) * turn(0, 0, -side * 0.25), main)
-			round("EarInner", 0.5, 0.18, 0.14, head * at(side * (hs.X * 0.5 + 0.22), 0.3, -0.06) * turn(0, 0, -side * 0.25), PINK)
-		elseif ears == "gills" then
-			for i = -1, 1 do
-				round("Gill", 0.8, 0.2, 0.2, head * at(side * (hs.X * 0.5 + 0.22), 0.25 + i * 0.3, 0.15) * turn(0, 0, side * (0.2 + i * 0.35)), third)
-			end
-		elseif ears == "antennae" then
-			add("Antenna", "Block", v(0.09, 0.7, 0.09), head * at(side * 0.34, top + 0.22, -0.2) * turn(-0.2, 0, -side * 0.35), BLACK)
-			round("AntennaTip", 0.24, 0.24, 0.24, head * at(side * 0.47, top + 0.58, -0.27), third)
-		elseif ears == "bolts" then
-			add("Bolt", "Block", v(0.4, 0.5, 0.5), head * at(side * (hs.X * 0.5 + 0.05), 0.1, 0), third, Enum.Material.Metal)
+	local k: any = {
+		a = def.colors[1],
+		b = def.colors[2],
+		c = def.colors[3],
+		d = def.colors[4],
+		white = WHITE,
+		black = BLACK,
+		gold = GOLD,
+		pink = PINK,
+		neon = NEON,
+		o = maker("Round", false), -- ellipsoid
+		oo = maker("Round", true), -- a mirrored pair of them
+		box = maker("Block", false),
+		boxes = maker("Block", true),
+		wedge = maker("Wedge", false),
+		wedges = maker("Wedge", true),
+	}
+	function k.dark(color: Color3, amount: number?): Color3
+		return color:Lerp(BLACK, amount or 0.3)
+	end
+	function k.light(color: Color3, amount: number?): Color3
+		return color:Lerp(WHITE, amount or 0.4)
+	end
+
+	-- `count` balls along a curve from p to r that bends towards q: tails, necks, tentacles, horns...
+	-- `color` may be a list, used in turn.
+	function k.chain(count: number, p: Vector3, q: Vector3, r: Vector3, from: number, to: number, color: any, material: Enum.Material?, flat: number?)
+		local reach = (q - p).Magnitude + (r - q).Magnitude
+		for i = 0, count - 1 do
+			local t = if count > 1 then i / (count - 1) else 0
+			local spot = p:Lerp(q, t):Lerp(q:Lerp(r, t), t)
+			local ahead = (q - p):Lerp(r - q, t)
+			local size = from + (to - from) * t
+			local cf = CFrame.lookAt(spot, spot + ahead + Vector3.new(0, 0.001, 0.002))
+			add("Round", cf, size, size * (flat or 1), math.max(size, reach / count * 1.45), if typeof(color) == "table" then color[i % #color + 1] else color, material)
 		end
+	end
+	function k.chains(count: number, p: Vector3, q: Vector3, r: Vector3, from: number, to: number, color: any, material: Enum.Material?, flat: number?)
+		local flip = Vector3.new(-1, 1, 1)
+		k.chain(count, p, q, r, from, to, color, material, flat)
+		k.chain(count, p * flip, q * flip, r * flip, from, to, color, material, flat)
+	end
 
-		-- horns -------------------------------------------------------------
-		local horns = look.horns
-		if horns == "short" then
-			round("Horn", 0.24, 0.55, 0.24, head * at(side * 0.55, top * 0.98, 0) * turn(0, 0, -side * 0.5), Color3.fromRGB(245, 235, 210))
-		elseif horns == "curved" or horns == "dragon" then
-			local color = if horns == "dragon" then third else Color3.fromRGB(230, 215, 180)
-			round("Horn", 0.3, 0.75, 0.3, head * at(side * 0.5, top + 0.12, 0.1) * turn(0.4, 0, -side * 0.3), color)
-			round("Horn", 0.2, 0.6, 0.2, head * at(side * 0.66, top + 0.52, 0.36) * turn(0.9, 0, -side * 0.2), color)
-		elseif horns == "ram" then
-			for i = 0, 5 do
-				local a = i * 0.85
-				round(
-					"Horn",
-					0.46 - i * 0.045,
-					0.46 - i * 0.045,
-					0.4,
-					head * at(side * (hs.X * 0.44 + i * 0.03), 0.42 + math.cos(a) * 0.36, 0.12 + math.sin(a) * 0.42),
-					if i % 2 == 0 then third else third:Lerp(BLACK, 0.15)
-				)
+	-- Blades spreading from one point: wings, crests, peacock tails, petals.
+	-- Angles are degrees from straight up; `sweep` folds the fan backwards.
+	local function fan(side: number, x: number, y: number, z: number, count: number, long: number, wide: number, first: number, last: number, color: any, opts: any?)
+		local o = opts or {}
+		local root = CFrame.new(x * side, y, z) * CFrame.Angles(0, rad(-(o.sweep or 0) * side), 0)
+		for i = 0, count - 1 do
+			local t = if count > 1 then i / (count - 1) else 0
+			local length = long * (1 + ((o.taper or 1) - 1) * t)
+			local cf = root * CFrame.Angles(0, 0, rad(-(first + (last - first) * t) * side)) * CFrame.new(0, length / 2 + (o.gap or 0), i * 0.03)
+			add(o.shape or "Round", cf, wide, length, o.thick or 0.14, if typeof(color) == "table" then color[i % #color + 1] else color, o.material, o.clear)
+			if o.tip then
+				add("Round", cf * CFrame.new(0, length * 0.36, -0.05), wide * 0.6, wide * 0.6, (o.thick or 0.14) * 1.2, o.tip, o.tipMaterial)
 			end
-		elseif horns == "antlers" then
-			local wood = Color3.fromRGB(150, 104, 70)
-			local antler = head * at(side * 0.4, top, 0.05) * turn(0, 0, -side * 0.42)
-			round("Antler", 0.18, 1.2, 0.18, antler * at(0, 0.5, 0), wood)
-			round("Antler", 0.14, 0.62, 0.14, antler * at(side * 0.22, 0.62, 0) * turn(0, 0, -side * 0.8), wood)
-			round("Antler", 0.13, 0.5, 0.13, antler * at(-side * 0.16, 0.85, 0) * turn(0, 0, side * 0.7), wood)
-		elseif horns == "beetle" then
-			round("Horn", 0.22, 0.9, 0.22, head * at(side * 0.25, 0.25, -hs.Z * 0.6) * turn(-0.9, 0, side * 0.25), dark)
 		end
+	end
+	function k.fan(...)
+		fan(1, ...)
+	end
+	function k.wings(...)
+		fan(1, ...)
+		fan(-1, ...)
+	end
+	-- Leathery wings: an arm, fingers and skin between them.
+	function k.batwings(x: number, y: number, z: number, size: number, bone: Color3, skin: Color3, sweep: number?)
+		local s = sweep or 25
+		k.wings(x, y, z, 1, size * 0.75, 0.2, 48, 48, bone, { sweep = s, thick = 0.2 })
+		for side = -1, 1, 2 do
+			local tip = CFrame.new(x * side, y, z) * CFrame.Angles(0, rad(-s * side), 0) * CFrame.new(math.sin(rad(48)) * size * 0.7 * side, math.cos(rad(48)) * size * 0.7, 0)
+			for i = 0, 3 do
+				local length = size * (1.05 - i * 0.12)
+				local blade = tip * CFrame.Angles(0, 0, rad(-(75 + i * 33) * side)) * CFrame.new(0, length / 2, 0.02 * i)
+				add("Round", blade, size * 0.42, length, 0.09, skin)
+				add("Round", blade * CFrame.new(0, 0, -0.05), 0.1, length * 1.02, 0.1, bone)
+			end
+			add("Round", tip * CFrame.new(-side * size * 0.32, -size * 0.32, 0.08), size * 0.8, size * 0.75, 0.08, skin)
+			add("Round", tip * CFrame.new(0, 0.14, 0), 0.14, 0.42, 0.14, bone)
+		end
+	end
+	-- Calls fn(x, y, z, degrees, i) around a circle: "front" faces the viewer, "flat" lies down.
+	function k.ring(x: number, y: number, z: number, radius: number, count: number, plane: string, fn: (number, number, number, number, number) -> ())
+		for i = 0, count - 1 do
+			local t = i / count * math.pi * 2
+			local c, s = math.cos(t) * radius, math.sin(t) * radius
+			if plane == "flat" then
+				fn(x + c, y, z + s, -math.deg(t), i)
+			else
+				fn(x + c, y + s, z, math.deg(t), i)
+			end
+		end
+	end
+	-- A closed hoop.
+	function k.hoop(x: number, y: number, z: number, radius: number, thick: number, plane: string, color: Color3, material: Enum.Material?, tilt: CFrame?, count: number?)
+		local n = count or 14
+		for i = 0, n - 1 do
+			local t = i / n * math.pi * 2
+			local spin = if plane == "flat" then CFrame.Angles(0, t, 0) else CFrame.Angles(0, 0, t)
+			local cf = CFrame.new(x, y, z) * (tilt or CFrame.identity) * spin * CFrame.new(radius, 0, 0)
+			local arc = math.pi * 2 * radius / n * 1.12
+			add("Block", cf, thick, if plane == "flat" then thick * 0.6 else arc, if plane == "flat" then arc else thick * 0.8, color, material)
+		end
+	end
 
-		-- feet ---------------------------------------------------------------
-		local feet = look.feet
-		local limb = if look.pattern == "limbs" then second:Lerp(BLACK, 0.7) else dark
-		if feet == nil or feet == "blocky" then
-			for _, z in { -0.15, 1.0 } do
-				if feet == "blocky" then
-					add("Foot", "Block", v(0.72, 0.6, 0.72), at(side * bs.X * 0.32, floor + 0.3, z), limb, Enum.Material.Slate)
+	-- Eyes, cheeks and mouth on a head-shaped ellipsoid. opts:
+	-- eye (size), wide (0..1 spread), up, glow (neon colour), iris, lid (angry eyelids), sleepy, mouth ("smile", "fangs", "none"), blush = false
+	function k.face(x: number, y: number, z: number, w: number, h: number, d: number, opts: any?)
+		local o = opts or {}
+		local s, wide, up = o.eye or 1, o.wide or 0.48, o.up or 0.05
+		local function skin(px: number, py: number): number
+			return z - math.sqrt(math.max(0.06, 1 - (px / (w / 2)) ^ 2 - (py / (h / 2)) ^ 2)) * d / 2
+		end
+		local function put(name: string, px: number, py: number, out: number, sx: number, sy: number, sz: number, color: Color3, rz: number?, material: Enum.Material?, shape: string?)
+			local turn = math.atan2(px / (w / 2), 1.6) * 0.75
+			add(shape or "Round", CFrame.new(x + px, y + py, skin(px, py) - out) * CFrame.Angles(0, -turn, rad(rz or 0)), sx, sy, sz, color, material).Name = name
+		end
+		for side = -1, 1, 2 do
+			local ex, ey = side * w / 2 * wide, up * h
+			if o.glow then
+				put("Eye", ex, ey, 0, 0.44 * s, 0.36 * s, 0.2, o.glow, side * (if o.lid then 22 else 0), NEON)
+			else
+				if o.iris then
+					put("Eye", ex, ey, -0.03, 0.54 * s, 0.66 * s, 0.22, o.iris)
+				end
+				put("Eye", ex, ey, 0, 0.4 * s, 0.54 * s, 0.24, BLACK)
+				put("Glint", ex + 0.07 * s, ey + 0.12 * s, 0.1, 0.17 * s, 0.2 * s, 0.1, WHITE, 0, NEON)
+				put("Glint", ex - 0.07 * s, ey - 0.12 * s, 0.1, 0.09 * s, 0.1 * s, 0.08, WHITE, 0, NEON)
+			end
+			if o.lid then
+				put("Lid", ex, ey + 0.26 * s, 0.04, 0.6 * s, 0.22 * s, 0.26, o.lid, side * 20)
+			elseif o.sleepy then
+				put("Lid", ex, ey + 0.17 * s, 0.03, 0.52 * s, 0.32 * s, 0.26, o.sleepy)
+			end
+			if o.blush ~= false then
+				put("Cheek", side * w / 2 * math.min(0.8, wide + 0.24), ey - 0.32 * s, -0.02, 0.3, 0.18, 0.12, PINK)
+			end
+			local my = up * h - 0.4 * s
+			if o.mouth == "fangs" then
+				put("Mouth", side * 0.11, my, 0.02, 0.24, 0.06, 0.08, BLACK, side * 12, nil, "Block")
+				put("Fang", side * 0.17, my - 0.09, 0.03, 0.11, 0.24, 0.1, WHITE)
+			elseif o.mouth ~= "none" then
+				put("Mouth", side * 0.08, my, 0.02, 0.19, 0.055, 0.06, BLACK, side * 26, nil, "Block")
+			end
+		end
+	end
+	function k.ears(x: number, y: number, z: number, size: number, color: Color3, inner: Color3, lean: number?)
+		for side = -1, 1, 2 do -- two wedges make one triangular ear
+			local ear = CFrame.new(x * side, y, z) * CFrame.Angles(0, 0, rad(-(lean or 16) * side))
+			for half = -1, 1, 2 do
+				add("Wedge", ear * CFrame.new(half * 0.18 * size, 0, 0) * CFrame.Angles(0, -half * math.pi / 2, 0), 0.24, 0.8 * size, 0.36 * size, color)
+				add("Wedge", ear * CFrame.new(half * 0.1 * size, -0.08, -0.12) * CFrame.Angles(0, -half * math.pi / 2, 0), 0.08, 0.48 * size, 0.2 * size, inner)
+			end
+		end
+	end
+	function k.legs(x: number, front: number, back: number, height: number, width: number, color: Color3, hoof: Color3?)
+		for _, z in { front, back } do
+			k.oo(x, -1 + height / 2 + 0.08, z, width, height + 0.2, width, color)
+			k.oo(x, -0.88, z - 0.06, width * 1.15, 0.28, width * 1.3, hoof or color)
+		end
+	end
+	function k.crown(x: number, y: number, z: number, size: number, color: Color3?, gem: Color3?)
+		k.ring(x, y, z, 0.42 * size, 8, "flat", function(px, py, pz, angle, i)
+			k.box(px, py, pz, 0.12 * size, 0.28 * size, 0.33 * size, color or GOLD, 0, angle, 0, Enum.Material.Metal)
+			if i % 2 == 0 then
+				k.o(px, py + 0.24 * size, pz, 0.17 * size, 0.42 * size, 0.2 * size, color or GOLD, 0, angle)
+				k.o(x + (px - x) * 1.16, py, z + (pz - z) * 1.16, 0.12 * size, 0.15 * size, 0.15 * size, gem or Color3.fromRGB(255, 70, 100), 0, angle, 0, NEON)
+			end
+		end)
+	end
+	function k.flower(x: number, y: number, z: number, size: number, color: Color3, rx: number?, ry: number?)
+		local spot = CFrame.new(x, y, z) * CFrame.Angles(rad(rx or 0), rad(ry or 0), 0)
+		for i = 0, 4 do
+			local t = i / 5 * math.pi * 2
+			add("Round", spot * CFrame.new(math.cos(t) * 0.24 * size, math.sin(t) * 0.24 * size, 0), 0.36 * size, 0.36 * size, 0.14 * size, color)
+		end
+		add("Round", spot * CFrame.new(0, 0, -0.05 * size), 0.26 * size, 0.26 * size, 0.2 * size, Color3.fromRGB(255, 220, 90))
+	end
+
+	PetLooks[petId](k)
+
+	if variant == "Golden" or variant == "Rainbow" then
+		for _, part in model:GetChildren() do
+			if part:IsA("BasePart") and not KEEP[part.Name] then
+				if variant == "Golden" then
+					local shade = part.Color.R * 0.3 + part.Color.G * 0.55 + part.Color.B * 0.15
+					part.Color = Color3.fromRGB(190, 112, 14):Lerp(Color3.fromRGB(255, 232, 130), shade)
+					part.Reflectance = if part.Material == NEON then 0 else 0.25
 				else
-					round("Foot", 0.58, 0.62, 0.68, at(side * bs.X * 0.3, floor + 0.3, z), limb)
+					local spot = part.Position
+					part.Color = Color3.fromHSV((spot.Y * 0.16 + spot.Z * 0.12 + 0.6) % 1, 0.55, 1)
 				end
 			end
-		elseif feet == "bird" then
-			round("Foot", 0.42, 0.24, 0.66, at(side * 0.34, floor + 0.12, 0.2), BEAK)
-		elseif feet == "flippers" then
-			round("Flipper", 1.1, 0.22, 0.6, at(side * (bs.X * 0.5 + 0.3), bodyY - bs.Y * 0.25, bodyZ - 0.2) * turn(0, side * 0.4, -side * 0.35), dark)
-		elseif feet == "tentacles" then
-			for i = 0, 3 do
-				local a = i * 0.8 + 0.35
-				round("Tentacle", 0.44, 0.4, 1.1, at(0, floor + 0.2, 0.2) * turn(0, side * a, 0) * at(0, 0, -0.95), if i % 2 == 0 then main else dark)
-			end
-		elseif feet == "crab" or feet == "spider" or feet == "bug" then
-			for i = 0, 2 do
-				round("Leg", 1.05, 0.2, 0.2, at(side * (bs.X * 0.5 + 0.25), floor + 0.42, bodyZ - 0.45 + i * 0.5) * turn(0, side * (i - 1) * -0.35, -side * 0.55), dark)
-			end
-			if feet == "crab" then
-				round("Arm", 0.7, 0.26, 0.26, at(side * 1.3, bodyY + 0.2, -0.35) * turn(0, side * 0.6, side * 0.5), dark)
-				round("Claw", 0.85, 0.72, 0.6, at(side * 1.62, bodyY + 0.62, -0.75), main)
-				round("ClawTip", 0.3, 0.6, 0.35, at(side * 1.48, bodyY + 1.02, -0.85) * turn(0, 0, side * 0.35), second)
-			end
-		end
-
-		-- wings ---------------------------------------------------------------
-		local wings = if has(look.back, "wings") or has(def.gear, "wings")
-			then "big"
-			elseif has(look.back, "batwings") then "bat"
-			elseif has(look.back, "smallwings") then "small"
-			elseif has(look.back, "bugwings") then "bug"
-			else nil
-		if wings == "big" then
-			local wing = at(side * bs.X * 0.4, bodyY + 0.45, bodyZ + 0.15) * turn(0.2, side * 0.35, side * 0.55)
-			for i = 0, 3 do
-				round("Wing", 1.7 - i * 0.22, 0.16, 0.5, wing * turn(0, -side * i * 0.27, 0) * at(side * (0.85 - i * 0.1), -i * 0.05, 0.15 + i * 0.12), if i % 2 == 0 then second else third)
-			end
-		elseif wings == "bat" then
-			local wing = at(side * bs.X * 0.4, bodyY + 0.4, bodyZ + 0.1) * turn(0, side * 0.3, side * 0.5)
-			round("Wing", 1.5, 0.14, 0.9, wing * at(side * 0.75, 0, 0), dark)
-			round("Wing", 0.9, 0.12, 0.6, wing * at(side * 1.45, 0.12, 0.25) * turn(0, 0, side * 0.35), second)
-		elseif wings == "small" then
-			round("Wing", 0.28, 0.85, 1, at(side * bs.X * 0.5, bodyY + 0.05, bodyZ + 0.05) * turn(0.35, 0, side * 0.25), dark)
-		elseif wings == "bug" then
-			for i = 0, 1 do
-				local p = round("Wing", 1.3 - i * 0.3, 0.1, 0.7, at(side * 0.75, bodyY + bs.Y * 0.5 + 0.2, bodyZ + 0.1 + i * 0.5) * turn(0, -side * (0.2 + i * 0.4), side * 0.5), WHITE)
-				p.Transparency = 0.35
-			end
-		end
-		if has(look.back, "elytra") then
-			round("Shell", bs.X * 0.62, bs.Y * 0.9, bs.Z * 1.05, at(side * bs.X * 0.24, bodyY + 0.22, bodyZ + 0.12), third)
-		end
-		if has(look.back, "twinheads") then -- two extra heads for the hydra
-			local extra = at(side * 1.25, hy + 0.15, 0.15)
-			round("Neck", 0.5, 1.2, 0.5, at(side * 0.85, bodyY + 0.75, 0.35) * turn(0, 0, -side * 0.6), main)
-			round("MiniHead", 1, 0.9, 1, extra, main)
-			round("MiniSnout", 0.55, 0.4, 0.5, extra * at(0, -0.1, -0.5), second)
-			round("Eye", 0.2, 0.28, 0.14, extra * at(-0.2, 0.1, -0.44), BLACK)
-			round("Eye", 0.2, 0.28, 0.14, extra * at(0.2, 0.1, -0.44), BLACK)
 		end
 	end
-
-	-- face -----------------------------------------------------------------------
-	local face, my = look.face, -0.26
-	local mz = skin(0, my)
-	local mouth = false
-	if has(face, "muzzle") or has(face, "bigmuzzle") then
-		local s = if has(face, "bigmuzzle") then 1.6 else 1
-		round("Muzzle", 0.72 * s, 0.46 * s, 0.4, head * at(0, my - 0.02, mz + 0.05), second)
-		round("Nose", 0.22, 0.15, 0.14, head * at(0, my + 0.12, mz - 0.14), PINK)
-		mouth = true
-	elseif has(face, "snout") then
-		round("Snout", 0.82, 0.6, 0.72, head * at(0, my, mz - 0.04), second)
-		round("Nose", 0.32, 0.22, 0.2, head * at(0, my + 0.16, mz - 0.36), BLACK)
-	elseif has(face, "pig") then
-		round("Snout", 0.84, 0.56, 0.44, head * at(0, my, mz - 0.02), PINK)
-		for _, side in { -1, 1 } do
-			round("Nostril", 0.13, 0.2, 0.08, head * at(side * 0.16, my, mz - 0.23), Color3.fromRGB(180, 80, 104))
-		end
-	elseif has(face, "beak") then
-		round("Beak", 0.46, 0.34, 0.66, head * at(0, my + 0.08, mz - 0.14), BEAK)
-	elseif has(face, "duckbill") then
-		round("Beak", 0.88, 0.22, 0.8, head * at(0, my + 0.06, mz - 0.2), BEAK)
-		round("Beak", 0.7, 0.16, 0.6, head * at(0, my - 0.08, mz - 0.14), Color3.fromRGB(236, 140, 40))
-	elseif has(face, "trunk") then
-		for i = 0, 4 do
-			round("Trunk", 0.5 - i * 0.05, 0.5, 0.5 - i * 0.05, head * at(0, my - i * 0.24, mz - 0.1 - math.sin(i * 0.55) * 0.35), main)
-		end
-	end
-	if has(face, "facemask") then
-		round("Mask", hs.X * 0.82, hs.Y * 0.66, 0.5, head * at(0, -0.08, -hs.Z * 0.3), second)
-	end
-	if has(face, "cheeks") then
-		for _, side in { -1, 1 } do
-			round("Fluff", 0.6, 0.7, 0.6, head * at(side * hs.X * 0.36, -0.36, -0.22) * turn(0, 0, side * 0.5), second)
-		end
-	end
-	if has(face, "smile") or mouth then
-		for _, side in { -1, 1 } do
-			add("Mouth", "Block", v(0.2, 0.06, 0.05), head * at(side * 0.08, my - 0.08, mz - 0.16 + (if mouth then 0 else 0.12)) * turn(0, 0, side * 0.45), BLACK)
-		end
-	end
-	if has(face, "whiskers") then
-		for _, side in { -1, 1 } do
-			for i = 0, 1 do
-				add("Whisker", "Block", v(0.6, 0.035, 0.035), head * at(side * 0.66, my + 0.04 - i * 0.14, mz + 0.05) * turn(0, side * 0.3, side * (0.12 - i * 0.24)), WHITE)
-			end
-		end
-	end
-	if has(face, "teeth") then
-		add("Teeth", "Block", v(0.2, 0.2, 0.06), head * at(0, my - 0.2, mz - 0.1), WHITE)
-	elseif has(face, "fangs") or has(face, "teethrow") or look.pattern == "tusks" then
-		local tusk = look.pattern == "tusks"
-		for _, side in { -1, 1 } do
-			round(
-				"Fang",
-				if tusk then 0.18 else 0.13,
-				if tusk then 0.7 else 0.3,
-				0.14,
-				head * at(side * (if tusk then 0.42 else 0.2), my - 0.22, mz - 0.06) * turn(if tusk then -0.7 else 0, 0, 0),
-				WHITE
-			)
-		end
-	end
-	if has(face, "beard") then
-		round("Beard", 0.32, 0.6, 0.3, head * at(0, my - 0.5, mz + 0.05), second)
-	end
-
-	-- back and tail ----------------------------------------------------------------
-	local rear = bodyZ + bs.Z / 2
-	local ridge = bodyY + bs.Y / 2
-	if has(look.back, "shell") then
-		round("Shell", bs.X * 1.25, bs.Y * 1.1, bs.Z * 1.08, at(0, bodyY + 0.35, bodyZ + 0.14), third)
-		round("ShellRim", bs.X * 1.36, 0.36, bs.Z * 1.18, at(0, bodyY + 0.08, bodyZ + 0.14), second)
-		for i = 0, 4 do
-			local a = i / 5 * math.pi * 2
-			round("ShellSpot", 0.5, 0.2, 0.5, at(math.cos(a) * 0.5, bodyY + 0.98, bodyZ + 0.14 + math.sin(a) * 0.5), third:Lerp(BLACK, 0.25))
-		end
-	elseif has(look.back, "spiral") then
-		for i = 0, 3 do
-			local s = 1.9 - i * 0.42
-			round("Shell", 0.95 + i * 0.12, s, s, at(0, bodyY + 0.8 + i * 0.03, bodyZ + 0.3 - i * 0.05), if i % 2 == 0 then third else second)
-		end
-	elseif has(look.back, "wool") then
-		for i = 0, 8 do
-			local a = i / 9 * math.pi * 2
-			round("Wool", 0.95, 0.95, 0.95, at(math.cos(a) * bs.X * 0.4, bodyY + 0.2 + (i % 2) * 0.3, bodyZ + 0.1 + math.sin(a) * bs.Z * 0.4), second)
-		end
-		round("Wool", 1.1, 0.6, 0.9, head * at(0, top * 0.95, 0.05), second)
-	elseif has(look.back, "quills") then
-		for row = 0, 2 do
-			for i = -2, 2 do
-				round("Quill", 0.2, 0.95, 0.2, at(i * 0.32, bodyY + bs.Y * 0.46 - math.abs(i) * 0.12, bodyZ - 0.25 + row * 0.5) * turn(0.75, 0, -i * 0.32), if (row + i) % 2 == 0 then dark else third)
-			end
-		end
-	elseif has(look.back, "lionmane") or has(look.back, "mane") then
-		local count = if has(look.back, "lionmane") then 11 else 6
-		for i = 0, count - 1 do
-			local a = if count == 11 then i / 11 * math.pi * 2 else math.pi + i / 5 * math.pi
-			local r = if count == 11 then 1.02 else 0.7
-			round("Mane", 0.72, 0.72, 0.6, at(math.cos(a) * r, hy + math.sin(a) * r * 0.92 - (if count == 11 then 0 else 0.15), hz + 0.4), third)
-		end
-	elseif has(look.back, "crystals") then
-		for i = 0, 2 do
-			add("Crystal", "Block", v(0.42, 1.1 - i * 0.2, 0.42), at((i - 1) * 0.5, ridge + 0.15, bodyZ + 0.2) * turn(0.3, 0.7, (1 - i) * 0.4), third, neon)
-		end
-	elseif has(look.back, "fin") then
-		add("Fin", "Wedge", v(0.18, 0.9, 1), at(0, ridge + 0.3, bodyZ), dark)
-	elseif has(look.back, "spout") then
-		for _, side in { -1, 0, 1 } do
-			round("Spout", 0.2, 0.7, 0.2, head * at(side * 0.22, top + 0.35, 0.1) * turn(0, 0, -side * 0.6), Color3.fromRGB(170, 226, 255))
-		end
-	end
-	if has(look.back, "ridge") then
-		for i = 0, 3 do
-			round("Ridge", 0.34, 0.62, 0.62, at(0, hy + top * 0.95 - i * 0.42, hz + 0.25 + i * 0.36), third)
-		end
-	elseif has(look.back, "spikes") then
-		for i = 0, 3 do
-			add("Spike", "Wedge", v(0.2, 0.5 - i * 0.04, 0.44), at(0, ridge + 0.16 - i * 0.05, bodyZ - 0.35 + i * 0.4), third)
-		end
-	end
-
-	local tail = look.tail
-	local function chain(count: number, size: number, shrink: number, rise: number, color: (number) -> Color3, curl: number?)
-		for i = 0, count - 1 do
-			local s = size - i * shrink
-			round(
-				"Tail",
-				s,
-				s,
-				0.62,
-				at(math.sin(i * (curl or 0)) * 0.3, bodyY + 0.05 + i * rise, rear + 0.05 + i * 0.3 * (if curl then 0.5 else 1)) * turn(if rise > 0 then 0.6 else -0.1, 0, 0),
-				color(i)
-			)
-		end
-	end
-	if tail == "long" then
-		chain(5, 0.34, 0.02, 0.2, function(i)
-			return if i == 4 then second else main
-		end)
-	elseif tail == "thin" then
-		chain(4, 0.18, 0.02, 0.1, function()
-			return PINK
-		end)
-	elseif tail == "up" then
-		round("Tail", 0.32, 0.95, 0.32, at(0, bodyY + 0.55, rear + 0.08) * turn(0.45, 0, 0), dark)
-	elseif tail == "curl" then
-		chain(5, 0.24, 0.02, 0.14, function()
-			return dark
-		end, 1.4)
-	elseif tail == "puff" then
-		round("Tail", 0.62, 0.62, 0.62, at(0, bodyY + 0.15, rear + 0.08), second)
-	elseif tail == "bushy" then
-		round("Tail", 0.72, 0.72, 1.5, at(0, bodyY + 0.42, rear + 0.5) * turn(0.7, 0, 0), main)
-		round("TailTip", 0.56, 0.56, 0.75, at(0, bodyY + 0.86, rear + 0.98) * turn(0.7, 0, 0), second)
-	elseif tail == "ringed" then
-		chain(5, 0.56, 0.03, 0.16, function(i)
-			return if i % 2 == 0 then dark else second
-		end)
-	elseif tail == "tuft" or tail == "devil" then
-		chain(4, 0.18, 0, 0.2, function()
-			return main
-		end)
-		round("TailTip", 0.44, 0.44, 0.5, at(0, bodyY + 0.8, rear + 1.15), third)
-	elseif tail == "lizard" then
-		chain(5, 0.78, 0.14, 0.02, function(i)
-			return if i % 2 == 0 then main else dark
-		end)
-	elseif tail == "feathers" then
-		for i = -1, 1 do
-			round("Tail", 0.32, 0.18, 0.9, at(i * 0.2, bodyY + 0.12, rear + 0.2) * turn(0.5, -i * 0.35, 0), if i == 0 then third else dark)
-		end
-	elseif tail == "flametail" then
-		for i = -1, 1 do
-			round("Tail", 0.42, 0.26, 1.6, at(i * 0.32, bodyY + 0.25, rear + 0.5) * turn(0.45, -i * 0.35, 0), if i == 0 then third else second, neon)
-		end
-	elseif tail == "fluke" or tail == "sharktail" or tail == "fishtail" then
-		round("Tail", 0.55, 0.5, 0.9, at(0, bodyY + 0.02, rear + 0.2), main)
-		for _, side in { -1, 1 } do
-			local flat = tail == "fluke"
-			round(
-				"Fluke",
-				if flat then 0.95 else 0.18,
-				if flat then 0.18 else 0.95,
-				0.5,
-				at(if flat then side * 0.42 else 0, bodyY + 0.05 + (if flat then 0 else side * 0.4), rear + 0.72) * turn(if flat then 0 else -side * 0.5, if flat then side * -0.45 else 0, 0),
-				dark
-			)
-		end
-	elseif tail == "stinger" then
-		round("Tail", 0.24, 0.24, 0.7, at(0, bodyY - 0.05, rear + 0.15), BLACK)
-	end
-	if look.feet == "slug" then
-		round("Foot", bs.X * 1.05, 0.42, bs.Z * 1.3, at(0, floor + 0.2, bodyZ), second)
-	elseif look.feet == "slime" then
-		round("Puddle", bs.X * 1.22, 0.36, bs.Z * 1.22, at(0, floor + 0.16, bodyZ - 0.1), dark)
-	elseif look.feet == "ghost" then
-		for i = -1, 1 do
-			round("Wisp", 0.62, 0.95, 0.62, at(i * 0.5, floor + 0.5, bodyZ), main)
-		end
-	end
-	if has(look.ears, "crest") then
-		for i = -1, 1 do
-			round("Crest", 0.24, 0.85, 0.3, head * at(i * 0.24, top + 0.28 - math.abs(i) * 0.1, 0.05) * turn(0.25, 0, -i * 0.4), if i == 0 then third else second, neon)
-		end
-	end
-
-	-- markings ------------------------------------------------------------------------
-	if look.pattern == "stripes" then
-		for i = 0, 2 do
-			round("Stripe", bs.X * (1.03 - math.abs(i - 1) * 0.12), bs.Y * (1.03 - math.abs(i - 1) * 0.12), 0.2, at(0, bodyY + 0.02, bodyZ - bs.Z * 0.22 + i * bs.Z * 0.25), dark:Lerp(BLACK, 0.4))
-		end
-		for i = -1, 1 do
-			round("Stripe", 0.12, 0.42, 0.2, head * at(i * 0.24, top * 0.72, skin(i * 0.24, top * 0.72) + 0.04) * turn(-0.6, 0, 0), dark:Lerp(BLACK, 0.4))
-		end
-	elseif look.pattern == "spots" then
-		for i = 0, 4 do
-			local a, side = i * 1.3 + 0.4, if i % 2 == 0 then 1 else -1
-			local y = math.sin(a) * bs.Y * 0.28
-			round("Spot", 0.2, 0.42, 0.46, at(side * bs.X * 0.44, bodyY + 0.15 + y * 0.6, bodyZ - bs.Z * 0.25 + i * bs.Z * 0.13), third)
-		end
-	elseif look.pattern == "patch" and not look.eyes then
-		round("Patch", 0.78, 0.86, 0.3, head * at(hs.X * 0.25, 0.1, skin(hs.X * 0.25, 0.1) + 0.11), dark)
-	end
-
-	-- gear from rarity --------------------------------------------------------------------
-	local gear = def.gear
-	local crown = head * at(0, top + (if look.eyes then 0.2 else 0.08), 0.05)
-	if has(gear, "crown") then
-		for i = 0, 7 do
-			local a = i / 8 * math.pi * 2
-			add("Crown", "Block", v(0.32, 0.3, 0.12), crown * turn(0, -a, 0) * at(0, 0, -0.42), GOLD, Enum.Material.Metal)
-			if i % 2 == 0 then
-				round("CrownTip", 0.2, 0.44, 0.16, crown * turn(0, -a, 0) * at(0, 0.24, -0.42), GOLD)
-				round("CrownGem", 0.15, 0.15, 0.12, crown * turn(0, -a, 0) * at(0, 0.02, -0.5), Color3.fromRGB(255, 70, 100), neon)
-			end
-		end
-	end
-	if has(gear, "horns") and not look.horns then
-		for _, side in { -1, 1 } do
-			round("Horn", 0.26, 0.7, 0.26, head * at(side * 0.42, top + 0.12, 0) * turn(0, 0, -side * 0.35), third)
-		end
-	end
-	if has(gear, "gem") then
-		local gem = add("Gem", "Block", v(0.3, 0.3, 0.16), head * at(0, top * 0.56, skin(0, top * 0.56) - 0.02) * turn(0, 0, math.pi / 4), third, neon)
-		gem.Reflectance = 0
-	end
-	if has(gear, "flower") or has(gear, "leaf") or has(gear, "bow") then
-		local spot = head * at(hs.X * 0.3, top * 0.86, -0.25) * turn(-0.5, 0, -0.4)
-		if has(gear, "flower") then
-			for i = 0, 4 do
-				local a = i / 5 * math.pi * 2
-				round("Petal", 0.34, 0.34, 0.12, spot * at(math.cos(a) * 0.22, math.sin(a) * 0.22, 0), third)
-			end
-			round("Pollen", 0.24, 0.24, 0.18, spot * at(0, 0, -0.05), Color3.fromRGB(255, 220, 90))
-		elseif has(gear, "leaf") then
-			round("Leaf", 0.3, 0.75, 0.1, spot * turn(0, 0, 0.5) * at(0, 0.2, 0), Color3.fromRGB(94, 200, 90))
-		else
-			round("Bow", 0.46, 0.36, 0.18, spot * at(-0.24, 0, 0) * turn(0, 0, 0.3), third)
-			round("Bow", 0.46, 0.36, 0.18, spot * at(0.24, 0, 0) * turn(0, 0, -0.3), third)
-			round("Bow", 0.2, 0.2, 0.22, spot, third:Lerp(BLACK, 0.2))
-		end
-	end
-	if has(gear, "scarf") or has(gear, "collar") then
-		local wide = if has(gear, "scarf") then 0.42 else 0.24
-		round("Collar", bs.X * 0.98, wide, 1.3, at(0, bodyY + bs.Y * 0.32, -0.12) * turn(-0.35, 0, 0), third)
-		if has(gear, "collar") then
-			round("Bell", 0.32, 0.32, 0.3, at(0, bodyY + bs.Y * 0.12, -0.74), GOLD)
-		else
-			round("ScarfEnd", 0.34, 0.8, 0.18, at(0.35, bodyY - 0.05, -0.6) * turn(-0.15, 0, 0.2), third)
-		end
-	end
-	if has(gear, "halo") then
-		for i = 0, 11 do
-			local a = i / 12 * math.pi * 2
-			add("Halo", "Block", v(0.38, 0.1, 0.12), crown * at(math.cos(a) * 0.66, 0.85, math.sin(a) * 0.66) * turn(0, math.pi / 2 - a, 0), GOLD, neon)
-		end
-	end
-	if look.horns == "unicorn" then
-		for i = 0, 3 do
-			round("Horn", 0.34 - i * 0.07, 0.42, 0.34 - i * 0.07, head * at(0, top + 0.02 + i * 0.27, -0.42 - i * 0.12) * turn(-0.4, 0, 0), if i % 2 == 0 then GOLD else WHITE, neon)
-		end
-	end
-
-	if variant == "Rainbow" then
-		for _, part in model:GetChildren() do
-			if part:IsA("BasePart") and part.Name ~= "Eye" and part.Name ~= "Glint" and part.Name ~= "Mouth" and part.Name ~= "Nose" then
-				local spot = part.Position
-				part.Color = Color3.fromHSV((spot.Y * 0.16 + spot.Z * 0.12 + 0.6) % 1, 0.55, 1)
-			end
-		end
-	end
-	if variant or mutation or has(gear, "aura") then
+	local order = (Config.Rarities :: any)[def.rarity].order
+	if variant or mutation or order >= 5 then
 		local sparkle = Instance.new("ParticleEmitter")
-		sparkle.Color = ColorSequence.new(if mutation then Config.Mutations[mutation].color elseif variant == "Golden" then GOLD elseif variant then Color3.fromRGB(255, 150, 240) else third)
+		sparkle.Color = ColorSequence.new(
+			if mutation then Config.Mutations[mutation].color elseif variant == "Golden" then GOLD elseif variant then Color3.fromRGB(255, 150, 240) else (Config.Rarities :: any)[def.rarity].color
+		)
 		sparkle.LightEmission = 0.8
 		sparkle.Size = NumberSequence.new(0.35, 0)
 		sparkle.Lifetime = NumberRange.new(0.6, 1)
 		sparkle.Speed = NumberRange.new(0.5, 1.5)
 		sparkle.SpreadAngle = Vector2.new(180, 180)
-		sparkle.Rate = if mutation then 9 else 5
-		sparkle.Parent = body
+		sparkle.Rate = if mutation then 9 else 3 + math.max(0, order - 4) * 2
+		sparkle.Parent = model.PrimaryPart
 	end
 	return model
 end
 
-PetModel.Species = SPECIES
+-- Middle and radius of a model, so any shape of pet fits its picture.
+function PetModel.bounds(model: Model): (Vector3, number)
+	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") then
+			local cf, half = part.CFrame, part.Size / 2
+			local r, u, l = cf.RightVector, cf.UpVector, cf.LookVector
+			local reach = Vector3.new(
+				math.sqrt((r.X * half.X) ^ 2 + (u.X * half.Y) ^ 2 + (l.X * half.Z) ^ 2),
+				math.sqrt((r.Y * half.X) ^ 2 + (u.Y * half.Y) ^ 2 + (l.Y * half.Z) ^ 2),
+				math.sqrt((r.Z * half.X) ^ 2 + (u.Z * half.Y) ^ 2 + (l.Z * half.Z) ^ 2)
+			)
+			low, high = low:Min(cf.Position - reach), high:Max(cf.Position + reach)
+		end
+	end
+	local size = high - low
+	return (low + high) / 2, math.max(size.Y * 1.04 + size.Z * 0.14, size.X * 0.92 + size.Z * 0.42) / 2
+end
+
 return PetModel

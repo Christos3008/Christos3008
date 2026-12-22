@@ -343,12 +343,14 @@ function Kit.petView(parent, pet, opts)
 		end
 	end
 	model.Parent = view
-	local camera = make("Camera", { FieldOfView = 30, CFrame = CFrame.lookAt(Vector3.new(-4.2, 3.1, -8.4), Vector3.new(0, 0.75, 0)) }, view)
+	-- step back just far enough to fit this pet
+	local center, radius = PetModel.bounds(model)
+	local camera = make("Camera", { FieldOfView = 30, CFrame = CFrame.lookAt(center + Vector3.new(-0.42, 0.24, -0.88) * radius * 4.15, center) }, view)
 	view.CurrentCamera = camera
 	return view, model
 end
 
--- A clickable pet tile. opts: size, order, equipped, text, tag, onClick, hidden, selected
+-- A clickable pet tile. opts: name, size, order, equipped, text, tag, onClick, hidden, selected
 function Kit.petCard(parent, pet, opts)
 	local rarity = Config.Rarities[Pets.Defs[pet.id].rarity]
 	local tone = if opts.hidden then rarity.color:Lerp(C.ink, 0.72) else rarity.color
@@ -371,10 +373,14 @@ function Kit.petCard(parent, pet, opts)
 		)
 		Kit.corner(glow, 60)
 	end
-	Kit.petView(card, pet, { size = UDim2.new(1, 0, 1, -16), hidden = opts.hidden, z = 2 })
-	Kit.label(card, { text = opts.text or "", height = 16, size = UDim2.new(1, -4, 0, 22), pos = UDim2.new(0, 2, 1, -24), z = 3 })
+	local big = opts.name ~= nil -- roomy cards also show the pet's name
+	Kit.petView(card, pet, { size = UDim2.new(1, 0, 1, if big then -66 else -16), pos = UDim2.fromOffset(0, if big then 20 else 0), hidden = opts.hidden, z = 2 })
+	if big then
+		Kit.label(card, { name = "PetName", text = opts.name, height = 16, size = UDim2.new(1, -8, 0, 20), pos = UDim2.new(0, 4, 1, -47), z = 3 })
+	end
+	Kit.label(card, { text = opts.text or "", height = if big then 19 else 16, size = UDim2.new(1, -4, 0, 22), pos = UDim2.new(0, 2, 1, -26), z = 3 })
 	if opts.tag then
-		Kit.label(card, { text = opts.tag, height = 13, color = rarity.color:Lerp(C.white, 0.45), size = UDim2.new(1, 0, 0, 18), pos = UDim2.fromOffset(0, 3), z = 3 })
+		Kit.label(card, { text = opts.tag, height = if big then 17 else 13, color = rarity.color:Lerp(C.white, 0.45), size = UDim2.new(1, 0, 0, 18), pos = UDim2.fromOffset(0, 3), z = 3 })
 	end
 	local x = 4
 	local function badge(color, icon)

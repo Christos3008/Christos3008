@@ -68,7 +68,7 @@ local function reveal(root, eggId, results)
 			holder
 		)
 		EggModel.build(eggId, CFrame.new(), 3).Parent = egg
-		egg.CurrentCamera = Kit.make("Camera", { FieldOfView = 30, CFrame = CFrame.lookAt(Vector3.new(1.6, 1.3, -7), Vector3.zero) }, egg)
+		egg.CurrentCamera = Kit.make("Camera", { FieldOfView = 30, CFrame = CFrame.lookAt(Vector3.new(1.6, 1.8, -8.4), Vector3.new(0, 0.4, 0)) }, egg)
 		holders[index] = { holder = holder, egg = egg }
 	end
 	local shakes = if auto then 3 else 6
@@ -126,14 +126,13 @@ local function reveal(root, eggId, results)
 end
 
 function EggPanel.start()
-	panel = Kit.panel("Egg", { title = "Egg", icon = "egg", color = C.gold, size = UDim2.fromOffset(900, 590) })
+	panel = Kit.panel("Egg", { title = "Egg", icon = "egg", color = C.gold, size = UDim2.fromOffset(924, 640) })
 	local revealRoot = Kit.screen("Hatch", 20)
-	local grid = Kit.make("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 384) }, panel.body)
+	local grid = Kit.make("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 440) }, panel.body)
 	Kit.make("UIGridLayout", {
-		CellSize = UDim2.fromOffset(113, 120),
-		CellPadding = UDim2.fromOffset(10, 9),
+		CellSize = UDim2.fromOffset(212, 208),
+		CellPadding = UDim2.fromOffset(12, 12),
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		VerticalAlignment = Enum.VerticalAlignment.Center,
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, grid)
 	local pity = Kit.bar(panel.body, { size = UDim2.new(1, -20, 0, 24), pos = UDim2.new(0, 10, 1, -98), color = C.gold })
@@ -147,8 +146,8 @@ function EggPanel.start()
 		icon = "coin",
 		text = "",
 		color = C.green,
-		size = UDim2.fromOffset(276, 62),
-		pos = UDim2.new(0, 6, 1, -64),
+		size = UDim2.fromOffset(212, 62),
+		pos = UDim2.new(0, 4, 1, -64),
 		onClick = function()
 			hatch(1)
 		end,
@@ -157,8 +156,8 @@ function EggPanel.start()
 		icon = "coin",
 		text = "",
 		color = C.blue,
-		size = UDim2.fromOffset(276, 62),
-		pos = UDim2.new(0, 296, 1, -64),
+		size = UDim2.fromOffset(212, 62),
+		pos = UDim2.new(0, 228, 1, -64),
 		onClick = function()
 			hatch(State.stats().hatch)
 		end,
@@ -170,8 +169,8 @@ function EggPanel.start()
 	autoButton = Kit.button(panel.body, {
 		text = "",
 		color = C.purple,
-		size = UDim2.fromOffset(276, 62),
-		pos = UDim2.new(0, 586, 1, -64),
+		size = UDim2.fromOffset(212, 62),
+		pos = UDim2.new(0, 452, 1, -64),
 		onClick = function()
 			if autoAllowed() then
 				auto = not auto
@@ -182,6 +181,18 @@ function EggPanel.start()
 		end,
 	})
 
+	-- hidden where Roblox restricts selling luck
+	local boost = Kit.button(panel.body, {
+		icon = "clover",
+		text = "Boost my\nluck",
+		color = C.gold,
+		height = 19,
+		size = UDim2.fromOffset(212, 62),
+		pos = UDim2.new(0, 676, 1, -64),
+		onClick = function()
+			StorePanel.open("Luck")
+		end,
+	})
 	local function refresh(full)
 		if not panel.isOpen then
 			return
@@ -189,16 +200,18 @@ function EggPanel.start()
 		local stats = State.stats()
 		local count = stats.hatch
 		local price = Formulas.eggCost(eggIndex, stats)
-		panel.title.Text = Config.eggName(eggIndex)
+		panel.title.Text = Config.Zones[eggIndex].egg
 		one.set(`Hatch 1\n{Format.number(price)}`, State.profile.coins >= price)
 		many.set(if count > 1 then `Hatch {count}\n{Format.number(price * count)}` else "Multi-Hatch:\nsee Upgrades", count > 1 and State.profile.coins >= price * count)
 		pity.set(State.profile.pity / Config.PITY, `Guaranteed Legendary in {math.max(1, Config.PITY - State.profile.pity)}`)
 		panel.info.Text = `Luck x{string.format("%.2f", stats.luck)}`
 		drawAuto()
+		boost.frame.Visible = StorePanel.sellsLuck()
 		if full then
 			Kit.clear(grid)
 			for order, entry in Formulas.eggOdds(eggIndex, stats.luck) do
-				Kit.petCard(grid, { id = entry.id }, { order = order, hidden = not State.profile.index[entry.id], text = Format.percent(entry.chance), tag = entry.rarity })
+				local known = State.profile.index[entry.id]
+				Kit.petCard(grid, { id = entry.id }, { order = order, hidden = not known, name = if known then entry.id else "???", text = Format.percent(entry.chance), tag = entry.rarity })
 			end
 		end
 	end
