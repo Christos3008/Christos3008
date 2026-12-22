@@ -1,4 +1,5 @@
--- Balance check: a simple "sensible player" bot plays with the real formulas. `lune run tools/simulate`
+-- Balance check: a simple "sensible player" bot plays with the real formulas.
+-- `lune run tools/simulate [hours] [seed] [passes]`; "passes" gives the bot every game pass.
 local Loader = require("./loader")
 local load = Loader.shared()
 local Config, F, Pets, Fmt = load("Config"), load("Formulas"), load("Pets"), load("Format")
@@ -12,6 +13,11 @@ end
 local p = { coins = 0, gems = 0, tokens = 0, zone = 1, rebirths = 0, pets = {}, equipped = {}, upgrades = {}, skills = {}, machines = {}, boosts = {}, index = {}, indexClaimed = 0, pity = 0 }
 local nextUid, clock, hatched = 1, 0, 0
 local ctx = { passes = {}, weather = nil, now = 0 }
+if require("@lune/process").args[3] == "passes" then
+	for _, pass in load("Catalog").Passes do
+		ctx.passes[pass.key] = true
+	end
+end
 local function give(id, v)
 	p.pets[tostring(nextUid)] = { id = id, v = v }
 	p.index[id] = true
@@ -27,7 +33,7 @@ for _, c in Config.Crystals do
 	avgCoin += c.weight / 100 * c.coins
 	avgGem += c.weight / 100 * c.gemChance * c.gems
 end
-local HOURS = tonumber(require("@lune/process").args[1]) or 24
+local HOURS = tonumber(require("@lune/process").args[1]) or 125
 while clock < HOURS * 3600 do
 	local stats = F.stats(p, ctx)
 	local best = F.bestPets(p.pets)

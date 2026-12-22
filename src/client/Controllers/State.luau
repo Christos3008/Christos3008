@@ -83,7 +83,10 @@ function State.stats()
 		weather = State.weather(),
 		now = State.now(),
 		serverLuck = (workspace:GetAttribute("ServerLuckEnds") or 0) > State.now(),
-		premium = player.MembershipType == Enum.MembershipType.Premium,
+		serverCoins = (workspace:GetAttribute("ServerCoinsEnds") or 0) > State.now(),
+		premium = player:GetAttribute("Subscriber") == true,
+		club = player:GetAttribute("Club") == true,
+		friends = player:GetAttribute("Friends"),
 	})
 end
 function State.petCount()

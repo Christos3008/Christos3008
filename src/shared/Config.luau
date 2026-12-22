@@ -2,7 +2,7 @@
 -- Every balance number in the game lives here. Tune freely, then run `lune run tools/simulate`.
 local Config = {}
 
-Config.VERSION = 3
+Config.VERSION = 4
 Config.MAX_PLAYERS = 12
 
 export type Zone = {
@@ -70,7 +70,7 @@ Config.Zones = {
 		accent = rgb(120, 210, 255),
 		rock = rgb(120, 140, 170),
 		material = Enum.Material.Snow,
-		cost = 1_200_000,
+		cost = 1_400_000,
 		hp = 5_600,
 		coins = 1_250,
 		egg = "Frost Egg",
@@ -84,7 +84,7 @@ Config.Zones = {
 		rock = rgb(50, 40, 46),
 		water = rgb(255, 112, 30),
 		material = Enum.Material.Basalt,
-		cost = 18_000_000,
+		cost = 36_000_000,
 		hp = 46_000,
 		coins = 7_000,
 		egg = "Ember Egg",
@@ -97,7 +97,7 @@ Config.Zones = {
 		accent = rgb(170, 255, 90),
 		rock = rgb(56, 66, 70),
 		material = Enum.Material.Mud,
-		cost = 320_000_000,
+		cost = 1_600_000_000,
 		hp = 390_000,
 		coins = 40_000,
 		egg = "Glowcap Egg",
@@ -110,7 +110,7 @@ Config.Zones = {
 		accent = rgb(236, 130, 255),
 		rock = rgb(92, 70, 140),
 		material = Enum.Material.Glacier,
-		cost = 5_000_000_000,
+		cost = 60_000_000_000,
 		hp = 3_200_000,
 		coins = 245_000,
 		egg = "Prism Egg",
@@ -123,7 +123,7 @@ Config.Zones = {
 		accent = rgb(255, 104, 168),
 		rock = rgb(196, 130, 100),
 		material = Enum.Material.Pavement,
-		cost = 80_000_000_000,
+		cost = 1_900_000_000_000,
 		hp = 26_000_000,
 		coins = 1_500_000,
 		egg = "Candy Egg",
@@ -137,7 +137,7 @@ Config.Zones = {
 		accent = rgb(255, 226, 80),
 		rock = rgb(78, 92, 128),
 		material = Enum.Material.Concrete,
-		cost = 1_200_000_000_000,
+		cost = 48_000_000_000_000,
 		hp = 215_000_000,
 		coins = 9_300_000,
 		egg = "Storm Egg",
@@ -150,7 +150,7 @@ Config.Zones = {
 		accent = rgb(255, 138, 44),
 		rock = rgb(58, 48, 78),
 		material = Enum.Material.Cobblestone,
-		cost = 18_000_000_000_000,
+		cost = 900_000_000_000_000,
 		hp = 1_750_000_000,
 		coins = 57_000_000,
 		egg = "Haunted Egg",
@@ -164,7 +164,7 @@ Config.Zones = {
 		accent = rgb(0, 236, 255),
 		rock = rgb(40, 38, 62),
 		material = Enum.Material.Asphalt,
-		cost = 270_000_000_000_000,
+		cost = 15_000_000_000_000_000,
 		hp = 14_500_000_000,
 		coins = 350_000_000,
 		egg = "Neon Egg",
@@ -178,7 +178,7 @@ Config.Zones = {
 		accent = rgb(255, 230, 130),
 		rock = rgb(36, 36, 74),
 		material = Enum.Material.Slate,
-		cost = 4_000_000_000_000_000,
+		cost = 115_000_000_000_000_000,
 		hp = 120_000_000_000,
 		coins = 2_150_000_000,
 		egg = "Celestial Egg",
@@ -232,9 +232,9 @@ Config.Combat = {
 	ZONE_CAP = 48,
 }
 
--- weight: how often an egg gives that tier before luck. Everything above Epic is meant to be a real event.
+-- weight: how often an egg gives that tier before luck, out of a million (keep the total at 1,000,000 so the shown percentages stay round). Everything above Epic is meant to be a real event.
 Config.Rarities = {
-	Common = { order = 1, weight = 600_000, power = 1, color = rgb(190, 200, 210) },
+	Common = { order = 1, weight = 599_994.6, power = 1, color = rgb(190, 200, 210) },
 	Uncommon = { order = 2, weight = 280_000, power = 2, color = rgb(110, 220, 120) },
 	Rare = { order = 3, weight = 100_000, power = 4, color = rgb(80, 160, 255) },
 	Epic = { order = 4, weight = 18_000, power = 9, color = rgb(190, 100, 255) },
@@ -273,7 +273,10 @@ Config.WEATHER_CLEAR = 210
 Config.WEATHER_LENGTH = 90
 Config.METEOR_INTERVAL = 480
 Config.METEOR_LENGTH = 150
-Config.METEOR_PET_CHANCE = 0.12
+Config.METEOR_PET_CHANCE = 0.12 -- also written on "Call a Meteor" in Catalog
+Config.FRIEND_COINS = 0.1 -- extra coins for each friend in the server
+Config.FRIEND_MAX = 3
+Config.FREE_GIFT = { gems = 25 } -- once a day in the store
 
 Config.Upgrades = { -- bought with gems, kept forever
 	{ id = "power", name = "Sharper Claws", icon = "⚔️", text = "+10% pet power", step = 0.10, max = 25, cost = 15, growth = 1.32 },
@@ -313,6 +316,7 @@ Config.Potions = {
 	power = { name = "Power Potion", icon = "🔴", text = "2x pet power", seconds = 600 },
 }
 
+-- since: the Config.VERSION that added a quest, so older saves keep their place in the list.
 -- kind: which tracked action advances it. total=true compares against an all-time value.
 Config.MainQuests = {
 	{ text = "Break 10 crystals", kind = "break", goal = 10, gems = 10, hint = "Cross the bridge to Mossy Meadow. Your pet attacks by itself; tap crystals to help!" },
@@ -332,18 +336,33 @@ Config.MainQuests = {
 	{ text = "Rebirth for the first time", kind = "rebirth", goal = 1, total = true, gems = 150, hint = "Rebirthing resets coins, islands and foundry, but multiplies everything." },
 	{ text = "Learn 3 skills", kind = "talent", goal = 3, gems = 100 },
 	{ text = "Unlock Ember Caldera", kind = "zone", goal = 5, total = true, gems = 150, potion = "power" },
+	{ text = "Upgrade machines 60 times", kind = "machineLevel", goal = 60, gems = 150, since = 4 },
 	{ text = "Hatch 200 eggs", kind = "hatch", goal = 200, gems = 200 },
 	{ text = "Rebirth 3 times", kind = "rebirth", goal = 3, total = true, gems = 300 },
+	{ text = "Break 25 Vaults", kind = "vault", goal = 25, gems = 200, hint = "Vaults are the biggest crystals. They drop the most gems.", since = 4 },
 	{ text = "Unlock Glowcap Mire", kind = "zone", goal = 6, total = true, gems = 300 },
-	{ text = "Discover 35 pets", kind = "index", goal = 35, total = true, gems = 400 },
+	{ text = "Damage 5 Titan Meteors", kind = "meteor", goal = 5, gems = 300, since = 4 },
+	{ text = "Learn 12 skills", kind = "talent", goal = 12, gems = 300, since = 4 },
+	{ text = "Discover 30 pets", kind = "index", goal = 30, total = true, gems = 400 },
 	{ text = "Unlock Prism Hollow", kind = "zone", goal = 7, total = true, gems = 500 },
+	{ text = "Rebirth 6 times", kind = "rebirth", goal = 6, total = true, gems = 600, since = 4 },
+	{ text = "Break 5,000 crystals", kind = "break", goal = 5000, gems = 600, since = 4 },
 	{ text = "Fuse 25 times", kind = "fuse", goal = 25, gems = 500 },
 	{ text = "Unlock Sugar Summit", kind = "zone", goal = 8, total = true, gems = 1000 },
+	{ text = "Upgrade machines 250 times", kind = "machineLevel", goal = 250, gems = 800, since = 4 },
+	{ text = "Break 150 Vaults", kind = "vault", goal = 150, gems = 900, since = 4 },
 	{ text = "Rebirth 10 times", kind = "rebirth", goal = 10, total = true, gems = 2500 },
 	{ text = "Unlock Storm Spire", kind = "zone", goal = 9, total = true, gems = 1500 },
+	{ text = "Damage 20 Titan Meteors", kind = "meteor", goal = 20, gems = 1200, since = 4 },
+	{ text = "Hatch 500 eggs", kind = "hatch", goal = 500, gems = 1500, since = 4 },
 	{ text = "Unlock Haunted Hollow", kind = "zone", goal = 10, total = true, gems = 2000 },
-	{ text = "Discover 60 pets", kind = "index", goal = 60, total = true, gems = 2500 },
+	{ text = "Rebirth 13 times", kind = "rebirth", goal = 13, total = true, gems = 2500, since = 4 },
+	{ text = "Break 30,000 crystals", kind = "break", goal = 30000, gems = 2500, since = 4 },
+	{ text = "Discover 45 pets", kind = "index", goal = 45, total = true, gems = 2500 },
 	{ text = "Unlock Neon City", kind = "zone", goal = 11, total = true, gems = 3000 },
+	{ text = "Damage 40 Titan Meteors", kind = "meteor", goal = 40, gems = 3000, since = 4 },
+	{ text = "Break 600 Vaults", kind = "vault", goal = 600, gems = 3000, since = 4 },
+	{ text = "Rebirth 16 times", kind = "rebirth", goal = 16, total = true, gems = 3500, since = 4 },
 	{ text = "Unlock Celestial Reach", kind = "zone", goal = 12, total = true, gems = 5000 },
 }
 Config.DailyQuests = {

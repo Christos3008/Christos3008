@@ -157,6 +157,7 @@ local SIGNALS = {
 	InputChanged = true,
 	TouchTapInWorld = true,
 	PromptGamePassPurchaseFinished = true,
+	UserSubscriptionStatusChanged = true,
 	Destroying = true,
 }
 local function setParent(node, parent)
@@ -423,6 +424,10 @@ function methods.FireAllClients(node, ...)
 	end
 end
 function methods.Emit() end
+Harness.friends = {} -- [name] = { [userId] = true }
+function methods.IsFriendsWithAsync(player, userId)
+	return Harness.friends[player.Name] ~= nil and Harness.friends[player.Name][userId] == true
+end
 function methods.Play() end
 function methods.Kick(player, reason)
 	Harness.kicked = Harness.kicked or {}
@@ -632,7 +637,8 @@ function Harness.build(path)
 	})
 	services.PolicyService = plain({
 		GetPolicyInfoForPlayerAsync = function(_, player)
-			return { ArePaidRandomItemsRestricted = Harness.restricted ~= nil and Harness.restricted[player.Name] == true }
+			local restricted = Harness.restricted ~= nil and Harness.restricted[player.Name] == true
+			return { ArePaidRandomItemsRestricted = restricted, IsPaidItemTradingAllowed = not restricted }
 		end,
 	})
 	services.MarketplaceService = plain({
@@ -644,10 +650,37 @@ function Harness.build(path)
 		PromptProductPurchase = function(_, player, id)
 			Harness.prompted = { player, id }
 		end,
+		PromptSubscriptionPurchase = function(_, player, id)
+			Harness.prompted = { player, id }
+		end,
+		GetUserSubscriptionStatusAsync = function(_, player)
+			return { IsSubscribed = Harness.club == player.Name, IsRenewing = true }
+		end,
+		GetSubscriptionProductInfoAsync = function()
+			return { DisplayPrice = "$4.99" }
+		end,
+		PromptVIPServerPurchase = function() end,
 		GetProductInfo = function()
 			return { PriceInRobux = 123 }
 		end,
 		ProcessReceipt = false,
+	})
+	services.AdService = plain({
+		GetAdAvailabilityNowAsync = function()
+			return { AdAvailabilityResult = roblox.Enum.AdAvailabilityResult.IsAvailable }
+		end,
+		CreateAdRewardFromDevProductId = function(_, id)
+			return { id = id }
+		end,
+		ShowRewardedVideoAdAsync = function(_, player, reward)
+			Harness.adShown = { player, reward.id }
+		end,
+	})
+	services.SocialService = plain({
+		CanSendGameInviteAsync = function()
+			return true
+		end,
+		PromptGameInvite = function() end,
 	})
 	services.TweenService = plain({
 		Create = function(_, object, info, goals)
@@ -744,7 +777,25 @@ end
 local moduleCaches = {}
 local function environment(script_, client)
 	local env = {}
-	for _, name in { "CFrame", "Vector3", "Vector2", "UDim2", "UDim", "Color3", "ColorSequence", "NumberSequence", "NumberSequenceKeypoint", "NumberRange", "Region3", "BrickColor", "Enum", "Font" } do
+	for _, name in
+		{
+			"CFrame",
+			"Vector3",
+			"Vector2",
+			"UDim2",
+			"UDim",
+			"Color3",
+			"ColorSequence",
+			"NumberSequence",
+			"NumberSequenceKeypoint",
+			"ColorSequenceKeypoint",
+			"NumberRange",
+			"Region3",
+			"BrickColor",
+			"Enum",
+			"Font",
+		}
+	do
 		env[name] = (roblox :: any)[name]
 	end
 	env.Instance = {

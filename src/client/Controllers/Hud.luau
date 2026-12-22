@@ -1,11 +1,13 @@
 -- Always-visible interface: currencies, menu, quest tracker, event timers, potions and notifications.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SocialService = game:GetService("SocialService")
 local StarterGui = game:GetService("StarterGui")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Skills = require(ReplicatedStorage.Shared.Skills)
+local StarPass = require(ReplicatedStorage.Shared.StarPass)
 local Kit = require(script.Parent.Kit)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
@@ -73,6 +75,8 @@ local MENU = {
 	{ "Rewards", "gift", C.blue },
 	{ "Index", "book", C.red },
 	{ "Trade", "trade", C.teal },
+	{ "Star", "star", C.gold, "Star Pass" },
+	{ "Style", "crown", C.pink },
 	{ "Store", "cart", C.gold },
 }
 
@@ -133,8 +137,8 @@ function Hud.start()
 	power()
 
 	-- menu
-	local menu = make("Frame", { Name = "Menu", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.46, 0), Size = UDim2.fromOffset(176, 430) }, root)
-	make("UIGridLayout", { CellSize = UDim2.fromOffset(80, 78), CellPadding = UDim2.fromOffset(9, 9), SortOrder = Enum.SortOrder.LayoutOrder }, menu)
+	local menu = make("Frame", { Name = "Menu", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.46, 0), Size = UDim2.fromOffset(176, 512) }, root)
+	make("UIGridLayout", { CellSize = UDim2.fromOffset(80, 77), CellPadding = UDim2.fromOffset(9, 10), SortOrder = Enum.SortOrder.LayoutOrder }, menu)
 	local dots = {}
 	local entries = {}
 	for _, entry in MENU do
@@ -145,8 +149,8 @@ function Hud.start()
 	for index, entry in entries do
 		local button = Kit.button(menu, {
 			name = entry[1],
-			text = entry[1],
-			height = 16,
+			text = entry[4] or entry[1],
+			height = if entry[4] then 14 else 16,
 			color = entry[3],
 			order = index,
 			radius = 18,
@@ -229,12 +233,22 @@ function Hud.start()
 	local meteorRow, meteorLabel = eventRow(2, "meteor")
 	local weatherRow, weatherLabel = eventRow(3, "island")
 	local luckRow, luckLabel = eventRow(4, "clover")
+	local coinsRow, coinsLabel = eventRow(5, "coin")
+	local friendRow, friendLabel = eventRow(6, "paw")
+	local invite = make("TextButton", { Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4 }, friendRow)
+	invite.Activated:Connect(function()
+		pcall(function()
+			if SocialService:CanSendGameInviteAsync(player) then
+				SocialService:PromptGameInvite(player)
+			end
+		end)
+	end)
 	local meteorButton = make("TextButton", { Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4 }, meteorRow)
 	meteorButton.Activated:Connect(function()
 		State.fire("Teleport", "meteor")
 	end)
 
-	local potionRow = make("Frame", { Name = "Potions", BackgroundTransparency = 1, Size = UDim2.fromOffset(280, 72), LayoutOrder = 5 }, right)
+	local potionRow = make("Frame", { Name = "Potions", BackgroundTransparency = 1, Size = UDim2.fromOffset(280, 72), LayoutOrder = 7 }, right)
 	make(
 		"UIListLayout",
 		{ FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder },
@@ -348,12 +362,21 @@ function Hud.start()
 		local luckLeft = (workspace:GetAttribute("ServerLuckEnds") or 0) - now
 		luckRow.Visible = luckLeft > 0
 		luckLabel.Text = `2x Luck for all {Format.time(math.max(0, luckLeft))}`
+		local coinsLeft = (workspace:GetAttribute("ServerCoinsEnds") or 0) - now
+		coinsRow.Visible = coinsLeft > 0
+		coinsLabel.Text = `2x Coins for all {Format.time(math.max(0, coinsLeft))}`
+		local friends = math.min(player:GetAttribute("Friends") or 0, Config.FRIEND_MAX)
+		friendLabel.Text = if friends > 0 then `Friends: +{friends * Config.FRIEND_COINS * 100}% coins` else `Invite friends: +{Config.FRIEND_COINS * 100}%`
 		for id, tile in potionTiles do
 			local left = (profile.boosts[id] or 0) - now
 			local owned = profile.potions[id] or 0
 			tile.set(if left > 0 then Format.time(left) else `x{owned}`, owned > 0 or left > 0, if left > 0 then C.green else C.card)
 		end
 		dots.Rewards.Visible = canClaimSomething()
+		dots.Star.Visible = StarPass.waiting(profile) > 0
+		if dots.Store then
+			dots.Store.Visible = StorePanel.freeReady()
+		end
 		dots.Rebirth.Visible = profile.coins >= Formulas.rebirthCost(profile.rebirths)
 		dots.Skills.Visible = false
 		for _, skill in Skills.List do

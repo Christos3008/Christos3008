@@ -9,7 +9,7 @@ local Formulas = {}
 
 -- z: which island an exclusive pet is as strong as
 export type Pet = { id: string, z: number?, v: string?, m: string?, lv: number?, xp: number?, lock: boolean? }
-export type Context = { passes: { [string]: boolean }, weather: any?, now: number, serverLuck: boolean?, premium: boolean? }
+export type Context = { passes: { [string]: boolean }, weather: any?, now: number, serverLuck: boolean?, serverCoins: boolean?, premium: boolean?, club: boolean?, friends: number? }
 export type Stats = {
 	power: number,
 	coins: number,
@@ -85,8 +85,17 @@ function Formulas.stats(profile: any, ctx: Context): Stats
 	local rebirth = Formulas.rebirthMult(profile.rebirths)
 	return {
 		power = (1 + up("power")) * (1 + skill.power) * rebirth * boost("power") * Formulas.indexBonus(profile.indexClaimed),
-		coins = (1 + up("coins")) * (1 + skill.coins) * rebirth * boost("coins") * (weather.coins or 1) * (if passes.vip then 1.5 else 1) * (if ctx.premium then 1 + Catalog.PREMIUM_COINS else 1),
-		gems = (1 + skill.gems) * (weather.gems or 1) * (if passes.gems then 2 else 1),
+		coins = (1 + up("coins"))
+			* (1 + skill.coins)
+			* rebirth
+			* boost("coins")
+			* (weather.coins or 1)
+			* (if passes.vip then 1.5 else 1)
+			* (if ctx.premium then 1 + Catalog.PREMIUM_COINS else 1)
+			* (if ctx.club then 1 + Catalog.Club.coins else 1)
+			* (if ctx.serverCoins then 2 else 1)
+			* (1 + Config.FRIEND_COINS * math.min(ctx.friends or 0, Config.FRIEND_MAX)),
+		gems = (1 + skill.gems) * (weather.gems or 1) * (if passes.gems then 2 else 1) * (if ctx.club then 1 + Catalog.Club.gems else 1),
 		luck = (1 + up("luck"))
 			* (1 + skill.luck)
 			* boost("luck")
@@ -97,19 +106,19 @@ function Formulas.stats(profile: any, ctx: Context): Stats
 		critDamage = Config.Combat.CRIT_MULT * (1 + skill.critDamage),
 		tap = (1 + up("tap")) * (1 + skill.tap),
 		speed = (Config.BASE_SPEED + up("speed")) * (1 + skill.speed),
-		storage = Config.BASE_STORAGE + up("storage") + skill.storage + (if passes.storage then 200 else 0),
-		slots = Config.BASE_SLOTS + up("slots") + skill.slots + (if passes.slots then 2 else 0),
+		storage = Config.BASE_STORAGE + up("storage") + skill.storage + (if passes.storage then 200 else 0) + (if passes.storage2 then 500 else 0),
+		slots = Config.BASE_SLOTS + up("slots") + skill.slots + (if passes.slots then 2 else 0) + (if passes.slots2 then 2 else 0),
 		hatch = Config.HATCH_COUNTS[1 + up("hatch")] + (if passes.hatch then 3 else 0),
 		foundry = rebirth * (1 + skill.foundry) * (if passes.foundry then 2 else 1),
-		offlineHours = Config.Foundry.OFFLINE_HOURS + skill.offline,
-		xp = 1 + skill.xp,
-		golden = 1 + skill.golden,
+		offlineHours = Config.Foundry.OFFLINE_HOURS + skill.offline + (if passes.offline then 8 else 0),
+		xp = (1 + skill.xp) * (if passes.xp then 2 else 1),
+		golden = (1 + skill.golden) * (if passes.golden then 2 else 1),
 		mutate = 1 + skill.mutate,
 		potion = 1 + skill.potion,
 		meteor = 1 + skill.meteor,
 		eggPrice = 1 - skill.eggSale,
 		machinePrice = 1 - skill.machineSale,
-		targets = Config.Combat.MAX_TARGETS + skill.targets,
+		targets = Config.Combat.MAX_TARGETS + skill.targets + (if passes.reach then 2 else 0),
 		start = skill.start,
 	}
 end

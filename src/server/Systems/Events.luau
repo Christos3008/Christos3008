@@ -16,6 +16,8 @@ local rng = Random.new()
 local meteor: Crystals.Crystal? = nil
 local falling = false
 local weatherRun = 0
+local calledWeather: { number } = {} -- bought events wait here for their turn
+local calledMeteors = 0
 
 local function publishWeather(index: number, endsAt: number)
 	Economy.weather = Config.Weather[index]
@@ -119,7 +121,8 @@ local function onMeteorDeath(crystal: Crystals.Crystal)
 	end
 end
 
-function Events.spawnMeteor()
+-- A called meteor is easier, so it can be beaten by a few players.
+function Events.spawnMeteor(easy: boolean?)
 	if meteor or falling then
 		return
 	end
@@ -138,7 +141,7 @@ function Events.spawnMeteor()
 	task.wait(5)
 	falling = false
 	-- Needs about half the server's firepower for the full duration.
-	local crystal = Crystals.addBoss(power * Config.METEOR_LENGTH * 0.35, Config.METEOR_POS + Vector3.new(0, 2, 0), buildMeteor(), onMeteorDeath)
+	local crystal = Crystals.addBoss(power * Config.METEOR_LENGTH * (if easy then 0.2 else 0.35), Config.METEOR_POS + Vector3.new(0, 2, 0), buildMeteor(), onMeteorDeath)
 	meteor = crystal
 	workspace:SetAttribute("MeteorEnds", os.time() + Config.METEOR_LENGTH)
 	task.wait(Config.METEOR_LENGTH)
@@ -150,21 +153,48 @@ function Events.spawnMeteor()
 	end
 end
 
+-- Starts an event as soon as nothing else of its kind is going on. name: "meteor" or a weather id.
+function Events.call(name: string)
+	if name == "meteor" then
+		calledMeteors += 1
+		return
+	end
+	for index, weather in Config.Weather :: { any } do
+		if weather.id == name then
+			table.insert(calledWeather, index)
+		end
+	end
+end
+function Events.waiting(): number
+	return calledMeteors + #calledWeather
+end
+
 function Events.start()
 	workspace:SetAttribute("Weather", 0)
 	workspace:SetAttribute("MeteorEnds", 0)
 	task.spawn(function()
 		while true do
-			workspace:SetAttribute("NextMeteor", os.time() + Config.METEOR_INTERVAL)
-			task.wait(Config.METEOR_INTERVAL)
+			local nextAt = os.time() + Config.METEOR_INTERVAL
+			workspace:SetAttribute("NextMeteor", nextAt)
+			while os.time() < nextAt do
+				task.wait(1)
+				if calledMeteors > 0 and not meteor and not falling then
+					calledMeteors -= 1
+					Events.spawnMeteor(true)
+				end
+			end
 			Events.spawnMeteor()
 		end
 	end)
 	local last = 0
 	while true do
-		task.wait(Config.WEATHER_CLEAR)
-		local index = rng:NextInteger(1, #Config.Weather)
-		if index == last then
+		local clearUntil = os.time() + Config.WEATHER_CLEAR
+		while os.time() < clearUntil and #calledWeather == 0 do
+			task.wait(1)
+		end
+		local called = table.remove(calledWeather, 1)
+		local index = called or rng:NextInteger(1, #Config.Weather)
+		if not called and index == last then
 			index = index % #Config.Weather + 1
 		end
 		last = index

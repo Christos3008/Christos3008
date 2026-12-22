@@ -24,12 +24,15 @@ function Format.time(seconds: number): string
 	return string.format("%d:%02d", seconds // 60, seconds % 60)
 end
 
+-- Roblox wants odds as percentages, rounded no earlier than four places after the first digit that isn't zero.
 function Format.percent(chance: number): string
-	if chance < 0.001 then
-		return `1 in {Format.number(math.round(1 / chance))}`
-	end
 	local p = chance * 100
-	return if p >= 10 then string.format("%.0f%%", p) elseif p >= 1 then string.format("%.1f%%", p) else string.format("%.2f%%", p)
+	if p <= 0 then
+		return "0%"
+	end
+	local places = math.max(4, 4 - math.floor(math.log10(p) + 1e-9))
+	local text = string.format(`%.{places}f`, p)
+	return (string.gsub(string.gsub(text, "0+$", ""), "%.$", "")) .. "%"
 end
 
 function Format.petName(pet: any): string

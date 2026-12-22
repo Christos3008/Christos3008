@@ -127,7 +127,7 @@ local EGGS = {
 		{ "Infinity", "150c36 9b5cff ff7ae0 fff2b8" },
 	},
 }
--- shop and starter are sold directly for Robux and come from nowhere else (they can't be traded either).
+-- shop, starter, pack and star (the Star Pass) only come from Robux purchases, and can't be traded.
 local EXCLUSIVES = {
 	{ "Samurai Panda", "ffffff 2b2b38 d62839 ffc93c", "shop" },
 	{ "Royal Corgi", "f4a259 ffffff 7b2cbf ffc93c", "shop" },
@@ -138,6 +138,11 @@ local EXCLUSIVES = {
 	{ "Cyber Rex", "2a2f45 9aa6c8 00ffc6 ff2e88", "shop" },
 	{ "Emperor Dragon", "c1121f ffd24a 6a040f fff1b8", "shop" },
 	{ "Founder's Fox", "5e60ce f0fbff 80ffdb ffd24a", "starter" },
+	{ "Compass Toucan", "26304a ffffff ff9a2b ffd24a", "pack" },
+	{ "Marble Minotaur", "f1efe9 d8b04a 8a5cff 3a3448", "pack" },
+	{ "Stargazer Raccoon", "8a90a6 f2f4fb 33385c ffe066", "star" },
+	{ "Steam Walrus", "9a6b52 f4e3cf c98b3c 3a2c2a", "star" },
+	{ "Cosmic Koi", "f7f4ff ff6a4d 5b2bd9 6ff0ff", "star" },
 	{ "Lucky Cat", "ffffff ffc93c e63946 ffb3c7", "streak" },
 	{ "Birthday Bear", "ffb3d1 fff3e0 7cc8ff ffe066", "streak" },
 	{ "Meteor Mite", "505064 78f0ff 34344a ff8a3f", "meteor" },
@@ -151,7 +156,7 @@ local EXCLUSIVES = {
 local Defs: { [string]: PetDef } = {}
 local Order: { string } = {} -- eggs first, then exclusives
 local ByEgg: { { string } } = {} -- index = tier
-local BySource: { [string]: { string } } = { shop = {}, starter = {}, streak = {}, meteor = {} }
+local BySource: { [string]: { string } } = { shop = {}, starter = {}, streak = {}, meteor = {}, pack = {}, star = {} }
 
 local function define(entry: { string }, egg: number, rarity: string, source: string)
 	local colors = {}
@@ -176,7 +181,7 @@ end
 -- Bought with Robux: impossible to get any other way.
 local function isPaid(id: string): boolean
 	local def = Defs[id]
-	return def ~= nil and (def.source == "shop" or def.source == "starter")
+	return def ~= nil and (def.source == "shop" or def.source == "starter" or def.source == "pack" or def.source == "star")
 end
 
 return { Defs = Defs, Order = Order, ByEgg = ByEgg, Tiers = TIERS, isPaid = isPaid, Shop = BySource.shop, Meteor = BySource.meteor }

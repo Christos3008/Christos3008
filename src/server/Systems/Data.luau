@@ -46,6 +46,14 @@ local DEFAULT = {
 	streak = { day = 0, count = 0 },
 	codes = {},
 	settings = { sfx = true, autoFarm = true, otherPets = true, trades = true },
+	star = { level = 0, stars = 0, free = 0, gold = { 0, 0, 0 } }, -- Star Pass; free and gold count claimed rewards
+	style = { trail = "", aura = "" }, -- worn now
+	styles = {}, -- owned
+	passes = {}, -- passes that came from bundles or gifts
+	gifting = {}, -- who a gift purchase in progress is for
+	giftsOpened = {},
+	freeDay = 0,
+	clubDay = 0,
 	savedAt = 0,
 }
 -- MIGRATIONS[n] upgrades a version n profile to n + 1. Add one whenever Config.VERSION goes up.
@@ -84,6 +92,19 @@ local MIGRATIONS: { [number]: (any) -> () } = {
 		end
 		profile.index = index
 		profile.indexClaimed = math.min(profile.indexClaimed, found // 4, #Config.IndexMilestones)
+	end,
+	[3] = function(profile) -- new quests were added in between: stay at the same quest
+		local seen, at = 0, #Config.MainQuests + 1
+		for i, quest in Config.MainQuests :: { any } do
+			if not quest.since then
+				seen += 1
+				if seen == profile.main then
+					at = i
+					break
+				end
+			end
+		end
+		profile.main = at
 	end,
 }
 

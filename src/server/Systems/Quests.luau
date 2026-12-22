@@ -51,6 +51,8 @@ local function syncTotal(player: Player, profile: any)
 	end
 end
 
+Quests.onAction = function(_player: Player, _kind: string, _amount: number) end -- replaced by Stars
+
 -- Every system reports actions here.
 function Quests.track(player: Player, kind: string, amount: number?)
 	local profile = Data.get(player)
@@ -58,6 +60,7 @@ function Quests.track(player: Player, kind: string, amount: number?)
 		return
 	end
 	local count = amount or 1
+	Quests.onAction(player, kind, count)
 	local quest = Config.MainQuests[profile.main] :: any
 	if quest and quest.kind == kind and not quest.total and profile.mainProgress < quest.goal then
 		profile.mainProgress = math.min(quest.goal, profile.mainProgress + count)
@@ -108,6 +111,7 @@ function Quests.init()
 		profile.main += 1
 		profile.mainProgress = 0
 		Data.mark(player, "main", "mainProgress")
+		Quests.onAction(player, "main", 1)
 		Net.notify(player, `Quest complete! {Economy.reward(player, quest)}`, "good")
 		syncTotal(player, profile)
 	end)
@@ -120,6 +124,7 @@ function Quests.init()
 			return
 		end
 		entry.claimed = true
+		Quests.onAction(player, "daily", 1)
 		Data.mark(player, "daily")
 		Net.notify(player, `Daily quest done! {Economy.reward(player, def)}`, "good")
 	end)
@@ -131,6 +136,7 @@ function Quests.init()
 		local count = if profile.streak.day == today() - 1 then profile.streak.count + 1 else 1
 		profile.streak = { day = today(), count = count }
 		Data.mark(player, "streak")
+		Quests.onAction(player, "streak", 1)
 		local reward = Config.DailyRewards[(count - 1) % #Config.DailyRewards + 1]
 		if Economy.passes[player] and Economy.passes[player].vip then
 			Economy.addGems(player, 50)

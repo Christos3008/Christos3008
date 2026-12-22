@@ -20,7 +20,7 @@ H.advance(6)
 local Data, Config, Economy = H.module("Data"), H.module("Config"), H.module("Economy")
 local Formulas, PetService, Events, Crystals = H.module("Formulas"), H.module("PetService"), H.module("Events"), H.module("Crystals")
 local profile = Data.get(alice)
-check("profile loads", profile ~= nil)
+check("profile loads", profile ~= nil, table.concat(H.errors, "\n", 1, math.min(3, #H.errors)) .. table.concat(H.warnings, "\n"))
 check("starter pet is equipped", #profile.equipped == 1 and PetService.count(profile) == 1)
 check("terrain was sculpted", H.voxels > 50000, tostring(H.voxels))
 check("the editing ground is gone", H.service("Workspace").Map:FindFirstChild("GroundPreview") == nil)
@@ -74,7 +74,7 @@ do
 		twins += if shapes[key] then 1 else 0
 		shapes[key] = true
 	end
-	check("113 pets with unique names", count == 113 and #Pets.Order == 113, tostring(count))
+	check("118 pets with unique names", count == 118 and #Pets.Order == 118, tostring(count))
 	check("every pet can be built", #broken == 0, table.concat(broken, ", "))
 	check("every pet has its own shape", twins == 0, tostring(twins))
 	check("no pet is too heavy to draw", heaviest <= 125, tostring(heaviest))
@@ -110,7 +110,7 @@ do
 			onSale += if Pets.isPaid(product.pet) and not inEggs[product.pet] and not table.find(Pets.Meteor, product.pet) then 1 else 0
 		end
 	end
-	check("9 pets come only from the store", onSale == 9, tostring(onSale))
+	check("11 pets come only from the store", onSale == 11, tostring(onSale))
 	local reachable = 0
 	for _, skill in Skills.List do
 		local step, hops = skill, 0
@@ -220,7 +220,7 @@ H.advance(1)
 check("fusing makes a Golden", profile.pets[uids[1]].v == "Golden" and profile.pets[uids[2]] == nil)
 
 -- islands, foundry, upgrades, rebirth ----------------------------------------------------
-profile.coins = 1e17
+profile.coins = 1e18
 local paidUid = PetService.give(alice, profile, { id = "Royal Corgi" })
 local paidPower = Formulas.petPower(profile.pets[paidUid])
 for _ = 2, 12 do
@@ -245,6 +245,17 @@ H.fire(alice, "Teleport", "foundry")
 H.advance(0.4)
 place(alice, (Config.plotCFrame(1) * H.roblox.CFrame.new(0, 0, -14)).Position)
 H.advance(1.5)
+do
+	place(alice, Config.zoneCenter(2))
+	profile.foundryStored = 1e6
+	H.advance(3)
+	local waiting = profile.foundryStored
+	Economy.passes[alice] = Economy.passes[alice] or {}
+	Economy.passes[alice].courier = true
+	H.advance(2)
+	check("the courier collects from anywhere", waiting >= 1e6 and profile.foundryStored < 1e6)
+	Economy.passes[alice].courier = nil
+end
 check("collector pad collects", profile.foundryStored < Formulas.foundryIncome(profile, Economy.stats(alice)) * 2.5)
 profile.gems = 1e5
 H.advance(0.5)
@@ -371,6 +382,126 @@ do
 	Economy.serverLuckUntil = 0
 	H.advance(12)
 	check("server luck ends by itself", math.abs(luckNow() / luck - 1) < 1e-6, tostring(luckNow() / luck))
+
+	-- bundles, server boosts, Star Pass, styles, club, ads
+	local function id(key, number, gift)
+		local item = Catalog.find(key)
+		if gift then
+			item.giftId = number
+		else
+			item.id = number
+		end
+	end
+	id("bundle", 560)
+	id("servercoins", 561)
+	id("party", 562)
+	id("meteor", 563)
+	id("star1", 564)
+	id("starlevels", 565)
+	id("style1", 566)
+	id("ad", 567)
+	id("star2", 568)
+	id("legend", 569)
+	local slots, storage = Economy.stats(alice).slots, Economy.stats(alice).storage
+	buy(560, "q1")
+	check("a bundle unlocks all its passes", alice:GetAttribute("Pass_vip") == true and Economy.stats(alice).slots == slots + 2 and Economy.stats(alice).storage == storage + 200)
+	had = profile.gems
+	buy(560, "q2")
+	check("a duplicate becomes gems", profile.gems == had + 1299 * Catalog.DUPLICATE_GEMS)
+	local function coinsNow()
+		local weather = Economy.weather
+		return Economy.stats(alice).coins / (weather and weather.coins or 1)
+	end
+	local rate = coinsNow()
+	buy(561, "q3")
+	check("server coins double coins", math.abs(coinsNow() / rate - 2) < 1e-6)
+	Economy.serverCoinsUntil = 0
+	had = profile.gems
+	buy(562, "q4")
+	check("a gem party pays the buyer 100", profile.gems == had + 100)
+	buy(563, "q5")
+	H.advance(10)
+	check("a bought meteor falls", H.service("Workspace"):GetAttribute("MeteorEnds") > 0 or Events.waiting() > 0)
+	H.prompted = nil
+	H.fire(alice, "Buy", "product", "star2")
+	H.advance(1)
+	check("a later Star Pass volume can't be bought too early", H.prompted == nil)
+	local best = profile.bestZone
+	profile.bestZone = 4
+	H.fire(alice, "Buy", "product", "legend")
+	H.advance(1)
+	profile.bestZone = best
+	check("packs wait for their island", H.prompted == nil)
+	profile.star = { level = 0, stars = 0, free = 0, gold = { 0, 0, 0 } }
+	buy(565, "q6")
+	check("Star Pass levels can be bought", profile.star.level >= 5)
+	H.fire(alice, "ClaimStars")
+	H.advance(1)
+	check("free rewards don't include gold ones", profile.star.free == profile.star.level and profile.star.gold[1] == 0 and next(profile.styles) == nil)
+	buy(564, "q7")
+	H.fire(alice, "ClaimStars")
+	H.advance(1)
+	had = profile.gems
+	check("the pass pays the gold rewards of earlier levels", profile.star.gold[1] == profile.star.level and profile.styles.comet == true)
+	H.fire(alice, "ClaimStars")
+	H.advance(1)
+	check("Star Pass rewards are paid once", profile.gems == had)
+	profile.star.level = 30
+	H.fire(alice, "ClaimStars")
+	H.advance(1)
+	local raccoon = nil
+	for _, pet in profile.pets do
+		raccoon = raccoon or (pet.id == "Stargazer Raccoon" and pet)
+	end
+	check("level 30 gives the pass pet, and gold stops there", raccoon ~= nil and Pets.isPaid(raccoon.id) and profile.star.gold[1] == 30 and profile.star.gold[2] == 0)
+	buy(566, "q8")
+	check("a bought style is worn", profile.style.trail == "rainbow" and alice.Character.HumanoidRootPart:FindFirstChildOfClass("Trail") ~= nil)
+	H.fire(alice, "WearStyle", "rainbow")
+	H.advance(1)
+	check("styles come off", profile.style.trail == "" and alice.Character.HumanoidRootPart:FindFirstChildOfClass("Trail") == nil)
+	H.fire(alice, "WearStyle", "royal")
+	H.advance(1)
+	check("only owned styles can be worn", profile.style.aura ~= "royal")
+	profile.gems = 700
+	H.fire(alice, "BuyStyle", "fireflies")
+	H.advance(1)
+	H.fire(alice, "BuyStyle", "royal") -- costs Robux, not gems
+	H.advance(1)
+	check("styles can be bought with gems", profile.gems == 100 and profile.styles.fireflies and not profile.styles.royal)
+	rate = coinsNow()
+	Catalog.Club.id = "EXP-1"
+	H.club = "Alice"
+	H.fire(alice, "JoinClub")
+	H.advance(1)
+	check("the club opens Roblox's prompt", H.prompted ~= nil and H.prompted[2] == "EXP-1")
+	H.service("Players").UserSubscriptionStatusChanged:fire(nil, alice, "EXP-1")
+	H.advance(3)
+	check("club members earn 25% more", math.abs(coinsNow() / rate - 1.25) < 1e-6)
+	had = profile.gems
+	H.fire(alice, "ClaimFree")
+	H.advance(1)
+	H.fire(alice, "ClaimFree")
+	H.advance(1)
+	check("free and club gifts pay once a day", profile.gems == had + 25 + 150, tostring(profile.gems - had))
+	H.club = nil
+	H.service("Players").UserSubscriptionStatusChanged:fire(nil, alice, "EXP-1")
+	H.advance(3)
+	check("leaving the club ends its bonus", math.abs(coinsNow() / rate - 1) < 1e-6)
+	H.fire(alice, "WatchAd")
+	H.advance(1)
+	check("ads ask for the right reward", H.adShown ~= nil and H.adShown[2] == 567)
+	local potions = profile.potions.coins or 0
+	buy(567, "q9")
+	check("an ad pays a coin potion", profile.potions.coins == potions + 1)
+	-- back to a plain player for the tests below
+	for _, key in Catalog.find("bundle").passes do
+		Economy.passes[alice][key] = nil
+		alice:SetAttribute(`Pass_{key}`, nil)
+	end
+	profile.passes = {}
+	H.call(Economy.refresh, alice)
+	Catalog.Club.id = ""
+	H.advance(5)
 end
 
 -- rewards -----------------------------------------------------------------------------------
@@ -396,7 +527,8 @@ check("potions double coins", profile.boosts.coins ~= nil and profile.potions.co
 -- hostile input: nothing may error or change currency ------------------------------------------
 place(alice, Config.SPAWN_POS)
 profile.main, profile.mainProgress = 1, 0
-H.fire(alice, "ClaimIndex")
+profile.star = { level = 90, stars = 0, free = 90, gold = { 30, 30, 30 } } -- nothing left to claim
+profile.indexClaimed = #Config.IndexMilestones
 H.advance(1)
 local coins, gemsNow, count = profile.coins, profile.gems, PetService.count(profile)
 local junk = { 0 / 0, math.huge, -math.huge, -1, 1.5, 1e300, "", string.rep("x", 5000), true, {}, { {} }, { a = 1 }, alice }
@@ -418,14 +550,115 @@ check(
 )
 check("no errors so far", #H.errors == 0, H.errors[1])
 
+do -- odds as Roblox wants them
+	for _, luck in { 1, 7.3, 60 } do
+		local total = 0
+		for _, entry in Formulas.eggOdds(3, luck) do
+			total += tonumber((string.gsub(H.module("Format").percent(entry.chance), "%%", ""))) :: number
+		end
+		check(`shown odds add up to 100% at luck {luck}`, math.abs(total - 100) < 0.001, tostring(total))
+	end
+	check("tiny odds are percentages", H.module("Format").percent(Formulas.eggOdds(1, 1)[8].chance) == "0.00004%", H.module("Format").percent(Formulas.eggOdds(1, 1)[8].chance))
+end
+
 -- second player and trading ---------------------------------------------------------------------
+local lonely = Economy.stats(alice).coins / (Economy.weather and Economy.weather.coins or 1)
+H.friends.Bob = { [1001] = true }
 local bob = H.join("Bob", 1002)
-H.advance(6)
+H.advance(8)
+check("a friend in the server adds 10% coins", math.abs(Economy.stats(alice).coins / (Economy.weather and Economy.weather.coins or 1) / lonely - 1.1) < 1e-6)
 local bobProfile = Data.get(bob)
 check("second player loads", bobProfile ~= nil and bob:GetAttribute("Plot") == 2)
 bobProfile.gems = 500
 Data.mark(bob, "gems")
 H.advance(1)
+do -- presents
+	local Market, Decision = H.service("MarketplaceService"), H.roblox.Enum.ProductPurchaseDecision
+	local function receipt(id, purchase)
+		local result
+		H.call(function()
+			result = Market.ProcessReceipt({ PlayerId = 1001, ProductId = id, PurchaseId = purchase })
+		end)
+		H.advance(12)
+		return result
+	end
+	Catalog.find("vip").giftId = 570
+	Catalog.find("pet1").giftId = 571
+	local before = bobProfile.gems
+	H.prompted = nil
+	H.fire(alice, "GiftItem", "vip", 1002)
+	H.advance(2)
+	check("a present opens its own prompt", H.prompted ~= nil and H.prompted[2] == 570)
+	check("the present is delivered to the friend", receipt(570, "g1") == Decision.PurchaseGranted and bob:GetAttribute("Pass_vip") == true and alice:GetAttribute("Pass_vip") == nil)
+	check("a repeated receipt changes nothing", receipt(570, "g1") == Decision.PurchaseGranted and bobProfile.gems == before)
+	check("the mailbox is emptied", #H.store.Gifts_v1["1002"] == 0)
+	H.prompted = nil
+	H.fire(alice, "GiftItem", "vip", 1002)
+	H.advance(3)
+	check("nobody can buy a present the friend already has", H.prompted == nil)
+	bob:SetAttribute("CanBuyLuck", false)
+	Catalog.find("luck").giftId = 572
+	H.fire(alice, "GiftItem", "luck", 1002)
+	H.advance(3)
+	check("luck can't be given where it is restricted", H.prompted == nil)
+	bob:SetAttribute("CanBuyLuck", true)
+	-- the same through the store window: open it, pick the pet, pick the friend
+	H.module("Kit", alice).panels.Store.open()
+	H.advance(1)
+	local store = gui(alice, "Panels").Store
+	H.press(store.Body.Pets)
+	H.advance(1)
+	H.module("Catalog", alice).find("pet1").id = 573
+	H.module("Catalog", alice).find("pet1").giftId = 571
+	H.press(store.Body.Pets)
+	H.advance(1)
+	local shown = {}
+	for _, node in store.Body.Content:GetDescendants() do
+		shown[node.Name] = shown[node.Name] or node
+	end
+	H.press(shown.Gift)
+	H.advance(1)
+	H.prompted = nil
+	H.press(buttonWith(gui(alice, "GiftPicker"), "Bob"))
+	H.advance(2)
+	check("the gift button and friend list work", H.prompted ~= nil and H.prompted[2] == 571)
+	H.press(store.Header.Close)
+	H.advance(1)
+	-- the friend leaves while the buyer is still paying
+	H.fire(alice, "GiftItem", "pet1", 1002)
+	H.advance(2)
+	H.leave(bob)
+	H.advance(5)
+	check("a present waits for a friend who left", receipt(571, "g2") == Decision.PurchaseGranted and #H.store.Gifts_v1["1002"] == 1)
+	bob = H.join("Bob", 1002)
+	H.advance(10)
+	bobProfile = Data.get(bob)
+	local corgis = 0
+	for _, pet in bobProfile.pets do
+		corgis += if pet.id == "Royal Corgi" then 1 else 0
+	end
+	check("and arrives when they come back", corgis == 1 and #H.store.Gifts_v1["1002"] == 0 and bob:GetAttribute("Pass_vip") == true, tostring(corgis))
+	-- a store that fails: Roblox must hear "not yet", and the retry must not pay twice
+	H.fire(alice, "GiftItem", "pet1", 1002)
+	H.advance(2)
+	H.storeFails = true
+	check("a present isn't confirmed while saving fails", receipt(571, "g3") ~= Decision.PurchaseGranted)
+	H.advance(40)
+	H.storeFails = false
+	check("the retry delivers it once", receipt(571, "g3") == Decision.PurchaseGranted and receipt(571, "g3") == Decision.PurchaseGranted)
+	corgis = 0
+	for _, pet in bobProfile.pets do
+		corgis += if pet.id == "Royal Corgi" then 1 else 0
+	end
+	check("exactly one more pet arrived", corgis == 2, tostring(corgis))
+	alice:SetAttribute("CanTrade", false)
+	H.fire(bob, "TradeRequest", 1001)
+	H.advance(3)
+	local popup = alice.PlayerGui:FindFirstChild("Confirm")
+	check("no trading where it isn't allowed", popup == nil or buttonWith(popup, "Accept") == nil)
+	alice:SetAttribute("CanTrade", true)
+	bobProfile.gems = 500
+end
 local function startTrade()
 	H.fire(alice, "TradeRequest", 1002)
 	H.advance(1)
@@ -513,6 +746,18 @@ profile = Data.get(alice)
 check("rejoining restores progress", profile ~= nil and profile.gems == savedGems and PetService.count(profile) == savedPets)
 check("offline earnings arrive", profile.foundryStored > 0 and profile.foundryStored < Formulas.machineIncome(1, 5) * 3600 * 10)
 check("welcome back popup shows", buttonWith(alice.PlayerGui.Confirm.Root, "Collect") ~= nil)
+do -- a save from version 3: the quest line grew, but everyone stays at their quest
+	local copy = table.clone(H.store.Profiles_v1["1001"].data)
+	copy.version, copy.main, copy.mainProgress, copy.star, copy.styles, copy.style, copy.passes = 3, 22, 0, nil, nil, nil, nil
+	H.store.Profiles_v1["1011"] = { data = copy }
+	local vera = H.join("Vera", 1011)
+	H.advance(8)
+	local moved = Data.get(vera)
+	check("version 3 saves keep their quest", moved ~= nil and Config.MainQuests[moved.main].text == "Unlock Prism Hollow" or moved.main > 26, tostring(moved and moved.main))
+	check("version 3 saves get the new fields", moved.star.level >= 0 and moved.styles ~= nil and moved.version == 4)
+	H.leave(vera)
+	H.advance(3)
+end
 do -- a save from the first version
 	local old = H.store.Profiles_v1["1001"].data
 	local copy = H.service("HttpService"):JSONDecode(H.service("HttpService"):JSONEncode(old))

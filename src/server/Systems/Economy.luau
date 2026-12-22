@@ -12,16 +12,29 @@ local Economy = {}
 Economy.passes = {} :: { [Player]: { [string]: boolean } }
 Economy.weather = nil :: any
 Economy.serverLuckUntil = 0
+Economy.serverCoinsUntil = 0
 
 local cache: { [Player]: { stats: Formulas.Stats, power: number } } = {}
 
+-- Roblox's own subscription (called Premium for a long time).
+local function subscriber(player: Player): boolean
+	local ok, plus = pcall(function()
+		return (player :: any).HasRobloxSubscription
+	end)
+	return player.MembershipType == Enum.MembershipType.Premium or (ok and plus == true)
+end
+
 local function compute(player: Player, profile: any)
+	player:SetAttribute("Subscriber", subscriber(player))
 	local stats = Formulas.stats(profile, {
 		passes = Economy.passes[player] or {},
 		weather = Economy.weather,
 		now = os.time(),
 		serverLuck = Economy.serverLuckUntil > os.time(),
-		premium = player.MembershipType == Enum.MembershipType.Premium,
+		serverCoins = Economy.serverCoinsUntil > os.time(),
+		premium = player:GetAttribute("Subscriber") == true,
+		club = player:GetAttribute("Club") == true,
+		friends = player:GetAttribute("Friends") :: number?,
 	})
 	local entry = { stats = stats, power = Formulas.teamPower(profile, stats) }
 	cache[player] = entry

@@ -173,8 +173,8 @@ function Foundry.start()
 				local plotModel = (workspace :: any).Map.Plots:FindFirstChild(`Plot{index}`)
 				if plotModel then
 					plotModel.Collector.Gui.Label.Text = `🪙 {Format.number(profile.foundryStored)}\n+{Format.number(income)}/s`
-					-- Standing on the pad collects automatically.
-					if PetService.near(player, plotModel.Collector.Position, 7) then
+					-- Standing on the pad collects automatically; the courier does it from anywhere.
+					if (Economy.passes[player] and Economy.passes[player].courier) or PetService.near(player, plotModel.Collector.Position, 7) then
 						collect(player)
 					end
 				end

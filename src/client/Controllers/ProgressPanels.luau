@@ -280,7 +280,7 @@ local function index()
 		end
 		return list
 	end
-	local SOURCES = { shop = "STORE", starter = "STORE", streak = "Login streak", meteor = "Titan Meteor" }
+	local SOURCES = { shop = "STORE", starter = "STORE", pack = "STORE", star = "Star Pass", streak = "Login streak", meteor = "Titan Meteor" }
 	function refresh()
 		local profile = State.profile
 		for i, tab in tabs do
@@ -304,7 +304,11 @@ local function index()
 				tag = def.rarity,
 				onClick = if paid and not known
 					then function()
-						StorePanel.open(if def.source == "starter" then "Featured" else "Pets")
+						if def.source == "star" then
+							Kit.panels.Star.open()
+						else
+							StorePanel.open(if def.source == "shop" then "Pets" else "Featured")
+						end
 					end
 					else nil,
 			})

@@ -135,7 +135,8 @@ function EggPanel.start()
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, grid)
-	local pity = Kit.bar(panel.body, { size = UDim2.new(1, -20, 0, 24), pos = UDim2.new(0, 10, 1, -98), color = C.gold })
+	local pity = Kit.bar(panel.body, { size = UDim2.new(1, -20, 0, 22), pos = UDim2.new(0, 10, 1, -92), color = C.gold })
+	local variants = Kit.label(panel.body, { height = 13, font = Kit.Body, stroke = 0, color = C.soft, size = UDim2.new(1, -20, 0, 18), pos = UDim2.new(0, 10, 1, -112) })
 
 	local function hatch(count)
 		if not animating then
@@ -205,6 +206,10 @@ function EggPanel.start()
 		many.set(if count > 1 then `Hatch {count}\n{Format.number(price * count)}` else "Multi-Hatch:\nsee Upgrades", count > 1 and State.profile.coins >= price * count)
 		pity.set(State.profile.pity / Config.PITY, `Guaranteed Legendary in {math.max(1, Config.PITY - State.profile.pity)}`)
 		panel.info.Text = `Luck x{string.format("%.2f", stats.luck)}`
+		local weather = State.weather()
+		local extra = if weather and weather.mutation then `   {weather.mutation} {Format.percent(math.min(1, weather.hatchChance * stats.mutate))}` else ""
+		variants.Text =
+			`Any pet can also be Golden {Format.percent(Config.Variants.Golden.chance * stats.golden)} or Rainbow {Format.percent(Config.Variants.Rainbow.chance * stats.golden)}{extra}   (odds are rounded)`
 		drawAuto()
 		boost.frame.Visible = StorePanel.sellsLuck()
 		if full then

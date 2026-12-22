@@ -32,6 +32,13 @@ return {
 		TradeReady = { rate = 2, burst = 4 }, -- ready
 		TradeCancel = { rate = 1, burst = 3 },
 		Buy = { rate = 1, burst = 4 }, -- "pass" | "product", key
+		GiftItem = { rate = 0.5, burst = 3 }, -- key, userId
+		JoinClub = { rate = 0.5, burst = 3 },
+		WatchAd = { rate = 0.2, burst = 2 },
+		ClaimFree = { rate = 1, burst = 3 },
+		ClaimStars = { rate = 2, burst = 4 },
+		BuyStyle = { rate = 2, burst = 4 }, -- id
+		WearStyle = { rate = 4, burst = 8 }, -- id
 		Dev = { rate = 5, burst = 10 }, -- command
 	},
 	ToClient = { "State", "Loot", "Hatched", "Notify", "Weather", "Meteor", "Trade", "TradeAsk", "Offline" },

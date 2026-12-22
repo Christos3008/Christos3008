@@ -131,6 +131,11 @@ function Trading.init()
 		if not other or other == player or not Data.get(player) then
 			return
 		end
+		-- Gems can be bought, and some countries don't allow trading bought things.
+		if not player:GetAttribute("CanTrade") or not other:GetAttribute("CanTrade") then
+			Net.notify(player, "Trading isn't available for one of you, because of the rules in your region.", "bad")
+			return
+		end
 		local theirs = Data.get(other)
 		if not theirs or not theirs.settings.trades or trades[other] or trades[player] then
 			Net.notify(player, `{other.DisplayName} can't trade right now.`, "bad")
