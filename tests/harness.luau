@@ -1,0 +1,925 @@
+-- A miniature Roblox: runs the BUILT place file's real scripts with virtual time, several clients and mocked services.
+-- Every Instance property write is checked against Roblox's own class database (through Lune), so typos and wrong types fail.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+
+local Harness = {}
+Harness.errors = {}
+Harness.warnings = {}
+Harness.sent = {}
+
+-- scheduler ---------------------------------------------------------------------------
+local now = 1_800_000_000
+local START = now
+local queue = {}
+local order = 0
+local context = {} -- [thread] = client player node, or false for the server
+setmetatable(context, { __mode = "k" })
+local function ctx()
+	return context[coroutine.running()]
+end
+local function report(thread, err)
+	table.insert(Harness.errors, `{tostring(err)}\n{debug.traceback(thread)}`)
+end
+local waitingFor = {}
+local function resume(thread, ...)
+	if coroutine.status(thread) ~= "suspended" then
+		return
+	end
+	local result = table.pack(coroutine.resume(thread, ...))
+	if not result[1] then
+		report(thread, result[2])
+	end
+end
+local function schedule(at, thread, ...)
+	order += 1
+	local entry = { at = at, order = order, thread = thread, args = table.pack(...) }
+	local lo, hi = 1, #queue + 1
+	while lo < hi do
+		local mid = (lo + hi) // 2
+		if queue[mid].at > at then -- queue is sorted latest-first
+			lo = mid + 1
+		else
+			hi = mid
+		end
+	end
+	table.insert(queue, lo, entry)
+end
+local function newThread(fn, client)
+	local thread = if type(fn) == "thread" then fn else coroutine.create(fn)
+	context[thread] = client
+	return thread
+end
+local task_ = {}
+function task_.spawn(fn, ...)
+	local thread = newThread(fn, ctx())
+	resume(thread, ...)
+	return thread
+end
+function task_.defer(fn, ...)
+	local thread = newThread(fn, ctx())
+	schedule(now, thread, ...)
+	return thread
+end
+function task_.delay(seconds, fn, ...)
+	local thread = newThread(fn, ctx())
+	schedule(now + math.max(0, seconds), thread, ...)
+	return thread
+end
+function task_.wait(seconds)
+	assert(ctx() ~= nil and coroutine.running() ~= Harness.main, "the test's main thread must not wait")
+	local from = now
+	schedule(now + math.max(seconds or 0, 0.0166), coroutine.running())
+	coroutine.yield()
+	return now - from
+end
+function task_.cancel(thread)
+	pcall(coroutine.close, thread)
+end
+
+-- signals -----------------------------------------------------------------------------
+local Signal = {}
+Signal.__index = Signal
+local function signal()
+	return setmetatable({ list = {}, waiting = {} }, Signal)
+end
+function Signal:Connect(fn)
+	assert(type(fn) == "function", "Connect needs a function")
+	local connection = { fn = fn, client = ctx(), Connected = true }
+	table.insert(self.list, connection)
+	function connection.Disconnect()
+		connection.Connected = false
+		local at = table.find(self.list, connection)
+		if at then
+			table.remove(self.list, at)
+		end
+	end
+	return connection
+end
+function Signal:Wait()
+	table.insert(self.waiting, coroutine.running())
+	return coroutine.yield()
+end
+function Signal:fire(filter, ...)
+	for _, connection in table.clone(self.list) do
+		if connection.Connected and (filter == nil or connection.client == filter) then
+			resume(newThread(connection.fn, connection.client), ...)
+		end
+	end
+	local waiting = self.waiting
+	self.waiting = {}
+	for _, thread in waiting do
+		resume(thread, ...)
+	end
+end
+
+-- instances ---------------------------------------------------------------------------
+local Node = {}
+local methods = {}
+local nodes = {}
+local special = {} -- [class] = { [key] = value | function(node) }
+local function isNode(value)
+	return type(value) == "table" and nodes[value] ~= nil
+end
+local function raw(node)
+	return nodes[node]
+end
+local function sig(node, name)
+	local data = raw(node)
+	data.signals[name] = data.signals[name] or signal()
+	return data.signals[name]
+end
+local function create(class, real)
+	local node = setmetatable({}, Node)
+	nodes[node] = { class = class, real = real, props = {}, children = {}, parent = nil, attributes = {}, signals = {}, destroyed = false }
+	return node
+end
+local SIGNALS = {
+	ChildAdded = true,
+	ChildRemoved = true,
+	OnServerEvent = true,
+	OnClientEvent = true,
+	PlayerAdded = true,
+	PlayerRemoving = true,
+	CharacterAdded = true,
+	Activated = true,
+	MouseEnter = true,
+	MouseLeave = true,
+	MouseButton1Down = true,
+	MouseButton1Up = true,
+	FocusLost = true,
+	Triggered = true,
+	Heartbeat = true,
+	InputBegan = true,
+	InputEnded = true,
+	TouchTapInWorld = true,
+	PromptGamePassPurchaseFinished = true,
+	Destroying = true,
+}
+local function setParent(node, parent)
+	local data = raw(node)
+	if data.destroyed and parent then
+		error(`The Parent property of {data.props.Name or data.class} is locked`)
+	end
+	if data.parent == parent then
+		return
+	end
+	if data.parent then
+		local old = raw(data.parent)
+		table.remove(old.children, table.find(old.children, node))
+		local from = data.parent
+		data.parent = nil
+		sig(from, "ChildRemoved"):fire(nil, node)
+	end
+	if parent then
+		assert(isNode(parent), "Parent must be an Instance")
+		data.parent = parent
+		table.insert(raw(parent).children, node)
+		sig(parent, "ChildAdded"):fire(nil, node)
+	end
+end
+Node.__index = function(node, key)
+	local data = nodes[node]
+	if key == "Parent" then
+		return data.parent
+	elseif key == "ClassName" then
+		return data.class
+	elseif SIGNALS[key] then
+		return sig(node, key)
+	end
+	local over = special[data.class]
+	if over and over[key] ~= nil then
+		local value = over[key]
+		if type(value) == "function" and string.sub(key, 1, 1) ~= "_" and over._props and over._props[key] then
+			return value(node)
+		end
+		return value
+	end
+	if data.props[key] ~= nil then
+		return data.props[key]
+	end
+	if key == "Name" then
+		return data.class
+	elseif data.class == "Player" and key == "Character" then
+		return nil
+	end
+	if methods[key] then
+		return methods[key]
+	end
+	if key == "Position" and data.props.CFrame then
+		return data.props.CFrame.Position
+	elseif key == "AbsoluteSize" then
+		return Harness.viewport
+	elseif key == "AbsolutePosition" then
+		return roblox.Vector2.new(0, 0)
+	end
+	local ok, value = pcall(function()
+		return (data.real :: any)[key]
+	end)
+	if ok and type(value) ~= "function" and typeof(value) ~= "Instance" then
+		return value
+	end
+	for _, child in data.children do
+		if child.Name == key then
+			return child
+		end
+	end
+	if not ok and string.find(tostring(value), "missing default") then
+		return nil
+	end
+	error(`{key} is not a valid member of {data.class} "{node:GetFullName()}"`, 2)
+end
+Node.__newindex = function(node, key, value)
+	local data = nodes[node]
+	if key == "Parent" then
+		setParent(node, value)
+		return
+	end
+	if data.class == "Workspace" and key == "CurrentCamera" then
+		data.props[key] = value
+		return
+	end
+	if key == "Text" and type(value) ~= "string" then
+		error(`Text must be a string, got {type(value)}`, 2)
+	end
+	local toSet = value
+	if isNode(value) then
+		toSet = raw(value).real
+	end
+	if value ~= nil and data.real then
+		local ok, err = pcall(function()
+			(data.real :: any)[key] = toSet
+		end)
+		if not ok then
+			error(`Setting {data.class}.{key} = {tostring(value)}: {string.split(tostring(err), "\n")[2] or err}`, 2)
+		end
+	end
+	local before = data.props[key]
+	if key == "Position" and data.real and data.real:IsA("BasePart") then
+		local cf = data.props.CFrame or roblox.CFrame.identity
+		data.props.CFrame = cf - cf.Position + value
+	else
+		data.props[key] = value
+	end
+	if key == "CFrame" then
+		data.props.Position = nil
+	end
+	if before ~= value and data.signals[`Changed_{key}`] then
+		data.signals[`Changed_{key}`]:fire(nil)
+	end
+end
+Node.__tostring = function(node)
+	return node.Name
+end
+
+function methods.GetFullName(node)
+	local parent = raw(node).parent
+	return if parent then `{parent:GetFullName()}.{node.Name}` else node.Name
+end
+function methods.GetChildren(node)
+	return table.clone(raw(node).children)
+end
+function methods.GetDescendants(node)
+	local list = {}
+	local function walk(n)
+		for _, child in raw(n).children do
+			table.insert(list, child)
+			walk(child)
+		end
+	end
+	walk(node)
+	return list
+end
+function methods.FindFirstChild(node, name)
+	for _, child in raw(node).children do
+		if child.Name == name then
+			return child
+		end
+	end
+	return nil
+end
+function methods.FindFirstChildOfClass(node, class)
+	for _, child in raw(node).children do
+		if child.ClassName == class then
+			return child
+		end
+	end
+	return nil
+end
+function methods.FindFirstAncestorOfClass(node, class)
+	local at = raw(node).parent
+	while at and at.ClassName ~= class do
+		at = raw(at).parent
+	end
+	return at
+end
+function methods.WaitForChild(node, name, timeout)
+	local found = methods.FindFirstChild(node, name)
+	local waited = 0
+	while not found do
+		waited += task_.wait(0.1)
+		if timeout and waited > timeout then
+			return nil
+		end
+		if waited > 10 then
+			table.insert(Harness.errors, `Infinite yield possible on {node:GetFullName()}:WaitForChild("{name}")`)
+			coroutine.yield()
+		end
+		found = methods.FindFirstChild(node, name)
+	end
+	return found
+end
+function methods.IsA(node, class)
+	return raw(node).class == class or (raw(node).real ~= nil and raw(node).real:IsA(class))
+end
+function methods.Destroy(node)
+	for _, child in table.clone(raw(node).children) do
+		child:Destroy()
+	end
+	setParent(node, nil)
+	raw(node).destroyed = true
+	raw(node).signals = {}
+end
+function methods.GetAttribute(node, name)
+	return raw(node).attributes[name]
+end
+function methods.SetAttribute(node, name, value)
+	assert(string.match(name, "^[%w_]+$"), `bad attribute name {name}`)
+	assert(value == nil or type(value) == "number" or type(value) == "string" or type(value) == "boolean", "bad attribute value")
+	local before = raw(node).attributes[name]
+	raw(node).attributes[name] = value
+	if before ~= value then
+		local s = raw(node).signals[`Attr_{name}`]
+		if s then
+			s:fire(nil)
+		end
+	end
+end
+function methods.GetAttributeChangedSignal(node, name)
+	return sig(node, `Attr_{name}`)
+end
+function methods.GetPropertyChangedSignal(node, name)
+	return sig(node, `Changed_{name}`)
+end
+function methods.GetPivot(node)
+	return node.PrimaryPart.CFrame
+end
+function methods.PivotTo(node, target)
+	local pivot = node.PrimaryPart.CFrame
+	for _, part in node:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CFrame = target * pivot:ToObjectSpace(part.CFrame)
+		end
+	end
+end
+-- remotes: arguments are copied the way Roblox would serialize them
+local function wire(value, depth)
+	depth = depth or 0
+	assert(depth < 20, "cyclic remote argument")
+	if type(value) == "table" and not isNode(value) then
+		local copy, strings, numbers = {}, false, false
+		for k, v in value do
+			if type(k) == "string" then
+				strings = true
+			elseif type(k) == "number" then
+				numbers = true
+			else
+				error(`remote table key of type {type(k)}`)
+			end
+			copy[k] = wire(v, depth + 1)
+		end
+		assert(not (strings and numbers), "mixed table sent through a remote")
+		assert(not numbers or #value > 0, "sparse array sent through a remote")
+		return copy
+	end
+	assert(type(value) ~= "function" and type(value) ~= "thread", "function sent through a remote")
+	return value
+end
+local function wireAll(...)
+	local args = table.pack(...)
+	for i = 1, args.n do
+		args[i] = wire(args[i])
+	end
+	return args
+end
+function methods.FireServer(node, ...)
+	local player = ctx()
+	assert(player, "FireServer called on the server")
+	local args = wireAll(...)
+	sig(node, "OnServerEvent"):fire(nil, player, table.unpack(args, 1, args.n))
+end
+function methods.FireClient(node, player, ...)
+	assert(isNode(player) and ctx() == false, "FireClient needs a player and must run on the server")
+	local args = wireAll(...)
+	Harness.sent[node.Name] = (Harness.sent[node.Name] or 0) + 1
+	sig(node, "OnClientEvent"):fire(player, table.unpack(args, 1, args.n))
+end
+function methods.FireAllClients(node, ...)
+	for _, player in Harness.service("Players"):GetPlayers() do
+		node:FireClient(player, ...)
+	end
+end
+function methods.Emit() end
+function methods.Play() end
+function methods.Kick(player, reason)
+	Harness.kicked = Harness.kicked or {}
+	Harness.kicked[player.Name] = reason
+	Harness.leave(player)
+end
+
+-- services ------------------------------------------------------------------------------
+local services = {}
+Harness.store = {} -- [storeName][key] = value
+Harness.storeFails = false
+Harness.studio = false
+local function plain(object)
+	return setmetatable(object, {
+		__index = function(_, key)
+			error(`mock service has no member "{key}"`, 2)
+		end,
+	})
+end
+local function jsonCopy(value)
+	return if value == nil then nil else serde.decode("json", serde.encode("json", value))
+end
+-- JSON turns empty tables into arrays; that is fine for Luau, but mixed keys are not.
+local function checkStorable(value)
+	if type(value) == "table" then
+		local strings, numbers = false, false
+		for k, v in value do
+			strings = strings or type(k) == "string"
+			numbers = numbers or type(k) == "number"
+			checkStorable(v)
+		end
+		assert(not (strings and numbers), "mixed table saved to DataStore")
+	else
+		assert(value == nil or type(value) == "number" or type(value) == "string" or type(value) == "boolean", `can't store {typeof(value)}`)
+		assert(type(value) ~= "number" or (value == value and math.abs(value) < math.huge), "NaN or infinity saved")
+	end
+end
+local function dataStore(name)
+	Harness.store[name] = Harness.store[name] or {}
+	local content = Harness.store[name]
+	local function gate()
+		task_.wait(0.2)
+		if Harness.storeFails then
+			error("502: API Services rejected request")
+		end
+	end
+	return plain({
+		GetAsync = function(_, key)
+			gate()
+			return jsonCopy(content[key])
+		end,
+		SetAsync = function(_, key, value)
+			gate()
+			checkStorable(value)
+			assert(type(value) ~= "number" or value == math.floor(value), "ordered stores need integers")
+			content[key] = jsonCopy(value)
+		end,
+		UpdateAsync = function(_, key, transform)
+			gate()
+			local result = transform(jsonCopy(content[key]))
+			if result == nil then
+				return nil
+			end
+			checkStorable(result)
+			content[key] = jsonCopy(result)
+			return jsonCopy(result)
+		end,
+		GetSortedAsync = function(_, _ascending, size)
+			gate()
+			local rows = {}
+			for key, value in content do
+				table.insert(rows, { key = key, value = value })
+			end
+			table.sort(rows, function(a, b)
+				return a.value > b.value
+			end)
+			return {
+				GetCurrentPage = function()
+					return table.move(rows, 1, math.min(size, #rows), 1, {})
+				end,
+			}
+		end,
+	})
+end
+function Harness.service(name)
+	return services[name]
+end
+
+local closing = {}
+local steps = {}
+local camera
+function Harness.build(path)
+	Harness.main = coroutine.running()
+	local place = roblox.deserializePlace(fs.readFile(path))
+	local function convert(real)
+		local node = create(real.ClassName, real)
+		raw(node).props.Name = real.Name
+		local ok, isPart = pcall(function()
+			return real:IsA("BasePart")
+		end)
+		if ok and isPart then
+			raw(node).props.CFrame = real.CFrame
+		end
+		return node
+	end
+	local function walk(real, node)
+		local byReal = {}
+		for _, child in real:GetChildren() do
+			local childNode = convert(child)
+			raw(childNode).parent = node
+			table.insert(raw(node).children, childNode)
+			walk(child, childNode)
+			table.insert(byReal, { child, childNode })
+		end
+		if real.ClassName == "Model" then
+			local primary = real.PrimaryPart
+			if primary then
+				for _, pair in byReal do
+					if pair[1] == primary then
+						raw(node).props.PrimaryPart = pair[2]
+					end
+				end
+			end
+		end
+	end
+	local game_ = create("DataModel", place)
+	raw(game_).props.Name = "Game"
+	walk(place, game_)
+	for _, child in raw(game_).children do
+		services[child.ClassName] = child
+	end
+	for _, name in { "ReplicatedStorage", "ServerScriptService", "Players", "Lighting", "SoundService", "Workspace" } do
+		if not services[name] then
+			local node = create(name, roblox.Instance.new(name))
+			raw(node).parent = game_
+			table.insert(raw(game_).children, node)
+			services[name] = node
+		end
+	end
+
+	local players = {}
+	special.Players = {
+		_props = { LocalPlayer = true },
+		LocalPlayer = function()
+			return ctx() or nil
+		end,
+		GetPlayers = function()
+			return table.clone(players)
+		end,
+		GetPlayerByUserId = function(_, id)
+			for _, p in players do
+				if p.UserId == id then
+					return p
+				end
+			end
+			return nil
+		end,
+		GetNameFromUserIdAsync = function(_, id)
+			return `User{id}`
+		end,
+	}
+	Harness.players = players
+	services.RunService = plain({
+		IsStudio = function()
+			return Harness.studio
+		end,
+		Heartbeat = signal(),
+		BindToRenderStep = function(_, name, _priority, fn)
+			steps[name .. tostring(ctx())] = { fn = fn, client = ctx() }
+		end,
+	})
+	services.DataStoreService = plain({
+		GetDataStore = function(_, name)
+			if Harness.studio then
+				error("You must publish this place to the web to access DataStore.")
+			end
+			return dataStore(name)
+		end,
+		GetOrderedDataStore = function(_, name)
+			return dataStore(name)
+		end,
+	})
+	services.StarterGui = plain({ SetCoreGuiEnabled = function() end })
+	services.HttpService = plain({
+		JSONEncode = function(_, value)
+			return serde.encode("json", value)
+		end,
+		JSONDecode = function(_, value)
+			return serde.decode("json", value)
+		end,
+	})
+	services.Debris = plain({
+		AddItem = function(_, item, life)
+			task_.delay(life, function()
+				item:Destroy()
+			end)
+		end,
+	})
+	services.UserInputService = plain({
+		InputBegan = signal(),
+		InputEnded = signal(),
+		TouchTapInWorld = signal(),
+		GetMouseLocation = function()
+			return roblox.Vector2.new(100, 100)
+		end,
+	})
+	services.MarketplaceService = plain({
+		PromptGamePassPurchaseFinished = signal(),
+		UserOwnsGamePassAsync = function()
+			return false
+		end,
+		PromptGamePassPurchase = function() end,
+	})
+	services.TweenService = plain({
+		Create = function(_, object, info, goals)
+			assert(isNode(object) and type(info) == "table" and info.time, "bad tween")
+			local completed = signal()
+			return {
+				Completed = completed,
+				Play = function()
+					for key in goals do
+						local _ = object[key]
+					end
+					task_.delay(info.time, function()
+						if not raw(object).destroyed then
+							for key, value in goals do
+								object[key] = value
+							end
+						end
+						completed:fire(nil)
+					end)
+				end,
+				Cancel = function() end,
+			}
+		end,
+	})
+	special.DataModel = {
+		JobId = "job-1",
+		GetService = function(_, name)
+			return services[name] or error(`no mock for service {name}`)
+		end,
+		BindToClose = function(_, fn)
+			table.insert(closing, fn)
+		end,
+	}
+	Harness.raycastHit = nil
+	special.Workspace = {
+		GetServerTimeNow = function()
+			return now
+		end,
+		Raycast = function()
+			return if Harness.raycastHit then { Instance = Harness.raycastHit } else nil
+		end,
+		BulkMoveTo = function(_, parts, frames)
+			assert(#parts == #frames, "BulkMoveTo length mismatch")
+			for i, part in parts do
+				assert(not raw(part).destroyed, "moving a destroyed part")
+				assert(typeof(frames[i]) == "CFrame", "BulkMoveTo needs CFrames")
+				local x = frames[i].Position.X
+				assert(x == x, "NaN CFrame")
+				raw(part).props.CFrame = frames[i]
+			end
+		end,
+	}
+	special.Camera = {
+		ViewportPointToRay = function()
+			return { Origin = roblox.Vector3.zero, Direction = roblox.Vector3.new(0, -1, 0) }
+		end,
+		ScreenPointToRay = function()
+			return { Origin = roblox.Vector3.zero, Direction = roblox.Vector3.new(0, -1, 0) }
+		end,
+		WorldToScreenPoint = function()
+			return roblox.Vector3.new(400, 300, 10), true
+		end,
+	}
+	camera = create("Camera", roblox.Instance.new("Camera"))
+	setParent(camera, services.Workspace)
+	services.Workspace.CurrentCamera = camera
+	camera.CFrame = roblox.CFrame.new(0, 20, 60)
+	Harness.camera = camera
+	Harness.game = game_
+	Harness.viewport = roblox.Vector2.new(1280, 700)
+	return game_
+end
+
+-- script environments ---------------------------------------------------------------------
+local moduleCaches = {}
+local function environment(script_, client)
+	local env = {}
+	for _, name in { "CFrame", "Vector3", "Vector2", "UDim2", "UDim", "Color3", "ColorSequence", "NumberSequence", "NumberRange", "BrickColor", "Enum", "Font" } do
+		env[name] = (roblox :: any)[name]
+	end
+	env.Instance = {
+		new = function(class, parent)
+			assert(parent == nil, "set Parent last")
+			return create(class, roblox.Instance.new(class))
+		end,
+	}
+	env.typeof = function(value)
+		return if isNode(value) then "Instance" else typeof(value)
+	end
+	env.game, env.workspace, env.script, env.task = Harness.game, services.Workspace, script_, task_
+	env.os = setmetatable({
+		time = function()
+			return math.floor(now)
+		end,
+		clock = function()
+			return now - START
+		end,
+	}, { __index = os })
+	env.wait = nil
+	env.warn = function(...)
+		table.insert(Harness.warnings, table.concat({ ... }, " "))
+	end
+	env.Random = {
+		new = function(seed)
+			local state = ((seed or math.random(1, 2 ^ 30)) // 1) % 2147483646 + 1
+			local function nextNumber()
+				state = (state * 16807) % 2147483647
+				return state / 2147483647
+			end
+			return plain({
+				NextNumber = function(_, a, b)
+					return if a then a + (b - a) * nextNumber() else nextNumber()
+				end,
+				NextInteger = function(_, a, b)
+					assert(b >= a, "empty range")
+					return a + math.floor(nextNumber() * (b - a + 1))
+				end,
+			})
+		end,
+	}
+	env.TweenInfo = {
+		new = function(time, style, direction)
+			return { time = time or 1, style = style, direction = direction }
+		end,
+	}
+	env.RaycastParams = {
+		new = function()
+			return {}
+		end,
+	}
+	env.require = function(module)
+		assert(isNode(module) and module.ClassName == "ModuleScript", "require needs a ModuleScript")
+		local key = client or "server"
+		moduleCaches[key] = moduleCaches[key] or {}
+		local cached = moduleCaches[key][module]
+		if cached == "loading" then
+			error(`cyclic require of {module.Name}`)
+		elseif cached then
+			return cached
+		end
+		moduleCaches[key][module] = "loading"
+		local fn = luau.load(raw(module).real.Source, { debugName = module.Name, environment = environment(module, client) })
+		local result = fn()
+		moduleCaches[key][module] = result
+		return result
+	end
+	-- unknown globals are bugs
+	return setmetatable(env, {
+		__index = function(_, key)
+			local value = getfenv(0)[key]
+			if value == nil then
+				error(`unknown global {key} in {script_.Name}`, 2)
+			end
+			return value
+		end,
+	})
+end
+function Harness.module(name, client)
+	for module, result in moduleCaches[client or "server"] do
+		if module.Name == name then
+			return result
+		end
+	end
+	error(`module {name} not loaded`)
+end
+function Harness.run(script_, client)
+	local fn = luau.load(raw(script_).real.Source, { debugName = script_.Name, environment = environment(script_, client) })
+	resume(newThread(fn, client or false))
+end
+function Harness.startServer()
+	Harness.run(services.ServerScriptService.Server, nil)
+end
+function Harness.spawnCharacter(player, position)
+	local character = create("Model", roblox.Instance.new("Model"))
+	character.Name = player.Name
+	local root = create("Part", roblox.Instance.new("Part"))
+	root.Name = "HumanoidRootPart"
+	root.CFrame = roblox.CFrame.new(position)
+	setParent(root, character)
+	local humanoid = create("Humanoid", roblox.Instance.new("Humanoid"))
+	setParent(humanoid, character)
+	character.PrimaryPart = root
+	setParent(character, services.Workspace)
+	raw(player).props.Character = character
+	sig(player, "CharacterAdded"):fire(nil, character)
+end
+function Harness.join(name, userId)
+	local player = create("Player", nil)
+	local data = raw(player)
+	data.props = { Name = name, DisplayName = name, UserId = userId }
+	context[coroutine.running()] = false
+	local gui = create("PlayerGui", roblox.Instance.new("PlayerGui"))
+	gui.Name = "PlayerGui"
+	setParent(gui, player)
+	setParent(player, services.Players)
+	table.insert(Harness.players, player)
+	sig(services.Players, "PlayerAdded"):fire(nil, player)
+	Harness.spawnCharacter(player, roblox.Vector3.new(0, 4, 40))
+	Harness.run(services.StarterPlayer.StarterPlayerScripts.Client, player)
+	return player
+end
+function Harness.leave(player)
+	local at = table.find(Harness.players, player)
+	if not at then
+		return
+	end
+	table.remove(Harness.players, at)
+	sig(services.Players, "PlayerRemoving"):fire(nil, player)
+	if player.Character then
+		player.Character:Destroy()
+	end
+	raw(player).parent = nil
+	-- the client's code stops with it
+	moduleCaches[player] = nil
+	for node in nodes do
+		for _, s in raw(node).signals do
+			for i = #s.list, 1, -1 do
+				if s.list[i].client == player then
+					table.remove(s.list, i)
+				end
+			end
+		end
+	end
+	for i = #queue, 1, -1 do
+		if context[queue[i].thread] == player then
+			table.remove(queue, i)
+		end
+	end
+	for i = #services.RunService.Heartbeat.list, 1, -1 do
+		if services.RunService.Heartbeat.list[i].client == player then
+			table.remove(services.RunService.Heartbeat.list, i)
+		end
+	end
+	for key, step in steps do
+		if step.client == player then
+			steps[key] = nil
+		end
+	end
+end
+-- Moves virtual time forward. Frames run at `fps` (low by default: only logic matters).
+function Harness.advance(seconds, fps)
+	local frame = 1 / (fps or 5)
+	local goal = now + seconds
+	while now < goal do
+		local target = math.min(goal, now + frame)
+		while #queue > 0 and queue[#queue].at <= target do
+			local entry = table.remove(queue)
+			now = math.max(now, entry.at)
+			resume(entry.thread, table.unpack(entry.args, 1, entry.args.n))
+		end
+		local dt = target - now
+		now = target
+		services.RunService.Heartbeat:fire(nil, math.max(dt, frame))
+		for _, step in steps do
+			resume(newThread(step.fn, step.client), frame)
+		end
+	end
+end
+function Harness.close()
+	for _, fn in closing do
+		resume(newThread(fn, false))
+	end
+	Harness.advance(30)
+end
+-- Fires a remote as a client would (an exploiter can pass anything).
+function Harness.fire(player, name, ...)
+	local args = table.pack(...)
+	resume(newThread(function()
+		services.ReplicatedStorage.Remotes[name]:FireServer(table.unpack(args, 1, args.n))
+	end, player))
+end
+-- Runs server code in its own thread. Never yield in the test's main thread.
+function Harness.call(fn, ...)
+	resume(newThread(fn, false), ...)
+end
+-- Presses a button the way a user would.
+function Harness.press(button)
+	sig(button, "Activated"):fire(nil)
+end
+function Harness.trigger(promptNode)
+	sig(promptNode, "Triggered"):fire(nil)
+end
+function Harness.jump(seconds)
+	now += seconds
+end
+Harness.raw = raw
+Harness.isNode = isNode
+Harness.roblox = roblox
+return Harness

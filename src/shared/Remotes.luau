@@ -1,0 +1,37 @@
+--!strict
+-- The whole client/server API. rate = calls per second allowed, burst = short spike allowed.
+return {
+	ToServer = {
+		Ready = { rate = 0.5, burst = 3 },
+		Tap = { rate = 9, burst = 14 }, -- crystalId
+		Hatch = { rate = 2, burst = 3 }, -- zone, count
+		Equip = { rate = 6, burst = 10 }, -- uid
+		EquipBest = { rate = 1, burst = 3 },
+		LockPet = { rate = 6, burst = 10 }, -- uid
+		DeletePets = { rate = 2, burst = 4 }, -- { uid }
+		Fuse = { rate = 4, burst = 8 }, -- uid
+		UnlockZone = { rate = 2, burst = 4 },
+		Teleport = { rate = 1, burst = 3 }, -- "hub" | "foundry" | "meteor" | zone index
+		BuyUpgrade = { rate = 6, burst = 10 }, -- id
+		BuyTalent = { rate = 6, burst = 10 }, -- id
+		Rebirth = { rate = 1, burst = 2 },
+		BuyMachine = { rate = 10, burst = 20 }, -- index
+		CollectFoundry = { rate = 2, burst = 4 },
+		UsePotion = { rate = 3, burst = 5 }, -- id
+		ClaimMain = { rate = 2, burst = 4 },
+		ClaimDaily = { rate = 2, burst = 4 }, -- slot
+		ClaimStreak = { rate = 1, burst = 2 },
+		ClaimGift = { rate = 2, burst = 6 }, -- index
+		ClaimIndex = { rate = 2, burst = 10 },
+		Redeem = { rate = 0.5, burst = 3 }, -- code
+		Setting = { rate = 4, burst = 8 }, -- key, value
+		TradeRequest = { rate = 0.5, burst = 3 }, -- userId
+		TradeRespond = { rate = 1, burst = 3 }, -- userId, accept
+		TradePet = { rate = 8, burst = 16 }, -- uid
+		TradeGems = { rate = 4, burst = 8 }, -- amount
+		TradeReady = { rate = 2, burst = 4 }, -- ready
+		TradeCancel = { rate = 1, burst = 3 },
+		Dev = { rate = 5, burst = 10 }, -- command
+	},
+	ToClient = { "State", "Loot", "Hatched", "Notify", "Weather", "Meteor", "Trade", "TradeAsk", "Offline" },
+}

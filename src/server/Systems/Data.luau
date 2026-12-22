@@ -1,0 +1,333 @@
+--!strict
+-- Owns player profiles: session-locked saving, and replication of changes to the owning client.
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(script.Parent.Net)
+
+local Data = {}
+
+local STORE_NAME = "Profiles_v1"
+local AUTOSAVE = 60
+local LOCK_STALE = 200
+
+local DEFAULT = {
+	version = Config.VERSION,
+	coins = 0,
+	gems = 0,
+	tokens = 0,
+	lifetimeCoins = 0,
+	broken = 0,
+	hatched = 0,
+	rebirths = 0,
+	zone = 1,
+	bestZone = 1,
+	pets = {},
+	nextPet = 1,
+	equipped = {},
+	upgrades = {},
+	talents = {},
+	machines = {},
+	foundryStored = 0,
+	boosts = {},
+	potions = {},
+	index = {},
+	indexClaimed = 0,
+	pity = 0,
+	main = 1,
+	mainProgress = 0,
+	daily = { day = 0, quests = {} },
+	streak = { day = 0, count = 0 },
+	codes = {},
+	settings = { sfx = true, autoFarm = true, otherPets = true, trades = true },
+	savedAt = 0,
+}
+-- MIGRATIONS[n] upgrades a version n profile to n + 1. Add one whenever Config.VERSION goes up.
+local MIGRATIONS: { [number]: (any) -> () } = {}
+
+type Session = { profile: any, dirty: { [string]: boolean }, pets: { [string]: boolean }, ready: boolean, released: boolean }
+local sessions: { [Player]: Session } = {}
+local loadedCallbacks: { (Player, any) -> () } = {}
+local leavingCallbacks: { (Player, any) -> () } = {}
+local store: DataStore? = nil
+
+local function deepCopy(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for k, v in value do
+		copy[k] = deepCopy(v)
+	end
+	return copy
+end
+
+local function retry(attempts: number, fn: () -> any): (boolean, any)
+	local wait, ok, result = 1, false, nil
+	for attempt = 1, attempts do
+		ok, result = pcall(fn)
+		if ok then
+			return true, result
+		end
+		warn(`[Data] attempt {attempt}/{attempts} failed: {result}`)
+		if attempt < attempts then
+			task.wait(wait)
+			wait *= 2
+		end
+	end
+	return false, result
+end
+
+local function prepare(profile: any): any
+	while profile.version < Config.VERSION do
+		MIGRATIONS[profile.version](profile)
+		profile.version += 1
+	end
+	for key, value in DEFAULT :: any do
+		if profile[key] == nil then
+			profile[key] = deepCopy(value)
+		end
+	end
+	for key, value in DEFAULT.settings :: any do
+		if profile.settings[key] == nil then
+			profile.settings[key] = value
+		end
+	end
+	return profile
+end
+
+-- Returns the profile, or nil plus a reason that is shown when the player is kicked.
+local function load(player: Player): (any, string?)
+	if not store then
+		return prepare(deepCopy(DEFAULT)), nil
+	end
+	for attempt = 1, 6 do
+		local locked = false
+		local ok, result = retry(4, function()
+			locked = false
+			return (store :: DataStore):UpdateAsync(tostring(player.UserId), function(old: any)
+				local value = old or { data = deepCopy(DEFAULT) }
+				local lock = value.lock
+				if lock and lock.job ~= game.JobId and os.time() - lock.time < LOCK_STALE then
+					locked = true
+					return nil
+				end
+				locked = false
+				value.lock = { job = game.JobId, time = os.time() }
+				return value
+			end)
+		end)
+		if not ok then
+			return nil, "Your data couldn't be loaded. Nothing was lost, please rejoin."
+		elseif not locked and result then
+			return prepare(result.data), nil
+		end
+		if player.Parent ~= Players then
+			return nil, "left"
+		end
+		task.wait(3 + attempt)
+	end
+	return nil, "Your data is still saving on another server. Please rejoin in a minute."
+end
+
+local function save(player: Player, release: boolean): boolean
+	local session = sessions[player]
+	if not session or not session.ready or session.released then
+		return false
+	end
+	if release then
+		session.released = true
+	end
+	if not store then
+		return true
+	end
+	local profile = session.profile
+	local lost = false
+	local ok = retry(if release then 5 else 2, function()
+		return (store :: DataStore):UpdateAsync(tostring(player.UserId), function(old: any)
+			if session.released and not release then
+				return nil -- the final save already happened; a late autosave must not overwrite it
+			end
+			if old and old.lock and old.lock.job ~= game.JobId then
+				lost = true -- another server took over; never overwrite it
+				return nil
+			end
+			-- Copied here, not earlier, so a retried save always writes the newest progress.
+			profile.savedAt = os.time()
+			return { data = deepCopy(profile), lock = if release then nil else { job = game.JobId, time = os.time() } }
+		end)
+	end)
+	if lost and not release then
+		session.released = true
+		player:Kick("Your data was opened on another server. Please rejoin.")
+	end
+	return ok and not lost
+end
+function Data.saveNow(player: Player)
+	task.spawn(save, player, false)
+end
+
+function Data.get(player: Player): any
+	local session = sessions[player]
+	return if session and session.ready and not session.released then session.profile else nil
+end
+-- Queue top-level profile keys for replication.
+function Data.mark(player: Player, ...: string)
+	local session = sessions[player]
+	if session then
+		for _, key in { ... } do
+			session.dirty[key] = true
+		end
+	end
+end
+function Data.markPet(player: Player, uid: string)
+	local session = sessions[player]
+	if session then
+		session.pets[uid] = true
+	end
+end
+function Data.onLoaded(callback: (Player, any) -> ())
+	table.insert(loadedCallbacks, callback)
+end
+function Data.onLeaving(callback: (Player, any) -> ())
+	table.insert(leavingCallbacks, callback)
+end
+function Data.isLive(): boolean
+	return store ~= nil
+end
+-- Dev only: wipe a profile back to a new player's.
+function Data.reset(player: Player)
+	local session = sessions[player]
+	if session and session.ready then
+		table.clear(session.profile)
+		for key, value in DEFAULT :: any do
+			session.profile[key] = deepCopy(value)
+		end
+		for _, callback in loadedCallbacks do
+			callback(player, session.profile)
+		end
+		Net.send(player, "State", { full = session.profile })
+	end
+end
+
+local function flush()
+	for player, session in sessions do
+		if session.ready and (next(session.dirty) or next(session.pets)) then
+			local set, pets = {}, {}
+			for key in session.dirty do
+				set[key] = session.profile[key]
+			end
+			for uid in session.pets do
+				pets[uid] = session.profile.pets[uid] or false
+			end
+			session.dirty, session.pets = {}, {}
+			Net.send(player, "State", { set = set, pets = pets })
+		end
+	end
+end
+
+local function onAdded(player: Player)
+	if sessions[player] then
+		return
+	end
+	local session: Session = { profile = nil, dirty = {}, pets = {}, ready = false, released = false }
+	sessions[player] = session
+	local profile, problem = load(player)
+	if not profile then
+		sessions[player] = nil
+		if player.Parent == Players then
+			player:Kick(problem)
+		end
+		return
+	end
+	session.profile = profile
+	session.ready = true
+	if player.Parent ~= Players then -- left while loading: just give the lock back
+		save(player, true)
+		sessions[player] = nil
+		return
+	end
+	-- Boost timers pause while offline.
+	local away = if profile.savedAt > 0 then os.time() - profile.savedAt else 0
+	for id, expires in profile.boosts do
+		profile.boosts[id] = expires + away
+	end
+	for _, callback in loadedCallbacks do
+		callback(player, profile)
+	end
+	player:SetAttribute("Loaded", true)
+	Net.send(player, "State", { full = profile })
+	task.spawn(function()
+		task.wait(player.UserId % AUTOSAVE)
+		while sessions[player] == session and not session.released do
+			save(player, false)
+			task.wait(AUTOSAVE)
+		end
+	end)
+end
+
+local function onRemoving(player: Player)
+	local session = sessions[player]
+	if session and session.ready then
+		if not session.released then
+			for _, callback in leavingCallbacks do
+				callback(player, session.profile)
+			end
+			save(player, true)
+		end
+		sessions[player] = nil
+	end
+end
+
+function Data.init()
+	local ok, result = pcall(function()
+		local s = DataStoreService:GetDataStore(STORE_NAME)
+		if RunService:IsStudio() then
+			s:GetAsync("probe") -- throws when Studio has no DataStore access
+		end
+		return s
+	end)
+	if ok then
+		store = result
+	elseif RunService:IsStudio() then
+		warn("[Data] Saving is OFF in this Studio session. Publish the game and enable Game Settings > Security > Studio Access to API Services to test saving.")
+	else
+		error(result)
+	end
+	Net.on("Ready", function(player)
+		local profile = Data.get(player)
+		if profile then
+			Net.send(player, "State", { full = profile })
+		end
+	end)
+end
+
+function Data.start()
+	Players.PlayerAdded:Connect(onAdded)
+	Players.PlayerRemoving:Connect(onRemoving)
+	for _, player in Players:GetPlayers() do
+		task.spawn(onAdded, player)
+	end
+	game:BindToClose(function()
+		local waiting = 0
+		for player in sessions do
+			waiting += 1
+			task.spawn(function()
+				pcall(onRemoving, player)
+				waiting -= 1
+			end)
+		end
+		local deadline = os.clock() + 25
+		while waiting > 0 and os.clock() < deadline do
+			task.wait(0.1)
+		end
+	end)
+	while true do
+		task.wait(0.2)
+		flush()
+	end
+end
+
+return Data

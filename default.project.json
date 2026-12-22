@@ -1,0 +1,35 @@
+{
+  "name": "StarfallIsles",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": { "Shared": { "$path": "src/shared" } },
+    "ServerScriptService": { "Server": { "$path": "src/server" } },
+    "StarterPlayer": {
+      "$properties": { "CameraMaxZoomDistance": 60, "CharacterWalkSpeed": 22 },
+      "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
+    },
+    "Workspace": {
+      "$properties": { "StreamingEnabled": false, "Gravity": 150 },
+      "Map": { "$path": "assets/Map.rbxm" }
+    },
+    "Players": { "$properties": { "CharacterAutoLoads": true, "RespawnTime": 2 } },
+    "SoundService": { "$properties": { "RespectFilteringEnabled": true } },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future",
+        "Ambient": [0.42, 0.42, 0.52],
+        "OutdoorAmbient": [0.55, 0.56, 0.66],
+        "Brightness": 2.6,
+        "ClockTime": 14.2,
+        "GeographicLatitude": 30,
+        "EnvironmentDiffuseScale": 0.6,
+        "EnvironmentSpecularScale": 0.6,
+        "GlobalShadows": true
+      },
+      "Atmosphere": { "$className": "Atmosphere", "$properties": { "Density": 0.28, "Offset": 0.2, "Color": [0.78, 0.85, 1], "Decay": [0.6, 0.7, 0.95], "Glare": 0.1, "Haze": 1.2 } },
+      "Bloom": { "$className": "BloomEffect", "$properties": { "Intensity": 0.5, "Size": 24, "Threshold": 1.4 } },
+      "Color": { "$className": "ColorCorrectionEffect", "$properties": { "Saturation": 0.18, "Contrast": 0.08 } },
+      "Sun": { "$className": "SunRaysEffect", "$properties": { "Intensity": 0.06, "Spread": 0.7 } }
+    }
+  }
+}
