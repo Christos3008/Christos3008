@@ -98,7 +98,7 @@ function PetService.addXp(player: Player, amount: number)
 		local pet = profile.pets[uid]
 		local level = pet.lv or 1
 		if level < Config.PET_MAX_LEVEL then
-			pet.xp = (pet.xp or 0) + amount
+			pet.xp = (pet.xp or 0) + amount * Economy.stats(player).xp
 			if pet.xp >= Formulas.petXpNeeded(level) then
 				pet.xp -= Formulas.petXpNeeded(level)
 				pet.lv = level + 1
@@ -120,7 +120,7 @@ function PetService.fieldMutate(player: Player, mutation: string, chance: number
 	end
 	for _, uid in profile.equipped do
 		local pet = profile.pets[uid]
-		if not pet.m and roll() < chance then
+		if not pet.m and roll() < chance * Economy.stats(player).mutate then
 			pet.m = mutation
 			Data.markPet(player, uid)
 			teamChanged(player, profile)
@@ -136,51 +136,51 @@ local function near(player: Player, position: Vector3, range: number): boolean
 end
 PetService.near = near
 
-local function hatch(player: Player, rawZone: unknown, rawCount: unknown)
-	local zoneIndex = Net.int(rawZone, 1, #Config.Zones)
-	local wanted = Net.int(rawCount, 1, 8)
+local function hatch(player: Player, rawEgg: unknown, rawCount: unknown)
+	local egg = Net.int(rawEgg, 1, #Pets.ByEgg)
+	local wanted = Net.int(rawCount, 1, 11)
 	local profile = Data.get(player)
-	if not zoneIndex or not wanted or not profile or zoneIndex > profile.zone then
+	if not egg or not wanted or not profile or Config.eggZone(egg) > profile.zone then
 		return
 	end
-	if not near(player, Config.eggPosition(zoneIndex), 40) then
+	if not near(player, Config.eggPosition(egg), 40) then
 		Net.notify(player, "Get closer to the egg.", "bad")
 		return
 	end
-	local zone = Config.Zones[zoneIndex]
 	local stats = Economy.stats(player)
+	local price = Formulas.eggCost(egg, stats)
 	local room = stats.storage - PetService.count(profile)
 	if room < 1 then
 		Net.notify(player, "Your backpack is full! Fuse or release some pets.", "bad")
 		return
 	end
 	-- Hatch as many as were asked for, limited by upgrades, space and coins.
-	local affordable = math.floor(profile.coins / zone.eggCost)
+	local affordable = math.floor(profile.coins / price)
 	local count = math.max(1, math.min(wanted, stats.hatch, room, affordable))
-	if not Economy.spend(player, "coins", zone.eggCost * count) then
+	if not Economy.spend(player, "coins", price * count) then
 		return
 	end
 	local weather = Economy.weather
 	local results = {}
 	for _ = 1, count do
-		local id = Formulas.rollEgg(zoneIndex, stats.luck, profile.pity, roll)
+		local id = Formulas.rollEgg(egg, stats.luck, profile.pity, roll)
 		local rarity = Pets.Defs[id].rarity
 		local order = (Config.Rarities :: any)[rarity].order
 		profile.pity = if order >= 5 then 0 else profile.pity + 1
-		local pet: Formulas.Pet = { id = id, v = Formulas.rollVariant(roll) }
-		if weather and weather.mutation and roll() < weather.hatchChance then
+		local pet: Formulas.Pet = { id = id, v = Formulas.rollVariant(roll, stats.golden) }
+		if weather and weather.mutation and roll() < weather.hatchChance * stats.mutate then
 			pet.m = weather.mutation
 		end
 		local isNew = not profile.index[id]
 		PetService.give(player, profile, pet)
 		table.insert(results, { id = id, v = pet.v, m = pet.m, new = isNew })
-		if order >= 5 or pet.v == "Rainbow" then
+		if order >= 6 or pet.v == "Rainbow" then
 			Net.notifyAll(`🎉 {player.DisplayName} hatched a {rarity} {Format.petName(pet)}!`, "epic")
 		end
 	end
 	profile.hatched += count
 	Data.mark(player, "pity", "hatched")
-	Net.send(player, "Hatched", zoneIndex, results)
+	Net.send(player, "Hatched", egg, results)
 	Quests.track(player, "hatch", count)
 	-- New players shouldn't need to discover the equip button before they feel stronger.
 	if #profile.equipped < stats.slots and profile.hatched <= 10 then
@@ -231,6 +231,14 @@ local function fuse(player: Player, rawUid: unknown)
 end
 
 function PetService.init()
+	Quests.givePet = function(player, id)
+		local profile = Data.get(player)
+		if not profile then
+			return false
+		end
+		PetService.give(player, profile, { id = id })
+		return true
+	end
 	Data.onLoaded(function(player, profile)
 		if next(profile.pets) == nil and profile.hatched == 0 then
 			local uid = PetService.give(player, profile, { id = "Sprout Cat" })

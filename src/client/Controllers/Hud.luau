@@ -4,9 +4,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local Skills = require(ReplicatedStorage.Shared.Skills)
 local Kit = require(script.Parent.Kit)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
+local StorePanel = require(script.Parent.StorePanel)
 
 local Hud = {}
 local C = Kit.Colors
@@ -14,12 +17,27 @@ local make = Kit.make
 local player = Players.LocalPlayer
 Hud.coinTarget = nil
 
-local function currency(parent, icon, color, order)
-	local pill = make("Frame", { BackgroundColor3 = C.ink, BackgroundTransparency = 0.15, Size = UDim2.fromOffset(190, 46), LayoutOrder = order }, parent)
+local function currency(parent, icon, color, order, onPlus)
+	local pill = make("Frame", { BackgroundColor3 = C.cardDark, Size = UDim2.fromOffset(200, 46), LayoutOrder = order }, parent)
 	Kit.corner(pill, 23)
 	Kit.stroke(pill, 3, color)
-	Kit.label(pill, { text = icon, height = 28, stroke = 0, size = UDim2.fromOffset(44, 46), pos = UDim2.fromOffset(4, 0) })
-	local label = Kit.label(pill, { text = "0", height = 24, size = UDim2.new(1, -56, 1, 0), pos = UDim2.fromOffset(46, 0), align = Enum.TextXAlignment.Left })
+	Kit.shade(pill)
+	Kit.icon(pill, icon, { size = UDim2.fromOffset(60, 60), pos = UDim2.fromOffset(-14, -8), z = 3 })
+	if onPlus then
+		Kit.button(pill, {
+			name = "Plus",
+			text = "+",
+			height = 24,
+			color = C.green,
+			radius = 10,
+			size = UDim2.fromOffset(34, 34),
+			anchor = Vector2.new(1, 0.5),
+			pos = UDim2.new(1, -7, 0.5, 0),
+			z = 3,
+			onClick = onPlus,
+		})
+	end
+	local label = Kit.label(pill, { text = "0", height = 24, size = UDim2.new(1, if onPlus then -96 else -58, 1, 0), pos = UDim2.fromOffset(50, 0), align = Enum.TextXAlignment.Left })
 	local scale = make("UIScale", {}, pill)
 	local shown, goal, running = 0, 0, false
 	return pill,
@@ -46,15 +64,16 @@ local function currency(parent, icon, color, order)
 end
 
 local MENU = {
-	{ "Pets", "🐾", C.pink },
-	{ "Islands", "🏝️", C.teal },
-	{ "Upgrades", "💎", C.blue },
-	{ "Rebirth", "🌟", C.purple },
-	{ "Foundry", "🏭", C.gold },
-	{ "Rewards", "🎁", C.red },
-	{ "Index", "📖", C.green },
-	{ "Trade", "🤝", C.teal },
-	{ "Settings", "⚙️", C.grey },
+	{ "Pets", "paw", C.pink },
+	{ "Skills", "tree", C.blue },
+	{ "Upgrades", "arrow", C.gold },
+	{ "Islands", "island", C.teal },
+	{ "Rebirth", "star", C.purple },
+	{ "Foundry", "factory", C.green },
+	{ "Rewards", "gift", C.blue },
+	{ "Index", "book", C.red },
+	{ "Trade", "trade", C.teal },
+	{ "Store", "cart", C.gold },
 }
 
 local function canClaimSomething()
@@ -81,15 +100,25 @@ function Hud.start()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	local root = Kit.screen("Hud", 1)
 
-	local top = make("Frame", { Name = "Top", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(620, 50) }, root)
+	local top = make("Frame", { Name = "Top", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(700, 50) }, root)
 	make(
 		"UIListLayout",
-		{ FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder },
+		{ FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 26), SortOrder = Enum.SortOrder.LayoutOrder },
 		top
 	)
-	local coinPill, setCoins = currency(top, "🪙", C.gold, 1)
-	local _, setGems = currency(top, "💎", C.blue, 2)
-	local _, setPower = currency(top, "⚔️", C.red, 3)
+	local coinPill, setCoins = currency(top, "coin", C.gold, 1)
+	local _, setGems = currency(
+		top,
+		"gem",
+		C.blue,
+		2,
+		if StorePanel.available()
+			then function()
+				StorePanel.open("Gems")
+			end
+			else nil
+	)
+	local _, setPower = currency(top, "sword", C.red, 3)
 	Hud.coinTarget = coinPill
 	State.watch({ "coins" }, function()
 		setCoins(State.profile.coins)
@@ -104,19 +133,20 @@ function Hud.start()
 	power()
 
 	-- menu
-	local menu = make("Frame", { Name = "Menu", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.44, 0), Size = UDim2.fromOffset(170, 430) }, root)
-	make("UIGridLayout", { CellSize = UDim2.fromOffset(76, 76), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }, menu)
+	local menu = make("Frame", { Name = "Menu", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.46, 0), Size = UDim2.fromOffset(176, 430) }, root)
+	make("UIGridLayout", { CellSize = UDim2.fromOffset(80, 78), CellPadding = UDim2.fromOffset(9, 9), SortOrder = Enum.SortOrder.LayoutOrder }, menu)
 	local dots = {}
-	local entries = table.clone(MENU)
-	for _, pass in Config.Passes do
-		if pass.id > 0 then
-			table.insert(entries, { "Store", "🛒", C.pink })
-			break
+	local entries = {}
+	for _, entry in MENU do
+		if entry[1] ~= "Store" or StorePanel.available() then
+			table.insert(entries, entry)
 		end
 	end
 	for index, entry in entries do
 		local button = Kit.button(menu, {
 			name = entry[1],
+			text = entry[1],
+			height = 16,
 			color = entry[3],
 			order = index,
 			radius = 18,
@@ -124,28 +154,42 @@ function Hud.start()
 				Kit.panels[entry[1]].toggle()
 			end,
 		})
-		button.label.Text = entry[2]
-		button.label.TextSize = 34
-		button.label.Position = UDim2.fromOffset(4, -8)
-		Kit.label(button.frame, { text = entry[1], height = 16, size = UDim2.new(1, 0, 0, 18), pos = UDim2.new(0, 0, 1, -22), z = 2 })
+		Kit.icon(button.frame, entry[2], { size = UDim2.fromOffset(62, 62), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, -6) })
+		button.label.Size = UDim2.new(1, 0, 0, 20)
+		button.label.Position = UDim2.new(0, 0, 1, -28)
 		local dot = make("Frame", { Name = "Dot", BackgroundColor3 = C.red, Size = UDim2.fromOffset(20, 20), Position = UDim2.new(1, -14, 0, -6), Visible = false, ZIndex = 3 }, button.frame)
 		Kit.corner(dot, 10)
 		Kit.stroke(dot, 2, C.white)
 		dots[entry[1]] = dot
 	end
 
+	local gear = Kit.button(root, {
+		name = "Settings",
+		text = "",
+		color = C.grey,
+		size = UDim2.fromOffset(50, 48),
+		anchor = Vector2.new(1, 0),
+		pos = UDim2.new(1, -12, 0, 6),
+		onClick = function()
+			Kit.panels.Settings.toggle()
+		end,
+	})
+	Kit.icon(gear.frame, "gear", { size = UDim2.fromOffset(40, 40), anchor = Vector2.new(0.5, 0.5), pos = UDim2.new(0.5, 0, 0.5, -2) })
+
 	-- right column: quest, events, potions
 	local right = make("Frame", { Name = "Right", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 60), Size = UDim2.fromOffset(280, 420) }, root)
 	make("UIListLayout", { Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }, right)
-	local quest =
-		make("TextButton", { Name = "Quest", Text = "", AutoButtonColor = false, BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, Size = UDim2.fromOffset(280, 128), LayoutOrder = 1 }, right)
+	local quest = make("TextButton", { Name = "Quest", Text = "", AutoButtonColor = false, BackgroundColor3 = C.panel, Size = UDim2.fromOffset(280, 128), LayoutOrder = 1 }, right)
 	Kit.corner(quest, 16)
 	local questStroke = Kit.stroke(quest, 3)
-	Kit.label(quest, { text = "📜 QUEST", height = 16, color = C.gold, size = UDim2.new(1, -24, 0, 20), pos = UDim2.fromOffset(12, 6), align = Enum.TextXAlignment.Left })
-	local questReward = Kit.label(quest, { height = 16, size = UDim2.new(1, -24, 0, 20), pos = UDim2.fromOffset(12, 6), align = Enum.TextXAlignment.Right })
+	Kit.shade(quest)
+	Kit.icon(quest, "book", { size = UDim2.fromOffset(46, 46), pos = UDim2.fromOffset(-14, -14), rotation = -10, z = 3 })
+	Kit.icon(quest, "gem", { size = UDim2.fromOffset(26, 26), pos = UDim2.new(1, -34, 0, 4), z = 3 })
+	Kit.label(quest, { text = "QUEST", height = 16, color = C.gold, size = UDim2.new(1, -50, 0, 20), pos = UDim2.fromOffset(38, 6), align = Enum.TextXAlignment.Left })
+	local questReward = Kit.label(quest, { height = 16, size = UDim2.new(1, -48, 0, 20), pos = UDim2.fromOffset(12, 6), align = Enum.TextXAlignment.Right })
 	local questText = Kit.label(quest, { height = 19, size = UDim2.new(1, -24, 0, 24), pos = UDim2.fromOffset(12, 26), align = Enum.TextXAlignment.Left })
 	local questHint = Kit.label(quest, {
-		height = 12,
+		height = 14,
 		font = Kit.Body,
 		color = C.soft,
 		stroke = 0,
@@ -169,25 +213,28 @@ function Hud.start()
 		local done = State.profile.mainProgress >= def.goal
 		questText.Text = def.text
 		questHint.Text = def.hint or "Keep going, you're getting stronger!"
-		questReward.Text = `+{def.gems} 💎`
+		questReward.Text = `+{def.gems}`
 		questBar.set(State.profile.mainProgress / def.goal, if done then "TAP TO CLAIM!" else `{Format.number(State.profile.mainProgress)} / {Format.number(def.goal)}`)
 		questStroke.Color = if done then C.green else C.ink
 		quest.BackgroundColor3 = if done then C.green:Lerp(C.ink, 0.45) else C.panel
 	end)
 
-	local function eventRow(order)
-		local row = make("Frame", { BackgroundColor3 = C.ink, BackgroundTransparency = 0.25, Size = UDim2.fromOffset(230, 34), LayoutOrder = order }, right)
-		Kit.corner(row, 12)
-		return row, Kit.label(row, { height = 16, size = UDim2.new(1, -12, 1, 0), pos = UDim2.fromOffset(6, 0) })
+	local function eventRow(order, icon)
+		local row = make("Frame", { BackgroundColor3 = C.cardDark, BackgroundTransparency = 0.1, Size = UDim2.fromOffset(238, 34), LayoutOrder = order }, right)
+		Kit.corner(row, 17)
+		Kit.stroke(row, 2)
+		Kit.icon(row, icon, { size = UDim2.fromOffset(40, 40), pos = UDim2.fromOffset(-8, -4) })
+		return row, Kit.label(row, { height = 16, size = UDim2.new(1, -42, 1, 0), pos = UDim2.fromOffset(36, 0) })
 	end
-	local meteorRow, meteorLabel = eventRow(2)
-	local weatherRow, weatherLabel = eventRow(3)
+	local meteorRow, meteorLabel = eventRow(2, "meteor")
+	local weatherRow, weatherLabel = eventRow(3, "island")
+	local luckRow, luckLabel = eventRow(4, "clover")
 	local meteorButton = make("TextButton", { Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4 }, meteorRow)
 	meteorButton.Activated:Connect(function()
 		State.fire("Teleport", "meteor")
 	end)
 
-	local potionRow = make("Frame", { Name = "Potions", BackgroundTransparency = 1, Size = UDim2.fromOffset(280, 72), LayoutOrder = 4 }, right)
+	local potionRow = make("Frame", { Name = "Potions", BackgroundTransparency = 1, Size = UDim2.fromOffset(280, 72), LayoutOrder = 5 }, right)
 	make(
 		"UIListLayout",
 		{ FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder },
@@ -195,7 +242,6 @@ function Hud.start()
 	)
 	local potionTiles = {}
 	for order, id in { "coins", "luck", "power" } do
-		local def = Config.Potions[id]
 		local button = Kit.button(potionRow, {
 			text = "",
 			color = C.card,
@@ -205,10 +251,14 @@ function Hud.start()
 				State.fire("UsePotion", id)
 			end,
 		})
-		Kit.label(button.frame, { text = def.icon, height = 26, stroke = 0, size = UDim2.new(1, 0, 0, 34), pos = UDim2.fromOffset(0, 2) })
-		button.label.TextSize = 14
-		button.label.Position = UDim2.new(0, 4, 1, -30)
-		button.label.Size = UDim2.new(1, -8, 0, 28)
+		Kit.icon(
+			button.frame,
+			({ coins = "potionCoins", luck = "potionLuck", power = "potionPower" })[id],
+			{ size = UDim2.fromOffset(52, 52), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, -6) }
+		)
+		button.label.TextSize = 15
+		button.label.Position = UDim2.new(0, 4, 1, -28)
+		button.label.Size = UDim2.new(1, -8, 0, 22)
 		potionTiles[id] = button
 	end
 
@@ -216,9 +266,10 @@ function Hud.start()
 	local farm
 	farm = Kit.button(root, {
 		name = "AutoFarm",
+		icon = "sword",
 		text = "",
 		color = C.green,
-		size = UDim2.fromOffset(170, 46),
+		size = UDim2.fromOffset(176, 52),
 		anchor = Vector2.new(0.5, 1),
 		pos = UDim2.new(0.5, -95, 1, -14),
 		onClick = function()
@@ -227,9 +278,10 @@ function Hud.start()
 	})
 	Kit.button(root, {
 		name = "Hub",
-		text = "🏠 Hub",
+		icon = "home",
+		text = "Hub",
 		color = C.blue,
-		size = UDim2.fromOffset(170, 46),
+		size = UDim2.fromOffset(176, 52),
 		anchor = Vector2.new(0.5, 1),
 		pos = UDim2.new(0.5, 95, 1, -14),
 		onClick = function()
@@ -238,7 +290,7 @@ function Hud.start()
 	})
 	State.watch({ "settings" }, function()
 		local on = State.profile.settings.autoFarm
-		farm.set(if on then "⚔️ Auto: ON" else "⚔️ Auto: OFF", true, if on then C.green else C.red)
+		farm.set(if on then "Auto: ON" else "Auto: OFF", true, if on then C.green else C.red)
 	end)
 
 	-- notifications
@@ -249,7 +301,7 @@ function Hud.start()
 	function Hud.notify(text, style)
 		count += 1
 		local color = if style == "good" then C.green elseif style == "bad" then C.red elseif style == "epic" then C.gold else C.white
-		local row = make("Frame", { BackgroundColor3 = C.ink, BackgroundTransparency = 0.2, Size = UDim2.fromOffset(560, 38), LayoutOrder = count }, feed)
+		local row = make("Frame", { BackgroundColor3 = C.cardDark, BackgroundTransparency = 0.08, Size = UDim2.fromOffset(560, 40), LayoutOrder = count }, feed)
 		Kit.corner(row, 14)
 		Kit.stroke(row, 2, color)
 		Kit.label(row, { text = text, height = 18, color = color, size = UDim2.new(1, -20, 1, 0), pos = UDim2.fromOffset(10, 0) }).TextScaled = #text > 58
@@ -271,7 +323,7 @@ function Hud.start()
 	State.on("Notify", Hud.notify)
 
 	State.on("Offline", function(info)
-		Kit.confirm(`🌙 Welcome back!\nYour foundry earned {Format.number(info.earned)} coins while you were away.`, "Collect!", function()
+		Kit.confirm(`Welcome back!\nYour foundry earned {Format.number(info.earned)} coins while you were away.`, "Collect!", function()
 			State.fire("Teleport", "foundry")
 		end)
 	end)
@@ -282,24 +334,34 @@ function Hud.start()
 		local profile = State.profile
 		local ends = workspace:GetAttribute("MeteorEnds") or 0
 		if ends > now then
-			meteorLabel.Text = `☄️ ATTACK! {Format.time(ends - now)} (tap to go)`
+			meteorLabel.Text = `ATTACK! {Format.time(ends - now)} (go)`
 			meteorRow.BackgroundColor3 = C.red
 		else
-			meteorLabel.Text = `☄️ Titan Meteor in {Format.time((workspace:GetAttribute("NextMeteor") or now) - now)}`
-			meteorRow.BackgroundColor3 = C.ink
+			meteorLabel.Text = `Titan Meteor {Format.time((workspace:GetAttribute("NextMeteor") or now) - now)}`
+			meteorRow.BackgroundColor3 = C.cardDark
 		end
 		local weather = State.weather()
 		weatherRow.Visible = weather ~= nil
 		if weather then
-			weatherLabel.Text = `{weather.icon} {weather.id} {Format.time((workspace:GetAttribute("WeatherEnds") or now) - now)}`
+			weatherLabel.Text = `{weather.id} {Format.time((workspace:GetAttribute("WeatherEnds") or now) - now)}`
 		end
+		local luckLeft = (workspace:GetAttribute("ServerLuckEnds") or 0) - now
+		luckRow.Visible = luckLeft > 0
+		luckLabel.Text = `2x Luck for all {Format.time(math.max(0, luckLeft))}`
 		for id, tile in potionTiles do
 			local left = (profile.boosts[id] or 0) - now
 			local owned = profile.potions[id] or 0
 			tile.set(if left > 0 then Format.time(left) else `x{owned}`, owned > 0 or left > 0, if left > 0 then C.green else C.card)
 		end
 		dots.Rewards.Visible = canClaimSomething()
-		dots.Rebirth.Visible = profile.tokens > 0
+		dots.Rebirth.Visible = profile.coins >= Formulas.rebirthCost(profile.rebirths)
+		dots.Skills.Visible = false
+		for _, skill in Skills.List do
+			if skill.cost <= profile.tokens and Skills.canBuy(profile.skills, skill.id) then
+				dots.Skills.Visible = true
+				break
+			end
+		end
 		local nextZone = Config.Zones[profile.zone + 1]
 		dots.Islands.Visible = nextZone ~= nil and profile.coins >= nextZone.cost
 		task.wait(0.5)

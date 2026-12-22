@@ -2,9 +2,11 @@
 -- Everything is laid out on a 1280x720 canvas that is scaled to fit any screen.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
+local Icons = require(ReplicatedStorage.Shared.Icons)
 local PetModel = require(ReplicatedStorage.Shared.PetModel)
 local Pets = require(ReplicatedStorage.Shared.Pets)
 local Sound = require(script.Parent.Sound)
@@ -12,20 +14,20 @@ local Sound = require(script.Parent.Sound)
 local Kit = {}
 local rgb = Color3.fromRGB
 Kit.Colors = {
-	ink = rgb(34, 26, 58),
-	panel = rgb(58, 46, 98),
-	card = rgb(78, 64, 128),
-	cardDark = rgb(66, 54, 110),
+	ink = rgb(24, 20, 52),
+	panel = rgb(52, 46, 112),
+	card = rgb(82, 74, 160),
+	cardDark = rgb(40, 35, 88),
 	white = rgb(255, 255, 255),
-	soft = rgb(206, 196, 236),
-	green = rgb(88, 206, 96),
-	red = rgb(240, 84, 96),
-	blue = rgb(74, 158, 255),
-	gold = rgb(255, 190, 56),
-	purple = rgb(172, 104, 255),
-	pink = rgb(255, 116, 178),
-	teal = rgb(64, 204, 196),
-	grey = rgb(128, 120, 150),
+	soft = rgb(206, 204, 246),
+	green = rgb(84, 214, 92),
+	red = rgb(255, 82, 100),
+	blue = rgb(62, 156, 255),
+	gold = rgb(255, 184, 40),
+	purple = rgb(168, 98, 255),
+	pink = rgb(255, 108, 182),
+	teal = rgb(44, 208, 196),
+	grey = rgb(124, 122, 156),
 }
 local C = Kit.Colors
 Kit.Title = Font.fromEnum(Enum.Font.FredokaOne)
@@ -56,8 +58,30 @@ end
 function Kit.stroke(parent, thickness, color)
 	return make("UIStroke", { Thickness = thickness, Color = color or C.ink, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, parent)
 end
-local function shade(parent)
-	return make("UIGradient", { Rotation = 90, Color = ColorSequence.new(rgb(255, 255, 255), rgb(205, 200, 222)) }, parent)
+-- a glossy top-to-bottom shade over whatever colour the object has
+local function shade(parent, bottom)
+	return make("UIGradient", { Rotation = 90, Color = ColorSequence.new(rgb(255, 255, 255), bottom or rgb(196, 190, 226)) }, parent)
+end
+Kit.shade = shade
+
+-- A 3D icon from Icons.luau.
+function Kit.icon(parent, name, opts)
+	local view = make("ViewportFrame", {
+		Name = "Icon",
+		BackgroundTransparency = 1,
+		Size = opts.size,
+		Position = opts.pos or UDim2.new(),
+		AnchorPoint = opts.anchor or Vector2.zero,
+		Rotation = opts.rotation or 0,
+		Ambient = rgb(170, 170, 190),
+		LightColor = rgb(255, 255, 255),
+		LightDirection = Vector3.new(0.6, -1, 0.9),
+		ZIndex = opts.z or 2,
+		LayoutOrder = opts.order or 0,
+	}, parent)
+	Icons.build(name).Parent = view
+	view.CurrentCamera = make("Camera", { FieldOfView = 30, CFrame = CFrame.lookAt(Vector3.new(1.4, 1.2, -6), Vector3.zero) }, view)
+	return view
 end
 
 function Kit.screen(name, order)
@@ -100,47 +124,64 @@ function Kit.label(parent, opts)
 	return label
 end
 
--- opts: text, color, size, pos, anchor, height, onClick, order, radius
+-- A chunky button with a darker lip that presses down.
+-- opts: text, color, size, pos, anchor, height, onClick, order, radius, icon
+local LIP = 5
 function Kit.button(parent, opts)
+	local color = opts.color or C.green
+	local radius = opts.radius or 12
 	local button = make("TextButton", {
 		Name = opts.name or "Button",
 		Text = "",
 		AutoButtonColor = false,
-		BackgroundColor3 = opts.color or C.green,
+		BackgroundColor3 = color:Lerp(C.ink, 0.45),
 		Size = opts.size or UDim2.fromOffset(140, 44),
 		Position = opts.pos or UDim2.new(),
 		AnchorPoint = opts.anchor or Vector2.zero,
 		LayoutOrder = opts.order or 0,
 		ZIndex = opts.z or 1,
 	}, parent)
-	Kit.corner(button, opts.radius or 12)
+	Kit.corner(button, radius)
 	Kit.stroke(button, 3)
-	shade(button)
-	local label = Kit.label(button, { text = opts.text, size = UDim2.new(1, -8, 1, 0), pos = UDim2.fromOffset(4, 0), height = opts.height or 20, wrap = true })
+	local face = make("Frame", { Name = "Face", BackgroundColor3 = color, Size = UDim2.new(1, 0, 1, -LIP) }, button)
+	Kit.corner(face, radius)
+	shade(face, rgb(214, 204, 232))
+	local shine = make("Frame", { Name = "Shine", BackgroundColor3 = C.white, BackgroundTransparency = 0.78, Size = UDim2.new(1, -10, 0.36, 0), Position = UDim2.fromOffset(5, 4) }, face)
+	Kit.corner(shine, math.max(4, radius - 4))
+	local side = 0
+	local icon = nil
+	if opts.icon then
+		side = math.min(38, (opts.size and opts.size.Y.Offset or 44) - 10)
+		icon = Kit.icon(button, opts.icon, { size = UDim2.fromOffset(side, side), anchor = Vector2.new(0, 0.5), pos = UDim2.new(0, 7, 0.5, -LIP / 2), z = 3 })
+	end
+	local label = Kit.label(button, { text = opts.text, size = UDim2.new(1, -8 - side, 1, -LIP), pos = UDim2.fromOffset(4 + side, 0), height = opts.height or 20, wrap = true, z = 3 })
 	local scale = make("UIScale", {}, button)
-	local function to(value)
+	local function to(value, offset)
 		return function()
 			Kit.tween(scale, { Scale = value }, FAST)
+			Kit.tween(face, { Position = UDim2.fromOffset(0, offset) }, FAST)
 		end
 	end
-	button.MouseEnter:Connect(to(1.05))
-	button.MouseLeave:Connect(to(1))
-	button.MouseButton1Down:Connect(to(0.92))
-	button.MouseButton1Up:Connect(to(1.05))
+	button.MouseEnter:Connect(to(1.04, 0))
+	button.MouseLeave:Connect(to(1, 0))
+	button.MouseButton1Down:Connect(to(0.96, LIP - 1))
+	button.MouseButton1Up:Connect(to(1.04, 0))
 	button.Activated:Connect(function()
 		Sound.play("click")
 		if opts.onClick then
 			opts.onClick()
 		end
 	end)
-	local color = opts.color or C.green
 	return {
 		frame = button,
 		label = label,
+		icon = icon,
 		set = function(text, enabled, newColor)
 			label.Text = text
 			color = newColor or color
-			button.BackgroundColor3 = if enabled == false then C.grey else color
+			local now = if enabled == false then C.grey else color
+			face.BackgroundColor3 = now
+			button.BackgroundColor3 = now:Lerp(C.ink, 0.45)
 		end,
 	}
 end
@@ -151,9 +192,10 @@ function Kit.bar(parent, opts)
 		{ Name = "Bar", BackgroundColor3 = C.ink, Size = opts.size, Position = opts.pos or UDim2.new(), AnchorPoint = opts.anchor or Vector2.zero, LayoutOrder = opts.order or 0 },
 		parent
 	)
-	Kit.corner(back, 9)
+	Kit.corner(back, 11)
+	Kit.stroke(back, 2, C.ink)
 	local fill = make("Frame", { Name = "Fill", BackgroundColor3 = opts.color or C.green, Size = UDim2.fromScale(0, 1) }, back)
-	Kit.corner(fill, 9)
+	Kit.corner(fill, 11)
 	shade(fill)
 	local label = Kit.label(back, { height = opts.height or 15, z = 2 })
 	return {
@@ -173,8 +215,9 @@ function Kit.card(parent, opts)
 		{ Name = opts.name or "Card", BackgroundColor3 = opts.color or C.card, Size = opts.size or UDim2.fromOffset(200, 100), Position = opts.pos or UDim2.new(), LayoutOrder = opts.order or 0 },
 		parent
 	)
-	Kit.corner(card, 14)
-	Kit.stroke(card, 2)
+	Kit.corner(card, 16)
+	Kit.stroke(card, 2.5)
+	shade(card, rgb(206, 200, 232))
 	return card
 end
 
@@ -206,24 +249,31 @@ function Kit.clear(parent)
 	end
 end
 
--- Panels: only one is open at a time.
+-- Panels: only one is open at a time. The world blurs softly behind them.
 local panelRoot
 local current
+local blur
 Kit.panels = {}
 function Kit.panel(name, opts)
 	panelRoot = panelRoot or Kit.screen("Panels", 5)
+	blur = blur or make("BlurEffect", { Name = "PanelBlur", Size = 0 }, Lighting)
+	local tone = opts.color or C.purple
 	local size = opts.size or UDim2.fromOffset(880, 560)
 	local frame =
-		make("Frame", { Name = name, Visible = false, BackgroundColor3 = C.panel, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = size, Active = true }, panelRoot)
-	Kit.corner(frame, 22)
+		make("Frame", { Name = name, Visible = false, BackgroundColor3 = C.panel, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.53), Size = size, Active = true }, panelRoot)
+	Kit.corner(frame, 26)
 	Kit.stroke(frame, 5)
+	shade(frame, rgb(176, 160, 214))
 	local scale = make("UIScale", { Scale = 0.8 }, frame)
-	local header = make("Frame", { Name = "Header", BackgroundColor3 = opts.color or C.purple, Size = UDim2.new(1, 0, 0, 60) }, frame)
-	Kit.corner(header, 22)
-	shade(header)
-	make("Frame", { Name = "Square", BackgroundColor3 = opts.color or C.purple, Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -20), BackgroundTransparency = 1 }, header)
-	local title = Kit.label(header, { text = `{opts.icon} {opts.title}`, height = 32, stroke = 3, align = Enum.TextXAlignment.Left, size = UDim2.new(0.6, 0, 1, 0), pos = UDim2.fromOffset(22, 0) })
-	local info = Kit.label(header, { name = "Info", height = 20, align = Enum.TextXAlignment.Right, size = UDim2.new(0.4, 0, 1, 0), pos = UDim2.new(0.6, -80, 0, 0) })
+	local header = make("Frame", { Name = "Header", BackgroundColor3 = tone, Size = UDim2.new(1, -12, 0, 56), Position = UDim2.fromOffset(6, 6) }, frame)
+	Kit.corner(header, 20)
+	shade(header, rgb(206, 186, 236))
+	make("Frame", { Name = "Shine", BackgroundColor3 = C.white, BackgroundTransparency = 0.82, Size = UDim2.new(1, -20, 0, 18), Position = UDim2.fromOffset(10, 5) }, header)
+	Kit.corner(header.Shine, 9)
+	-- the icon sits proud of the corner
+	Kit.icon(header, opts.icon, { size = UDim2.fromOffset(92, 92), pos = UDim2.fromOffset(-24, -34), rotation = -8, z = 4 })
+	local title = Kit.label(header, { text = opts.title, height = 32, stroke = 3, align = Enum.TextXAlignment.Left, size = UDim2.new(0.6, 0, 1, 0), pos = UDim2.fromOffset(74, 0), z = 3 })
+	local info = Kit.label(header, { name = "Info", height = 20, align = Enum.TextXAlignment.Right, size = UDim2.new(0.4, 0, 1, 0), pos = UDim2.new(0.6, -80, 0, 0), z = 3 })
 	local body = make("Frame", { Name = "Body", BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 72), Size = UDim2.new(1, -32, 1, -86) }, frame)
 	local panel = { frame = frame, body = body, info = info, title = title, isOpen = false, onOpen = nil, onClose = nil }
 	function panel.open()
@@ -241,6 +291,7 @@ function Kit.panel(name, opts)
 		frame.Visible = true
 		scale.Scale = 0.8
 		Kit.tween(scale, { Scale = 1 })
+		Kit.tween(blur, { Size = 14 }, FAST)
 		Sound.play("open")
 	end
 	function panel.close()
@@ -250,6 +301,7 @@ function Kit.panel(name, opts)
 		panel.isOpen = false
 		current = nil
 		frame.Visible = false
+		Kit.tween(blur, { Size = 0 }, FAST)
 		if panel.onClose then
 			panel.onClose()
 		end
@@ -263,7 +315,7 @@ function Kit.panel(name, opts)
 	end
 	Kit.button(
 		header,
-		{ name = "Close", text = "X", color = C.red, height = 24, size = UDim2.fromOffset(46, 42), anchor = Vector2.new(1, 0.5), pos = UDim2.new(1, -12, 0.5, 0), onClick = panel.close }
+		{ name = "Close", text = "X", color = C.red, height = 24, size = UDim2.fromOffset(50, 46), anchor = Vector2.new(1, 0.5), pos = UDim2.new(1, -8, 0.5, 0), z = 4, onClick = panel.close }
 	)
 	Kit.panels[name] = panel
 	return panel
@@ -296,36 +348,58 @@ function Kit.petView(parent, pet, opts)
 	return view, model
 end
 
--- A clickable pet tile. opts: size, order, equipped, power, onClick, hidden, chance
+-- A clickable pet tile. opts: size, order, equipped, text, tag, onClick, hidden, selected
 function Kit.petCard(parent, pet, opts)
 	local rarity = Config.Rarities[Pets.Defs[pet.id].rarity]
+	local tone = if opts.hidden then rarity.color:Lerp(C.ink, 0.72) else rarity.color
 	local card = make("TextButton", {
 		Name = "PetCard",
 		Text = "",
 		AutoButtonColor = false,
-		BackgroundColor3 = rarity.color:Lerp(C.ink, if opts.hidden then 0.75 else 0.35),
+		BackgroundColor3 = tone:Lerp(C.ink, 0.12),
 		Size = opts.size or UDim2.fromOffset(104, 116),
 		LayoutOrder = opts.order or 0,
 	}, parent)
-	Kit.corner(card, 14)
-	Kit.stroke(card, if opts.equipped then 4 else 2, if opts.equipped then C.green else C.ink)
-	Kit.petView(card, pet, { size = UDim2.new(1, 0, 1, -22), hidden = opts.hidden })
-	Kit.label(card, { text = opts.text or "", height = 16, size = UDim2.new(1, -4, 0, 22), pos = UDim2.new(0, 2, 1, -25), z = 2 })
-	local badges = ""
-	if pet.v then
-		badges ..= if pet.v == "Golden" then "⭐" else "🌈"
+	Kit.corner(card, 16)
+	Kit.stroke(card, if opts.equipped or opts.selected then 4 else 2.5, if opts.equipped then C.green elseif opts.selected then C.white else C.ink)
+	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(rgb(255, 255, 255), rgb(120, 104, 168)) }, card)
+	if not opts.hidden then -- a soft glow behind the pet
+		local glow = make(
+			"Frame",
+			{ Name = "Glow", BackgroundColor3 = C.white, BackgroundTransparency = 0.72, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -8), Size = UDim2.fromScale(0.74, 0.62) },
+			card
+		)
+		Kit.corner(glow, 60)
+	end
+	Kit.petView(card, pet, { size = UDim2.new(1, 0, 1, -16), hidden = opts.hidden, z = 2 })
+	Kit.label(card, { text = opts.text or "", height = 16, size = UDim2.new(1, -4, 0, 22), pos = UDim2.new(0, 2, 1, -24), z = 3 })
+	if opts.tag then
+		Kit.label(card, { text = opts.tag, height = 13, color = rarity.color:Lerp(C.white, 0.45), size = UDim2.new(1, 0, 0, 18), pos = UDim2.fromOffset(0, 3), z = 3 })
+	end
+	local x = 4
+	local function badge(color, icon)
+		local dot = make("Frame", { Name = "Badge", BackgroundColor3 = color, Size = UDim2.fromOffset(22, 22), Position = UDim2.fromOffset(x, 4), ZIndex = 4 }, card)
+		Kit.corner(dot, 11)
+		Kit.stroke(dot, 2)
+		Kit.icon(dot, icon, { size = UDim2.fromScale(1, 1) })
+		x += 25
+	end
+	if pet.v == "Golden" then
+		badge(rgb(255, 236, 150), "coin")
+	elseif pet.v == "Rainbow" then
+		badge(rgb(255, 160, 240), "star")
 	end
 	if pet.m then
-		badges ..= Config.Mutations[pet.m].icon
+		badge(Config.Mutations[pet.m].color:Lerp(C.ink, 0.35), "meteor")
 	end
 	if pet.lock then
-		badges ..= "🔒"
-	end
-	if badges ~= "" then
-		Kit.label(card, { text = badges, height = 17, stroke = 0, size = UDim2.new(1, -8, 0, 22), pos = UDim2.fromOffset(4, 3), align = Enum.TextXAlignment.Left, z = 3 })
+		badge(C.ink, "lock")
 	end
 	if opts.equipped then
-		Kit.label(card, { text = "✔", height = 20, color = C.green, size = UDim2.fromOffset(24, 22), pos = UDim2.new(1, -26, 0, 3), z = 3 })
+		local tick = make("Frame", { Name = "Equipped", BackgroundColor3 = C.green, Size = UDim2.fromOffset(24, 24), Position = UDim2.new(1, -28, 0, 4), ZIndex = 4 }, card)
+		Kit.corner(tick, 12)
+		Kit.stroke(tick, 2)
+		Kit.label(tick, { text = "✓", height = 17 })
 	end
 	if opts.onClick then
 		card.Activated:Connect(function()
@@ -348,8 +422,9 @@ function Kit.confirm(text, yesText, onYes)
 	local shadeFrame =
 		make("TextButton", { Name = "Dim", Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.new(), BackgroundTransparency = 0.45, Size = UDim2.fromScale(1, 1) }, confirmRoot)
 	local box = make("Frame", { BackgroundColor3 = C.panel, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(460, 220) }, shadeFrame)
-	Kit.corner(box, 20)
+	Kit.corner(box, 24)
 	Kit.stroke(box, 5)
+	shade(box)
 	Kit.label(box, { text = text, height = 22, wrap = true, size = UDim2.new(1, -40, 0, 130), pos = UDim2.fromOffset(20, 10) })
 	local function done()
 		shadeFrame:Destroy()

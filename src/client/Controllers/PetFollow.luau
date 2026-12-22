@@ -33,7 +33,9 @@ local function rebuild(player)
 		local root = model.PrimaryPart
 		local parts, offsets = {}, {}
 		for _, part in model:GetChildren() do
-			if part:IsA("BasePart") then
+			if part:IsA("BasePart") and player ~= localPlayer and part.Name ~= "Eye" and part.Size.Magnitude < 0.75 then
+				part:Destroy() -- other players' pets skip tiny details to stay fast
+			elseif part:IsA("BasePart") then
 				table.insert(parts, part)
 				table.insert(offsets, root.CFrame:ToObjectSpace(part.CFrame))
 			end

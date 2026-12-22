@@ -28,7 +28,9 @@ local DEFAULT = {
 	nextPet = 1,
 	equipped = {},
 	upgrades = {},
-	talents = {},
+	skills = {},
+	receipts = {},
+	bought = {},
 	machines = {},
 	foundryStored = 0,
 	boosts = {},
@@ -45,7 +47,23 @@ local DEFAULT = {
 	savedAt = 0,
 }
 -- MIGRATIONS[n] upgrades a version n profile to n + 1. Add one whenever Config.VERSION goes up.
-local MIGRATIONS: { [number]: (any) -> () } = {}
+local MIGRATIONS: { [number]: (any) -> () } = {
+	[1] = function(profile) -- talents became the skill tree: refund every token spent
+		local old = { tPower = { 1, 1.25 }, tCoins = { 1, 1.25 }, tLuck = { 1, 1.3 }, tGems = { 1, 1.4 }, tFoundry = { 1, 1.25 }, tOffline = { 2, 1.5 }, tSlots = { 5, 2.5 }, tStart = { 3, 1.8 } }
+		for id, level in profile.talents or {} do
+			for step = 0, (if old[id] then level else 0) - 1 do
+				profile.tokens += math.floor(old[id][1] * old[id][2] ^ step + 0.5)
+			end
+		end
+		profile.talents = nil
+		-- the index has bigger milestones now
+		local found = 0
+		for _ in profile.index do
+			found += 1
+		end
+		profile.indexClaimed = math.min(profile.indexClaimed, found // 25)
+	end,
+}
 
 type Session = { profile: any, dirty: { [string]: boolean }, pets: { [string]: boolean }, ready: boolean, released: boolean }
 local sessions: { [Player]: Session } = {}
@@ -163,10 +181,14 @@ local function save(player: Player, release: boolean): boolean
 		session.released = true
 		player:Kick("Your data was opened on another server. Please rejoin.")
 	end
-	return ok and not lost
+	return ok and not lost and (release or not session.released)
 end
 function Data.saveNow(player: Player)
 	task.spawn(save, player, false)
+end
+-- Waits for the save and says whether it worked. Purchases use this before telling Roblox they were delivered.
+function Data.saveAndWait(player: Player): boolean
+	return save(player, false)
 end
 
 function Data.get(player: Player): any

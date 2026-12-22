@@ -7,18 +7,29 @@ A Roblox pet simulator and tycoon. Open `StarfallIsles.rbxlx` in Roblox Studio a
 1. **File > Publish to Roblox**.
 2. Set the server size to **12** or fewer (there are 12 foundry plots).
 3. To test saving inside Studio, turn on **Game Settings > Security > Enable Studio Access to API Services**. Published servers save without it. Until it is on, Studio prints a warning and progress is not kept.
-4. Optional game passes: create them on the Creator Dashboard and paste their ids into `Config.Passes`. While an id is `0` the pass is hidden, and Auto Hatch is free for everyone.
+4. Set up the store (below). Items without an id are hidden in live servers; in Studio they show as TEST and are free to try.
 5. Optional: add your UserId to `Config.DEV_USER_IDS` to get the test buttons in live servers. In Studio they always show at the bottom right.
+
+## Making money
+
+Everything for sale is listed in `src/shared/Catalog.luau` (in Studio: ReplicatedStorage > Shared > Catalog).
+
+1. On the [Creator Dashboard](https://create.roblox.com/dashboard/creations), open your game and go to **Monetization**.
+2. Create a **Pass** for each entry in `Catalog.Passes` and a **Developer Product** for each entry in `Catalog.Products`. The `price` in the file is only a suggestion; players see the price you set on the dashboard.
+3. Paste each id over the `id = 0` next to it, then publish again.
+
+You can start with a few items: VIP, Starter Pack and the gem packs are good first ones. Premium members get +10% coins. Eggs can't be bought with Robux.
 
 ## How it plays
 
 | System | What it does |
 | --- | --- |
 | Crystals | Pets attack by themselves; tapping adds damage and picks the target |
-| Pets | 51 pets, 6 egg rarities plus meteor exclusives, levels, Golden and Rainbow fusing, 3 weather mutations |
-| Islands | 8 islands, each with its own egg |
+| Pets | 500 pets: 24 eggs with 20 pets each (Common to Secret) and 20 exclusives, levels, Golden and Rainbow fusing, 3 weather mutations |
+| Islands | 8 islands, each with three eggs |
 | Foundry | A personal plot with 10 machines that earn while you play and while you're offline |
-| Rebirth | Resets coins, islands and foundry for a permanent multiplier and Star Tokens (talents) |
+| Rebirth | Resets coins, islands and foundry for a permanent multiplier and Star Tokens |
+| Skill tree | 78 skills on 6 branches, bought with Star Tokens from rebirths, meteors and the Pet Index |
 | Events | Five kinds of weather, and a co-op Titan Meteor every 8 minutes |
 | Rewards | 25-step quest line, daily quests, login streak, playtime gifts, pet index, codes |
 | Social | Trading, global leaderboards |
@@ -28,7 +39,10 @@ Codes: `STARFALL`, `RELEASE`, `METEOR` (edit in `Config.Codes`).
 ## Changing things
 
 - `src/shared/Config.luau`: every price, chance, reward and timer
-- `src/shared/Pets.luau`: the pets and their looks
+- `src/shared/Pets.luau`: the pets; `PetModel.luau` builds their looks
+- `src/shared/Skills.luau`: the skill tree
+- `src/shared/Catalog.luau`: the Robux store
+- `src/shared/Landscape.luau`: the shape of the islands (terrain is made when the game starts; the flat discs in Studio are only a preview)
 - `src/server/Systems`: game rules (the server decides everything)
 - `src/client/Controllers`: interface and effects
 - `tools/bake-map.luau`: generates the map

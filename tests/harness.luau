@@ -154,6 +154,7 @@ local SIGNALS = {
 	Heartbeat = true,
 	InputBegan = true,
 	InputEnded = true,
+	InputChanged = true,
 	TouchTapInWorld = true,
 	PromptGamePassPurchaseFinished = true,
 	Destroying = true,
@@ -623,6 +624,7 @@ function Harness.build(path)
 	services.UserInputService = plain({
 		InputBegan = signal(),
 		InputEnded = signal(),
+		InputChanged = signal(),
 		TouchTapInWorld = signal(),
 		GetMouseLocation = function()
 			return roblox.Vector2.new(100, 100)
@@ -634,6 +636,13 @@ function Harness.build(path)
 			return false
 		end,
 		PromptGamePassPurchase = function() end,
+		PromptProductPurchase = function(_, player, id)
+			Harness.prompted = { player, id }
+		end,
+		GetProductInfo = function()
+			return { PriceInRobux = 123 }
+		end,
+		ProcessReceipt = false,
 	})
 	services.TweenService = plain({
 		Create = function(_, object, info, goals)
@@ -686,6 +695,25 @@ function Harness.build(path)
 			end
 		end,
 	}
+	Harness.voxels = 0
+	special.Terrain = {
+		SetMaterialColor = function(_, material, color)
+			assert(typeof(material) == "EnumItem" and typeof(color) == "Color3", "bad terrain colour")
+		end,
+		WriteVoxels = function(_, region, resolution, materials, occupancies)
+			local size = region.Size / resolution
+			assert(#materials == size.X and #materials[1] == size.Y and #materials[1][1] == size.Z, `voxel grid does not match its region: {size}`)
+			for x, plane in materials do
+				for y, row in plane do
+					for z, material in row do
+						local fill = occupancies[x][y][z]
+						assert(fill >= 0 and fill <= 1 and typeof(material) == "EnumItem", "bad voxel")
+						Harness.voxels += if fill > 0 then 1 else 0
+					end
+				end
+			end
+		end,
+	}
 	special.Camera = {
 		ViewportPointToRay = function()
 			return { Origin = roblox.Vector3.zero, Direction = roblox.Vector3.new(0, -1, 0) }
@@ -711,7 +739,7 @@ end
 local moduleCaches = {}
 local function environment(script_, client)
 	local env = {}
-	for _, name in { "CFrame", "Vector3", "Vector2", "UDim2", "UDim", "Color3", "ColorSequence", "NumberSequence", "NumberRange", "BrickColor", "Enum", "Font" } do
+	for _, name in { "CFrame", "Vector3", "Vector2", "UDim2", "UDim", "Color3", "ColorSequence", "NumberSequence", "NumberSequenceKeypoint", "NumberRange", "Region3", "BrickColor", "Enum", "Font" } do
 		env[name] = (roblox :: any)[name]
 	end
 	env.Instance = {
@@ -823,7 +851,7 @@ end
 function Harness.join(name, userId)
 	local player = create("Player", nil)
 	local data = raw(player)
-	data.props = { Name = name, DisplayName = name, UserId = userId }
+	data.props = { Name = name, DisplayName = name, UserId = userId, MembershipType = roblox.Enum.MembershipType.None }
 	context[coroutine.running()] = false
 	local gui = create("PlayerGui", roblox.Instance.new("PlayerGui"))
 	gui.Name = "PlayerGui"

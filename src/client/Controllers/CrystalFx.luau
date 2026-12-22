@@ -15,6 +15,7 @@ local crystals = {} -- [id] = { model, position, radius, hp, bar }
 local effects = 0
 local C = Kit.Colors
 local random = Random.new()
+local coinPool, coinCount = {}, 0
 
 function CrystalFx.find(id)
 	return crystals[id]
@@ -135,17 +136,20 @@ local function flyCoins(root, gui, position)
 	local target = Hud.coinTarget
 	local to = UDim2.fromOffset((target.AbsolutePosition.X + 24 * scale - inset.X) / scale, (target.AbsolutePosition.Y + 22 * scale - inset.Y) / scale)
 	for i = 1, 3 do
-		local coin = Kit.label(root, {
-			text = "🪙",
-			height = 26,
-			stroke = 0,
-			size = UDim2.fromOffset(30, 30),
-			anchor = Vector2.new(0.5, 0.5),
-			pos = from + UDim2.fromOffset(random:NextInteger(-34, 34), random:NextInteger(-34, 34)),
-		})
+		local coin = table.remove(coinPool)
+		if not coin then
+			if coinCount >= 15 then
+				return
+			end
+			coinCount += 1
+			coin = Kit.icon(root, "coin", { size = UDim2.fromOffset(34, 34), anchor = Vector2.new(0.5, 0.5) })
+		end
+		coin.Visible = true
+		coin.Position = from + UDim2.fromOffset(random:NextInteger(-34, 34), random:NextInteger(-34, 34))
 		local tween = Kit.tween(coin, { Position = to }, TweenInfo.new(0.45 + i * 0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.In))
 		tween.Completed:Connect(function()
-			coin:Destroy()
+			coin.Visible = false
+			table.insert(coinPool, coin)
 		end)
 	end
 end

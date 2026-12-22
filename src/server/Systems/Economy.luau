@@ -11,11 +11,18 @@ local Net = require(script.Parent.Net)
 local Economy = {}
 Economy.passes = {} :: { [Player]: { [string]: boolean } }
 Economy.weather = nil :: any
+Economy.serverLuckUntil = 0
 
 local cache: { [Player]: { stats: Formulas.Stats, power: number } } = {}
 
 local function compute(player: Player, profile: any)
-	local stats = Formulas.stats(profile, { passes = Economy.passes[player] or {}, weather = Economy.weather, now = os.time() })
+	local stats = Formulas.stats(profile, {
+		passes = Economy.passes[player] or {},
+		weather = Economy.weather,
+		now = os.time(),
+		serverLuck = Economy.serverLuckUntil > os.time(),
+		premium = player.MembershipType == Enum.MembershipType.Premium,
+	})
 	local entry = { stats = stats, power = Formulas.teamPower(profile, stats) }
 	cache[player] = entry
 	player:SetAttribute("Power", entry.power)
@@ -81,6 +88,13 @@ function Economy.spend(player: Player, currency: string, amount: number): boolea
 	board(player, profile)
 	return true
 end
+function Economy.addTokens(player: Player, amount: number)
+	local profile = Data.get(player)
+	if profile and amount > 0 then
+		profile.tokens += math.floor(amount)
+		Data.mark(player, "tokens")
+	end
+end
 function Economy.addPotion(player: Player, id: string, count: number)
 	local profile = Data.get(player)
 	if profile and (Config.Potions :: any)[id] then
@@ -99,6 +113,10 @@ function Economy.reward(player: Player, reward: any): string
 		Economy.addPotion(player, reward.potion, 1)
 		local potion = (Config.Potions :: any)[reward.potion]
 		table.insert(parts, `{potion.icon} {potion.name}`)
+	end
+	if reward.tokens then
+		Economy.addTokens(player, reward.tokens)
+		table.insert(parts, `+{reward.tokens} Star Tokens`)
 	end
 	return table.concat(parts, "  ")
 end
@@ -127,10 +145,10 @@ function Economy.init()
 			return
 		end
 		profile.potions[id] -= 1
-		profile.boosts[id] = math.max(profile.boosts[id] or 0, os.time()) + potion.seconds
+		profile.boosts[id] = math.max(profile.boosts[id] or 0, os.time()) + math.floor(potion.seconds * Economy.stats(player).potion)
 		Data.mark(player, "potions", "boosts")
 		Economy.refresh(player)
-		Net.notify(player, `{potion.icon} {potion.text} for 10 more minutes!`, "good")
+		Net.notify(player, `{potion.icon} {potion.text} active!`, "good")
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		task.defer(function()

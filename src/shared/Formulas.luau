@@ -1,18 +1,21 @@
 --!strict
 -- Pure game math: numbers in, numbers out. Used by the server (authoritative), the client (display) and tests.
 local Config = require(script.Parent.Config)
+local Catalog = require(script.Parent.Catalog)
 local Pets = require(script.Parent.Pets)
+local Skills = require(script.Parent.Skills)
 
 local Formulas = {}
 
 export type Pet = { id: string, v: string?, m: string?, lv: number?, xp: number?, lock: boolean? }
-export type Context = { passes: { [string]: boolean }, weather: any?, now: number }
+export type Context = { passes: { [string]: boolean }, weather: any?, now: number, serverLuck: boolean?, premium: boolean? }
 export type Stats = {
 	power: number,
 	coins: number,
 	gems: number,
 	luck: number,
 	crit: number,
+	critDamage: number,
 	tap: number,
 	speed: number,
 	storage: number,
@@ -20,6 +23,15 @@ export type Stats = {
 	hatch: number,
 	foundry: number,
 	offlineHours: number,
+	xp: number,
+	golden: number,
+	mutate: number,
+	potion: number,
+	meteor: number,
+	eggPrice: number,
+	machinePrice: number,
+	targets: number,
+	start: number,
 }
 
 function Formulas.levelOf(list: { any }, id: string): any
@@ -63,29 +75,42 @@ function Formulas.stats(profile: any, ctx: Context): Stats
 		local def = Formulas.levelOf(Config.Upgrades, id)
 		return (profile.upgrades[id] or 0) * def.step
 	end
-	local function tal(id: string): number
-		local def = Formulas.levelOf(Config.Talents, id)
-		return (profile.talents[id] or 0) * def.step
-	end
 	local function boost(id: string): number
 		return if (profile.boosts[id] or 0) > ctx.now then 2 else 1
 	end
+	local skill = Skills.totals(profile.skills)
+	local passes = ctx.passes
 	local weather = ctx.weather or {}
 	local rebirth = Formulas.rebirthMult(profile.rebirths)
 	return {
-		power = (1 + up("power")) * (1 + tal("tPower")) * rebirth * boost("power") * Formulas.indexBonus(profile.indexClaimed),
-		coins = (1 + up("coins")) * (1 + tal("tCoins")) * rebirth * boost("coins") * (weather.coins or 1) * (if ctx.passes.vip then 1.5 else 1),
-		gems = (1 + tal("tGems")) * (weather.gems or 1),
-		luck = (1 + up("luck")) * (1 + tal("tLuck")) * boost("luck") * (weather.luck or 1),
-		crit = 0.05 + up("crit"),
-		tap = 1 + up("tap"),
-		speed = Config.BASE_SPEED + up("speed"),
-		storage = Config.BASE_STORAGE + up("storage"),
-		slots = Config.BASE_SLOTS + up("slots") + tal("tSlots") + (if ctx.passes.slots then 2 else 0),
-		hatch = Config.HATCH_COUNTS[1 + up("hatch")],
-		foundry = rebirth * (1 + tal("tFoundry")),
-		offlineHours = Config.Foundry.OFFLINE_HOURS + tal("tOffline"),
+		power = (1 + up("power")) * (1 + skill.power) * rebirth * boost("power") * Formulas.indexBonus(profile.indexClaimed),
+		coins = (1 + up("coins")) * (1 + skill.coins) * rebirth * boost("coins") * (weather.coins or 1) * (if passes.vip then 1.5 else 1) * (if ctx.premium then 1 + Catalog.PREMIUM_COINS else 1),
+		gems = (1 + skill.gems) * (weather.gems or 1) * (if passes.gems then 2 else 1),
+		luck = (1 + up("luck")) * (1 + skill.luck) * boost("luck") * (weather.luck or 1) * (if passes.luck then 1.5 else 1) * (if ctx.serverLuck then 2 else 1),
+		crit = 0.05 + up("crit") + skill.crit,
+		critDamage = Config.Combat.CRIT_MULT * (1 + skill.critDamage),
+		tap = (1 + up("tap")) * (1 + skill.tap),
+		speed = (Config.BASE_SPEED + up("speed")) * (1 + skill.speed),
+		storage = Config.BASE_STORAGE + up("storage") + skill.storage + (if passes.storage then 200 else 0),
+		slots = Config.BASE_SLOTS + up("slots") + skill.slots + (if passes.slots then 2 else 0),
+		hatch = Config.HATCH_COUNTS[1 + up("hatch")] + (if passes.hatch then 3 else 0),
+		foundry = rebirth * (1 + skill.foundry) * (if passes.foundry then 2 else 1),
+		offlineHours = Config.Foundry.OFFLINE_HOURS + skill.offline,
+		xp = 1 + skill.xp,
+		golden = 1 + skill.golden,
+		mutate = 1 + skill.mutate,
+		potion = 1 + skill.potion,
+		meteor = 1 + skill.meteor,
+		eggPrice = 1 - skill.eggSale,
+		machinePrice = 1 - skill.machineSale,
+		targets = Config.Combat.MAX_TARGETS + skill.targets,
+		start = skill.start,
 	}
+end
+
+function Formulas.eggCost(egg: number, stats: Stats): number
+	local zone, tier = Config.eggZone(egg)
+	return math.floor(Config.Zones[zone].eggCost * Config.EGG_COST[tier] * stats.eggPrice)
 end
 
 function Formulas.petXpNeeded(level: number): number
@@ -102,7 +127,7 @@ function Formulas.petPower(pet: Pet): number
 	if zone == 0 then
 		zone = 4 -- meteor exclusives sit mid-game
 	end
-	local power = Config.PET_BASE * Config.PET_ZONE_SCALE ^ (zone - 1) * Config.Rarities[def.rarity].power
+	local power = Config.PET_BASE * Config.PET_ZONE_SCALE ^ (zone - 1) * Config.EGG_POWER[def.tier] * Config.Rarities[def.rarity].power
 	power *= Config.Variants[pet.v or "Normal"].power
 	if pet.m then
 		power *= Config.Mutations[pet.m].power
@@ -122,19 +147,23 @@ function Formulas.teamPower(profile: any, stats: Stats): number
 end
 
 -- Luck scales the weight of Rare and better, more strongly for rarer tiers.
-function Formulas.eggOdds(zone: number, luck: number): { { id: string, rarity: string, chance: number } }
+-- A rarity's weight is shared by all pets of that rarity in the egg.
+function Formulas.eggOdds(egg: number, luck: number): { { id: string, rarity: string, chance: number } }
 	local list, total = {}, 0
-	for _, id in Pets.Order do
-		local def = Pets.Defs[id]
-		if def.zone == zone then
-			local rarity = Config.Rarities[def.rarity]
-			local weight = rarity.weight
-			if rarity.order >= 3 then
-				weight *= luck ^ (1 + (rarity.order - 3) * 0.1)
-			end
-			total += weight
-			table.insert(list, { id = id, rarity = def.rarity, chance = weight })
+	local members: { [string]: number } = {}
+	for _, id in Pets.ByEgg[egg] do
+		local rarity = Pets.Defs[id].rarity
+		members[rarity] = (members[rarity] or 0) + 1
+	end
+	for _, id in Pets.ByEgg[egg] do
+		local name = Pets.Defs[id].rarity
+		local rarity = (Config.Rarities :: any)[name]
+		local weight = rarity.weight / members[name]
+		if rarity.order >= 3 then
+			weight *= luck ^ (1 + (rarity.order - 3) * 0.1)
 		end
+		total += weight
+		table.insert(list, { id = id, rarity = name, chance = weight })
 	end
 	for _, entry in list do
 		entry.chance /= total
@@ -142,8 +171,8 @@ function Formulas.eggOdds(zone: number, luck: number): { { id: string, rarity: s
 	return list
 end
 
-function Formulas.rollEgg(zone: number, luck: number, pity: number, rng: () -> number): string
-	local odds = Formulas.eggOdds(zone, luck)
+function Formulas.rollEgg(egg: number, luck: number, pity: number, rng: () -> number): string
+	local odds = Formulas.eggOdds(egg, luck)
 	if pity + 1 >= Config.PITY then
 		local total = 0
 		local top = {}
@@ -172,14 +201,10 @@ function Formulas.rollEgg(zone: number, luck: number, pity: number, rng: () -> n
 	return odds[1].id
 end
 
-function Formulas.rollVariant(rng: () -> number): string?
+function Formulas.rollVariant(rng: () -> number, golden: number): string?
+	local rainbow, gold = Config.Variants.Rainbow.chance * golden, Config.Variants.Golden.chance * golden
 	local roll = rng()
-	if roll < Config.Variants.Rainbow.chance then
-		return "Rainbow"
-	elseif roll < Config.Variants.Rainbow.chance + Config.Variants.Golden.chance then
-		return "Golden"
-	end
-	return nil
+	return if roll < rainbow then "Rainbow" elseif roll < rainbow + gold then "Golden" else nil
 end
 
 function Formulas.machineIncome(index: number, level: number): number
@@ -188,10 +213,10 @@ function Formulas.machineIncome(index: number, level: number): number
 	end
 	return Config.Machines[index].income * level * 2 ^ math.floor(level / Config.Foundry.MILESTONE)
 end
-function Formulas.machineCost(index: number, level: number): number -- cost of going from level to level + 1
-	local base = Config.Machines[index].cost
+function Formulas.machineCost(index: number, level: number, price: number): number -- cost of going from level to level + 1
+	local base = Config.Machines[index].cost * price
 	if level == 0 then
-		return base
+		return math.floor(base)
 	end
 	return math.floor(base * Config.Foundry.LEVEL_COST * Config.Foundry.LEVEL_GROWTH ^ (level - 1))
 end

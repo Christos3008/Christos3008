@@ -2,7 +2,7 @@
 -- Every balance number in the game lives here. Tune freely, then run `lune run tools/simulate`.
 local Config = {}
 
-Config.VERSION = 1
+Config.VERSION = 2
 Config.MAX_PLAYERS = 12
 
 export type Zone = {
@@ -14,7 +14,6 @@ export type Zone = {
 	cost: number,
 	hp: number,
 	coins: number,
-	egg: string,
 	eggCost: number,
 	blurb: string,
 }
@@ -33,7 +32,6 @@ Config.Zones = {
 		cost = 0,
 		hp = 14,
 		coins = 6,
-		egg = "Meadow Egg",
 		eggCost = 60,
 		blurb = "Where every collector begins.",
 	},
@@ -46,7 +44,6 @@ Config.Zones = {
 		cost = 1_500,
 		hp = 85,
 		coins = 42,
-		egg = "Coral Egg",
 		eggCost = 650,
 		blurb = "Warm sand and singing shells.",
 	},
@@ -59,7 +56,6 @@ Config.Zones = {
 		cost = 20_000,
 		hp = 640,
 		coins = 230,
-		egg = "Amber Egg",
 		eggCost = 6_000,
 		blurb = "Something old sleeps in the amber.",
 	},
@@ -72,7 +68,6 @@ Config.Zones = {
 		cost = 420_000,
 		hp = 5_600,
 		coins = 1_250,
-		egg = "Frost Egg",
 		eggCost = 55_000,
 		blurb = "The aurora is brighter up here.",
 	},
@@ -85,7 +80,6 @@ Config.Zones = {
 		cost = 9_000_000,
 		hp = 52_000,
 		coins = 7_000,
-		egg = "Ember Egg",
 		eggCost = 520_000,
 		blurb = "Mind the lava.",
 	},
@@ -98,7 +92,6 @@ Config.Zones = {
 		cost = 240_000_000,
 		hp = 480_000,
 		coins = 40_000,
-		egg = "Glowcap Egg",
 		eggCost = 5_000_000,
 		blurb = "The mushrooms hum at night.",
 	},
@@ -111,7 +104,6 @@ Config.Zones = {
 		cost = 4_500_000_000,
 		hp = 3_900_000,
 		coins = 245_000,
-		egg = "Prism Egg",
 		eggCost = 48_000_000,
 		blurb = "Light bends strangely here.",
 	},
@@ -124,7 +116,6 @@ Config.Zones = {
 		cost = 85_000_000_000,
 		hp = 32_000_000,
 		coins = 1_500_000,
-		egg = "Celestial Egg",
 		eggCost = 460_000_000,
 		blurb = "The edge of the sky.",
 	},
@@ -140,8 +131,35 @@ Config.SPAWN_POS = Vector3.new(0, 4, 40)
 function Config.zoneCenter(index: number): Vector3
 	return Vector3.new(0, 0, 290 + 240 * (index - 1))
 end
-function Config.eggPosition(index: number): Vector3
-	return Config.zoneCenter(index) + Vector3.new(-46, 0, -52)
+-- Every island has three eggs. Egg n belongs to island (n - 1) // 3 + 1.
+Config.EGG_COST = { 1, 3, 9 }
+Config.EGG_POWER = { 1, 1.7, 2.9 }
+Config.EGG_NAMES = {
+	{ "Meadow Egg", "Blossom Egg", "Forest Egg" },
+	{ "Coral Egg", "Lagoon Egg", "Tropic Egg" },
+	{ "Amber Egg", "Temple Egg", "Fossil Egg" },
+	{ "Frost Egg", "Holiday Egg", "Glacier Egg" },
+	{ "Ember Egg", "Blaze Egg", "Demon Egg" },
+	{ "Glowcap Egg", "Toxic Egg", "Haunted Egg" },
+	{ "Prism Egg", "Candy Egg", "Cyber Egg" },
+	{ "Celestial Egg", "Heaven Egg", "Void Egg" },
+}
+local EGG_SPOTS = { Vector3.new(-46, 0, -52), Vector3.new(46, 0, -52), Vector3.new(-62, 0, 14) }
+function Config.eggZone(egg: number): (number, number)
+	return (egg - 1) // 3 + 1, (egg - 1) % 3 + 1
+end
+function Config.eggPosition(egg: number): Vector3
+	local zone, tier = Config.eggZone(egg)
+	return Config.zoneCenter(zone) + EGG_SPOTS[tier]
+end
+function Config.eggName(egg: number): string
+	local zone, tier = Config.eggZone(egg)
+	return Config.EGG_NAMES[zone][tier]
+end
+-- A pond on every island, with a river running to a waterfall at the edge.
+Config.POND_RADIUS = 15
+function Config.pondPosition(zone: number): Vector3
+	return Config.zoneCenter(zone) + Vector3.new(50, 0, 34)
 end
 function Config.plotCFrame(index: number): CFrame
 	local angle = math.rad(42.5 + (index - 1) * 25) -- leaves the +Z side free for the island chain
@@ -176,7 +194,8 @@ Config.Rarities = {
 	Epic = { order = 4, weight = 420, power = 6, color = rgb(190, 100, 255) },
 	Legendary = { order = 5, weight = 72, power = 15, color = rgb(255, 180, 50) },
 	Mythic = { order = 6, weight = 8, power = 42, color = rgb(255, 80, 120) },
-	Exclusive = { order = 7, weight = 0, power = 24, color = rgb(120, 240, 255) },
+	Secret = { order = 7, weight = 0.8, power = 130, color = rgb(120, 255, 220) },
+	Exclusive = { order = 8, weight = 0, power = 24, color = rgb(120, 240, 255) },
 }
 Config.PITY = 150 -- a hatch this long after the last Legendary+ is guaranteed Legendary+
 Config.Variants = {
@@ -184,7 +203,7 @@ Config.Variants = {
 	Golden = { order = 1, power = 3, label = "Golden", chance = 0.01 },
 	Rainbow = { order = 2, power = 9, label = "Rainbow", chance = 0.001 },
 }
-Config.FUSE_COUNT = 5
+Config.FUSE_COUNT = 4
 Config.Mutations = {
 	Frozen = { power = 1.5, color = rgb(150, 225, 255), icon = "❄️" },
 	Charged = { power = 2, color = rgb(255, 240, 90), icon = "⚡" },
@@ -220,21 +239,11 @@ Config.Upgrades = { -- bought with gems, kept forever
 	{ id = "slots", name = "Pet Handler", icon = "🐾", text = "+1 equipped pet", step = 1, max = 2, cost = 250, growth = 8 },
 }
 Config.HATCH_COUNTS = { 1, 3, 5, 8 }
-Config.Talents = { -- bought with Star Tokens from rebirthing
-	{ id = "tPower", name = "Starborn Might", icon = "🌟", text = "+25% pet power", step = 0.25, max = 20, cost = 1, growth = 1.25 },
-	{ id = "tCoins", name = "Golden Touch", icon = "💰", text = "+25% coins", step = 0.25, max = 20, cost = 1, growth = 1.25 },
-	{ id = "tLuck", name = "Fortune's Favour", icon = "🎲", text = "+10% egg luck", step = 0.10, max = 15, cost = 1, growth = 1.3 },
-	{ id = "tGems", name = "Gem Whisperer", icon = "💎", text = "+20% gems", step = 0.20, max = 10, cost = 1, growth = 1.4 },
-	{ id = "tFoundry", name = "Master Smith", icon = "🏭", text = "+50% foundry income", step = 0.5, max = 20, cost = 1, growth = 1.25 },
-	{ id = "tOffline", name = "Night Shift", icon = "🌙", text = "+2h offline earnings", step = 2, max = 5, cost = 2, growth = 1.5 },
-	{ id = "tSlots", name = "Pack Leader", icon = "🐺", text = "+1 equipped pet", step = 1, max = 3, cost = 5, growth = 2.5 },
-	{ id = "tStart", name = "Head Start", icon = "🚀", text = "Keep 1 more island after rebirth", step = 1, max = 5, cost = 3, growth = 1.8 },
-}
 Config.BASE_SLOTS = 3
-Config.BASE_STORAGE = 75
+Config.BASE_STORAGE = 100
 Config.BASE_SPEED = 22
 
-Config.Rebirth = { cost = 5_000_000, growth = 5, bonus = 0.5, tokens = 3, gems = 100 }
+Config.Rebirth = { cost = 5_000_000, growth = 5, bonus = 0.5, tokens = 5, gems = 100 }
 
 Config.Machines = {
 	{ name = "Pebble Press", cost = 150, income = 1.5, color = rgb(150, 160, 170) },
@@ -265,20 +274,20 @@ Config.MainQuests = {
 	{ text = "Unlock Coral Cove", kind = "zone", goal = 2, total = true, gems = 25, hint = "Walk to the next gate or open Islands." },
 	{ text = "Buy 2 gem upgrades", kind = "upgrade", goal = 2, gems = 20, potion = "coins" },
 	{ text = "Hatch 15 eggs", kind = "hatch", goal = 15, gems = 30, potion = "luck" },
-	{ text = "Fuse a Golden pet", kind = "fuse", goal = 1, gems = 40, hint = "5 identical pets make 1 Golden. Open Pets, then Fuse." },
+	{ text = "Fuse a Golden pet", kind = "fuse", goal = 1, gems = 40, hint = "4 identical pets make 1 Golden. Open Pets, then Fuse." },
 	{ text = "Unlock Amber Dunes", kind = "zone", goal = 3, total = true, gems = 50, potion = "power" },
 	{ text = "Break 250 crystals", kind = "break", goal = 250, gems = 50 },
 	{ text = "Own 4 foundry machines", kind = "machines", goal = 4, total = true, gems = 60 },
 	{ text = "Damage a Titan Meteor", kind = "meteor", goal = 1, gems = 75, hint = "It lands in the hub plaza every 8 minutes." },
 	{ text = "Unlock Frostpeak", kind = "zone", goal = 4, total = true, gems = 80, potion = "luck" },
-	{ text = "Discover 20 pets", kind = "index", goal = 20, total = true, gems = 100 },
+	{ text = "Discover 25 pets", kind = "index", goal = 25, total = true, gems = 100 },
 	{ text = "Rebirth for the first time", kind = "rebirth", goal = 1, total = true, gems = 150, hint = "Rebirthing resets coins, islands and foundry, but multiplies everything." },
-	{ text = "Learn 3 talents", kind = "talent", goal = 3, gems = 100 },
+	{ text = "Learn 3 skills", kind = "talent", goal = 3, gems = 100 },
 	{ text = "Unlock Ember Caldera", kind = "zone", goal = 5, total = true, gems = 150, potion = "power" },
 	{ text = "Hatch 200 eggs", kind = "hatch", goal = 200, gems = 200 },
 	{ text = "Rebirth 3 times", kind = "rebirth", goal = 3, total = true, gems = 300 },
 	{ text = "Unlock Glowcap Mire", kind = "zone", goal = 6, total = true, gems = 300 },
-	{ text = "Discover 35 pets", kind = "index", goal = 35, total = true, gems = 400 },
+	{ text = "Discover 100 pets", kind = "index", goal = 100, total = true, gems = 400 },
 	{ text = "Unlock Prism Hollow", kind = "zone", goal = 7, total = true, gems = 500 },
 	{ text = "Fuse 25 times", kind = "fuse", goal = 25, gems = 500 },
 	{ text = "Unlock Celestial Reach", kind = "zone", goal = 8, total = true, gems = 1000 },
@@ -310,19 +319,16 @@ Config.Gifts = { -- minutes played this session
 	{ minutes = 50, gems = 75, potion = "power" },
 	{ minutes = 75, gems = 150 },
 }
-Config.IndexMilestones = { 5, 10, 15, 20, 25, 30, 35, 40, 45, 50 } -- each: gems = 10 x milestone, +5% power forever
+Config.IndexMilestones = {} :: { number } -- every 25 pets: gems = 4 x milestone, 2 Star Tokens, +5% power forever
+for milestone = 25, 500, 25 do
+	table.insert(Config.IndexMilestones, milestone)
+end
 Config.Codes = {
 	STARFALL = { gems = 100 },
 	RELEASE = { gems = 50, potion = "luck" },
 	METEOR = { gems = 50, potion = "power" },
 }
 
--- Create these passes on the Creator Dashboard, then paste their ids. 0 = hidden from the store.
-Config.Passes = {
-	{ key = "vip", id = 0, name = "VIP", icon = "👑", text = "+50% coins and a VIP name tag" },
-	{ key = "slots", id = 0, name = "+2 Pet Slots", icon = "🐾", text = "Equip two more pets" },
-	{ key = "autohatch", id = 0, name = "Auto Hatch", icon = "🥚", text = "Keep hatching without pressing the button" },
-}
 Config.DEV_USER_IDS = {} :: { number } -- your UserId here enables the dev panel in live servers
 
 return Config

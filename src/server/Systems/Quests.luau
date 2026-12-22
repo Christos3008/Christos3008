@@ -9,6 +9,10 @@ local Economy = require(script.Parent.Economy)
 local Net = require(script.Parent.Net)
 
 local Quests = {}
+Quests.givePet = function(_player: Player, _id: string): boolean -- replaced by PetService
+	return false
+end
+local STREAK_PETS = { [7] = "Lucky Cat", [14] = "Birthday Bear" }
 local joinedAt: { [Player]: number } = {}
 local giftsClaimed: { [Player]: { [number]: boolean } } = {}
 
@@ -128,6 +132,13 @@ function Quests.init()
 		profile.streak = { day = today(), count = count }
 		Data.mark(player, "streak")
 		local reward = Config.DailyRewards[(count - 1) % #Config.DailyRewards + 1]
+		if Economy.passes[player] and Economy.passes[player].vip then
+			Economy.addGems(player, 50)
+		end
+		local pet = STREAK_PETS[count]
+		if pet and Quests.givePet(player, pet) then
+			Net.notify(player, `{count} days in a row! You received {pet}!`, "epic")
+		end
 		Net.notify(player, `Day {count} reward! {Economy.reward(player, reward)}`, "good")
 	end)
 	Net.on("ClaimGift", function(player, rawIndex)
@@ -152,9 +163,10 @@ function Quests.init()
 		end
 		profile.indexClaimed += 1
 		Data.mark(player, "indexClaimed")
-		Economy.addGems(player, milestone * 10)
+		Economy.addGems(player, milestone * 4)
+		Economy.addTokens(player, 2)
 		Economy.refresh(player)
-		Net.notify(player, `Index milestone! +{milestone * 10} 💎 and +5% power forever`, "epic")
+		Net.notify(player, `Index milestone! +{milestone * 4} 💎, +2 Star Tokens and +5% power forever`, "epic")
 	end)
 	Net.on("Redeem", function(player, rawCode)
 		local text = Net.str(rawCode, 32)

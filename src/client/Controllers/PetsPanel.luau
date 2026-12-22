@@ -12,7 +12,7 @@ local C = Kit.Colors
 local PAGE = 20
 
 function PetsPanel.start()
-	local panel = Kit.panel("Pets", { title = "Pets", icon = "🐾", color = C.pink })
+	local panel = Kit.panel("Pets", { title = "Pets", icon = "paw", color = C.pink })
 	local grid = Kit.make("Frame", { Name = "Grid", BackgroundTransparency = 1, Size = UDim2.fromOffset(590, 412), Position = UDim2.fromOffset(2, 2) }, panel.body)
 	Kit.make("UIGridLayout", { CellSize = UDim2.fromOffset(108, 94), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
 	local detail = Kit.card(panel.body, { name = "Detail", color = C.cardDark, size = UDim2.new(0, 240, 1, 0), pos = UDim2.new(1, -240, 0, 0) })
@@ -29,6 +29,7 @@ function PetsPanel.start()
 	Kit.button(panel.body, { text = "◀", color = C.blue, size = UDim2.fromOffset(46, 42), pos = UDim2.new(0, 2, 1, -46), onClick = turn(-1) })
 	Kit.button(panel.body, { text = "▶", color = C.blue, size = UDim2.fromOffset(46, 42), pos = UDim2.new(0, 142, 1, -46), onClick = turn(1) })
 	Kit.button(panel.body, {
+		icon = "sword",
 		text = "Equip Best",
 		color = C.green,
 		size = UDim2.fromOffset(150, 42),
@@ -72,7 +73,7 @@ function PetsPanel.start()
 		Kit.petView(detail, pet, { size = UDim2.new(1, -20, 0, 160), pos = UDim2.fromOffset(10, 4) })
 		Kit.label(detail, { text = Kit.petText(pet), height = 20, wrap = true, size = UDim2.new(1, -16, 0, 44), pos = UDim2.fromOffset(8, 160) })
 		Kit.label(detail, { text = def.rarity, height = 18, color = rarity.color, size = UDim2.new(1, 0, 0, 20), pos = UDim2.fromOffset(0, 204) })
-		Kit.label(detail, { text = `⚔️ {Format.number(Formulas.petPower(pet))}`, height = 20, size = UDim2.new(1, 0, 0, 22), pos = UDim2.fromOffset(0, 226) })
+		Kit.label(detail, { text = `Power {Format.number(Formulas.petPower(pet))}`, height = 20, size = UDim2.new(1, 0, 0, 22), pos = UDim2.fromOffset(0, 226) })
 		local level = pet.lv or 1
 		local bar = Kit.bar(detail, { size = UDim2.new(1, -28, 0, 20), pos = UDim2.fromOffset(14, 252), color = C.blue })
 		bar.set(level / Config.PET_MAX_LEVEL, if level >= Config.PET_MAX_LEVEL then "MAX LEVEL" else `Level {level}`)
@@ -106,7 +107,7 @@ function PetsPanel.start()
 			fuse.label.TextSize = 17
 		end
 		Kit.button(detail, {
-			text = if pet.lock then "🔒 Locked" else "🔓 Lock",
+			text = if pet.lock then "Unlock" else "Lock",
 			height = 16,
 			color = C.blue,
 			size = UDim2.fromOffset(102, 40),
@@ -153,18 +154,19 @@ function PetsPanel.start()
 		local pages = math.max(1, math.ceil(#sorted / PAGE))
 		page = math.clamp(page, 1, pages)
 		pageLabel.Text = `{page} / {pages}`
-		panel.info.Text = `Equipped {#profile.equipped}/{stats.slots}   🎒 {#sorted}/{stats.storage}`
+		panel.info.Text = `Equipped {#profile.equipped}/{stats.slots}   Storage {#sorted}/{stats.storage}`
 		Kit.clear(grid)
 		for i = (page - 1) * PAGE + 1, math.min(page * PAGE, #sorted) do
 			local uid = sorted[i]
 			local pet = profile.pets[uid]
 			Kit.petCard(grid, pet, {
 				order = i,
+				selected = uid == selected,
 				equipped = table.find(profile.equipped, uid) ~= nil,
 				text = Format.number(Formulas.petPower(pet)),
 				onClick = function()
 					selected = uid
-					drawDetail()
+					refresh()
 				end,
 			})
 		end
@@ -174,7 +176,7 @@ function PetsPanel.start()
 		panel.isOpen = true
 		refresh()
 	end
-	State.watch({ "pets", "equipped", "upgrades", "talents" }, refresh)
+	State.watch({ "pets", "equipped", "upgrades", "skills" }, refresh)
 end
 
 return PetsPanel

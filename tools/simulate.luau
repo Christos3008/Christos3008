@@ -2,13 +2,14 @@
 local Loader = require("./loader")
 local load = Loader.shared()
 local Config, F, Pets, Fmt = load("Config"), load("Formulas"), load("Pets"), load("Format")
+local Skills = load("Skills")
 
 local seed = 7
 local function rng()
 	seed = (seed * 16807) % 2147483647
 	return seed / 2147483647
 end
-local p = { coins = 0, gems = 0, tokens = 0, zone = 1, rebirths = 0, pets = {}, equipped = {}, upgrades = {}, talents = {}, machines = {}, boosts = {}, index = {}, indexClaimed = 0, pity = 0 }
+local p = { coins = 0, gems = 0, tokens = 0, zone = 1, rebirths = 0, pets = {}, equipped = {}, upgrades = {}, skills = {}, machines = {}, boosts = {}, index = {}, indexClaimed = 0, pity = 0 }
 local nextUid, clock, hatched = 1, 0, 0
 local ctx = { passes = {}, weather = nil, now = 0 }
 local function give(id, v)
@@ -44,8 +45,8 @@ while clock < HOURS * 3600 do
 	end
 	for _, g in groups do
 		local pet = p.pets[g[1]]
-		if #g >= 5 and pet and pet.v ~= "Rainbow" then
-			for i = 2, 5 do
+		if #g >= Config.FUSE_COUNT and pet and pet.v ~= "Rainbow" then
+			for i = 2, Config.FUSE_COUNT do
 				p.pets[g[i]] = nil
 			end
 			pet.v = if pet.v then "Rainbow" else "Golden"
@@ -60,7 +61,7 @@ while clock < HOURS * 3600 do
 		local pet = p.pets[uid]
 		if pet then
 			pet.lv = pet.lv or 1
-			pet.xp = (pet.xp or 0) + 3
+			pet.xp = (pet.xp or 0) + 3 * stats.xp
 			while pet.lv < 50 and pet.xp >= F.petXpNeeded(pet.lv) do
 				pet.xp -= F.petXpNeeded(pet.lv)
 				pet.lv += 1
@@ -85,7 +86,7 @@ while clock < HOURS * 3600 do
 	local cost = F.rebirthCost(p.rebirths)
 	local nextZone = Config.Zones[p.zone + 1]
 	if p.coins >= cost and (p.zone >= math.min(8, 4 + p.rebirths // 2)) then
-		p.coins, p.zone, p.machines = 0, math.min(p.zone, 1 + (p.talents.tStart or 0)), {}
+		p.coins, p.zone, p.machines = 0, math.min(p.zone, 1 + stats.start), {}
 		p.tokens += F.rebirthTokens(p.rebirths)
 		p.rebirths += 1
 		p.gems += 100
@@ -99,7 +100,7 @@ while clock < HOURS * 3600 do
 	for i in Config.Machines do
 		local level = p.machines[tostring(i)] or 0
 		if (i == 1 or p.machines[tostring(i - 1)]) and level < 60 then
-			local c = F.machineCost(i, level)
+			local c = F.machineCost(i, level, stats.machinePrice)
 			local gain = (F.machineIncome(i, level + 1) - F.machineIncome(i, level)) * stats.foundry
 			if p.coins >= c and (c / gain < 240 or c < target * 0.05) then
 				p.coins -= c
@@ -107,30 +108,43 @@ while clock < HOURS * 3600 do
 			end
 		end
 	end
-	local egg = Config.Zones[p.zone].eggCost
+	-- buy the best egg that a handful of can be afforded, or the cheap one
+	local eggId = p.zone * 3 - 2
+	for tier = 1, 3 do
+		if p.coins * 0.5 >= F.eggCost((p.zone - 1) * 3 + tier, stats) * 3 then
+			eggId = (p.zone - 1) * 3 + tier
+		end
+	end
+	local egg = F.eggCost(eggId, stats)
 	-- once the team one-shots this island, a sensible player saves up instead
 	local strong = power > Config.Zones[p.zone].hp * avgHp * 5
 	local eggs = if strong then 0 else math.min(math.floor(p.coins * 0.5 / egg), stats.hatch * 2)
 	for _ = 1, eggs do
 		p.coins -= egg
-		local id = F.rollEgg(p.zone, stats.luck, p.pity, rng)
+		local id = F.rollEgg(eggId, stats.luck, p.pity, rng)
 		p.pity = if Config.Rarities[Pets.Defs[id].rarity].order >= 5 then 0 else p.pity + 1
-		give(id, F.rollVariant(rng))
+		give(id, F.rollVariant(rng, stats.golden))
 		hatched += 1
 	end
-	for _, list in { { Config.Upgrades, "upgrades", "gems" }, { Config.Talents, "talents", "tokens" } } do
-		for _, def in list[1] do
-			local level = p[list[2]][def.id] or 0
-			local c = F.upgradeCost(def, level)
-			if level < def.max and p[list[3]] >= c then
-				p[list[3]] -= c
-				p[list[2]][def.id] = level + 1
-			end
+	for _, def in Config.Upgrades do
+		local level = p.upgrades[def.id] or 0
+		local c = F.upgradeCost(def, level)
+		if level < def.max and p.gems >= c then
+			p.gems -= c
+			p.upgrades[def.id] = level + 1
 		end
 	end
+	for _, skill in Skills.List do
+		if Skills.canBuy(p.skills, skill.id) and p.tokens >= skill.cost then
+			p.tokens -= skill.cost
+			p.skills[skill.id] = true
+		end
+	end
+	p.tokens += 5 / Config.METEOR_INTERVAL -- one per meteor
 	while Config.IndexMilestones[p.indexClaimed + 1] and F.indexCount(p.index) >= Config.IndexMilestones[p.indexClaimed + 1] do
 		p.indexClaimed += 1
-		p.gems += 50
+		p.gems += Config.IndexMilestones[p.indexClaimed] * 4
+		p.tokens += 2
 	end
 end
 mark(`end: {hatched} hatched, {F.indexCount(p.index)} discovered, {p.rebirths} rebirths`)

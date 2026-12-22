@@ -117,7 +117,7 @@ function Foundry.init()
 			Net.notify(player, "Build the previous machine first.", "bad")
 			return
 		end
-		if level >= Config.Foundry.MAX_LEVEL or not Economy.spend(player, "coins", Formulas.machineCost(index, level)) then
+		if level >= Config.Foundry.MAX_LEVEL or not Economy.spend(player, "coins", Formulas.machineCost(index, level, Economy.stats(player).machinePrice)) then
 			return
 		end
 		profile.machines[key] = level + 1

@@ -22,6 +22,8 @@ local Formulas, PetService, Events, Crystals = H.module("Formulas"), H.module("P
 local profile = Data.get(alice)
 check("profile loads", profile ~= nil)
 check("starter pet is equipped", #profile.equipped == 1 and PetService.count(profile) == 1)
+check("terrain was sculpted", H.voxels > 50000, tostring(H.voxels))
+check("the editing ground is gone", H.service("Workspace").Map:FindFirstChild("GroundPreview") == nil)
 check("client received state", H.module("State", alice).profile.coins == 0)
 check("a plot was assigned", alice:GetAttribute("Plot") == 1)
 
@@ -44,6 +46,45 @@ local function buttonWith(root, text)
 		return item.ClassName == "TextLabel" and string.find(item.Text, text, 1, true) ~= nil and item.Parent.ClassName == "TextButton"
 	end)
 	return label and label.Parent
+end
+
+-- the catalogue of pets and skills ----------------------------------------------------
+local Pets, Skills, Catalog = H.module("Pets"), H.module("Skills"), H.module("Catalog")
+local PetModel = H.module("PetModel", alice)
+do
+	local names, looks, twins = {}, {}, 0
+	for _, id in Pets.Order do
+		names[id] = true
+		local def = Pets.Defs[id]
+		assert(PetModel.Species[def.species], `{id} has unknown species {def.species}`)
+		local look = `{def.species}|{def.gear}|{def.primary}|{def.secondary}|{def.accent}`
+		twins += if looks[look] then 1 else 0
+		looks[look] = true
+	end
+	local count = 0
+	for _ in names do
+		count += 1
+	end
+	check("exactly 500 pets with unique names", count == 500 and #Pets.Order == 500, tostring(count))
+	check("no two pets look the same", twins == 0, tostring(twins))
+	local eggsOk = #Pets.ByEgg == 24
+	for egg, list in Pets.ByEgg do
+		local sum = 0
+		for _, entry in Formulas.eggOdds(egg, 1) do
+			sum += entry.chance
+		end
+		eggsOk = eggsOk and #list == 20 and math.abs(sum - 1) < 1e-6
+	end
+	check("24 eggs of 20 pets, odds add up to 100%", eggsOk)
+	local reachable = 0
+	for _, skill in Skills.List do
+		local step, hops = skill, 0
+		while step.req and hops < 20 do
+			step, hops = Skills.ById[step.req], hops + 1
+		end
+		reachable += if step.y == 1 then 1 else 0
+	end
+	check("every skill can be reached", reachable == #Skills.List and #Skills.List == 78, tostring(reachable))
 end
 
 -- farming ------------------------------------------------------------------------
@@ -103,7 +144,7 @@ H.fire(alice, "Hatch", 1, 1)
 H.advance(0.5)
 check("hatching far from the egg is refused", profile.hatched == 0)
 place(alice, Config.eggPosition(1) + V3.new(6, 0, 0))
-local prompt = find(H.service("Workspace").Map.Zones.Zone1.EggStand, function(item)
+local prompt = find(H.service("Workspace").Map.Zones.Zone1.EggStand1, function(item)
 	return item.ClassName == "ProximityPrompt"
 end)
 H.trigger(prompt)
@@ -125,10 +166,10 @@ check("pity resets after a guaranteed Legendary", profile.pity == 0)
 
 -- fusing ----------------------------------------------------------------------------
 local uids = {}
-for i = 1, 5 do
+for i = 1, 4 do
 	uids[i] = PetService.give(alice, profile, { id = "Bark Pup" })
 end
-profile.pets[uids[5]].lock = true
+profile.pets[uids[4]].lock = true
 for uid, pet in profile.pets do
 	if pet.id == "Bark Pup" and not table.find(uids, uid) then
 		PetService.take(alice, profile, uid)
@@ -136,8 +177,8 @@ for uid, pet in profile.pets do
 end
 H.fire(alice, "Fuse", uids[1])
 H.advance(1)
-check("locked pets are not consumed", profile.pets[uids[1]].v == nil and profile.pets[uids[5]] ~= nil)
-profile.pets[uids[5]].lock = nil
+check("locked pets are not consumed", profile.pets[uids[1]].v == nil and profile.pets[uids[4]] ~= nil)
+profile.pets[uids[4]].lock = nil
 H.fire(alice, "Fuse", uids[1])
 H.advance(1)
 check("fusing makes a Golden", profile.pets[uids[1]].v == "Golden" and profile.pets[uids[2]] == nil)
@@ -175,13 +216,103 @@ end
 check("upgrades apply", Economy.stats(alice).hatch == 3 and Economy.stats(alice).slots == 4)
 check("walk speed follows the upgrade", alice.Character:FindFirstChildOfClass("Humanoid").WalkSpeed == 23.5)
 profile.coins = 1e9
+local tokensBefore = profile.tokens
 H.fire(alice, "Rebirth")
 H.advance(1)
-check("rebirth resets and rewards", profile.rebirths == 1 and profile.coins < 1e8 and profile.zone == 1 and profile.tokens == 3 and next(profile.machines) == nil)
+check("rebirth resets and rewards", profile.rebirths == 1 and profile.coins < 1e8 and profile.zone == 1 and profile.tokens == 5 + tokensBefore and next(profile.machines) == nil)
 check("machines are removed on rebirth", #H.service("Workspace")["Foundry_1001"]:GetChildren() == 0)
-H.fire(alice, "BuyTalent", "tPower")
+profile.tokens = 5
+H.fire(alice, "BuySkill", "1_2")
 H.advance(0.5)
-check("talents cost tokens", profile.talents.tPower == 1 and profile.tokens == 2)
+check("a skill needs the one before it", profile.skills["1_2"] == nil and profile.tokens == 5)
+local powerBefore, luckBefore = Economy.stats(alice).power, Economy.stats(alice).luck
+H.fire(alice, "BuySkill", "1_1")
+H.advance(0.5)
+H.fire(alice, "BuySkill", "1_1")
+H.advance(0.5)
+check("skills cost tokens once", profile.skills["1_1"] == true and profile.tokens == 4)
+check("Sharp Claws gives 10% power", math.abs(Economy.stats(alice).power / powerBefore - 1.1) < 1e-6)
+profile.tokens = 100
+for _, id in { "2_1", "2_2", "2_7" } do
+	H.fire(alice, "BuySkill", id)
+	H.advance(0.5)
+end
+check("FOUR-LEAF CROWN gives 50% luck", math.abs(Economy.stats(alice).luck / luckBefore - 1.7) < 1e-6, tostring(Economy.stats(alice).luck / luckBefore))
+do -- the tree itself: press a node, then Learn
+	local panel = H.module("Kit", alice).panels.Skills
+	panel.open()
+	H.advance(0.5)
+	H.press(panel.body.Tree.Canvas["6_1"])
+	H.advance(0.2)
+	H.press(buttonWith(panel.body, "Learn"))
+	H.advance(0.5)
+	check("learning from the tree works", profile.skills["6_1"] == true)
+	panel.close()
+end
+
+-- the store ---------------------------------------------------------------------------------
+do
+	local Market = H.service("MarketplaceService")
+	local Decision = H.roblox.Enum.ProductPurchaseDecision
+	for _, product in Catalog.Products do
+		if product.key == "gems1" then
+			product.id = 555
+		elseif product.key == "starter" then
+			product.id = 556
+		elseif product.key == "server" then
+			product.id = 557
+		end
+	end
+	local function buy(id, purchase)
+		local result
+		H.call(function()
+			result = Market.ProcessReceipt({ PlayerId = 1001, ProductId = id, PurchaseId = purchase })
+		end)
+		H.advance(12)
+		return result
+	end
+	H.fire(alice, "Buy", "product", "gems1")
+	H.advance(1)
+	check("buying opens Roblox's own prompt", H.prompted ~= nil and H.prompted[2] == 555)
+	H.fire(alice, "Buy", "product", "gems2")
+	H.advance(1)
+	local had = profile.gems
+	check("a purchase is delivered", buy(555, "p1") == Decision.PurchaseGranted and profile.gems == had + 200)
+	check("the same receipt never pays twice", buy(555, "p1") == Decision.PurchaseGranted and profile.gems == had + 200)
+	check("the receipt was saved", table.find(H.store.Profiles_v1["1001"].data.receipts, "p1") ~= nil)
+	check("an unknown product is not confirmed", buy(999, "p2") == Decision.NotProcessedYet)
+	H.storeFails = true
+	check("not confirmed while saving fails", buy(555, "p3") ~= Decision.PurchaseGranted and profile.gems == had + 400)
+	H.advance(40)
+	H.storeFails = false
+	check("retry confirms without paying again", buy(555, "p3") == Decision.PurchaseGranted and profile.gems == had + 400)
+	buy(556, "p4")
+	local fox = false
+	for _, pet in profile.pets do
+		fox = fox or pet.id == "Founder's Fox"
+	end
+	check("the starter pack gives its pet", fox and profile.bought.starter == true)
+	H.prompted = nil
+	H.fire(alice, "Buy", "product", "starter")
+	H.advance(1)
+	check("the starter pack is once only", H.prompted == nil)
+	local luck = Economy.stats(alice).luck
+	buy(557, "p5")
+	check("server luck doubles luck", math.abs(Economy.stats(alice).luck / luck - 2) < 1e-6)
+	H.fire(alice, "Buy", "pass", "vip")
+	H.advance(1)
+	check("no free passes outside Studio", alice:GetAttribute("Pass_vip") == nil)
+	H.studio = true
+	H.fire(alice, "Buy", "pass", "vip")
+	H.advance(1)
+	H.studio = false
+	check("VIP gives a tag and 50% coins", alice.Character.HumanoidRootPart:FindFirstChild("VipTag") ~= nil and Economy.passes[alice].vip == true)
+	Economy.passes[alice].vip = nil
+	alice:SetAttribute("Pass_vip", nil)
+	Economy.serverLuckUntil = 0
+	H.advance(12)
+	check("server luck ends by itself", math.abs(Economy.stats(alice).luck / luck - 1) < 1e-6, tostring(Economy.stats(alice).luck / luck))
+end
 
 -- rewards -----------------------------------------------------------------------------------
 local gems = profile.gems
@@ -278,10 +409,20 @@ for i = 1, #Config.Weather do
 	H.call(Events.setWeather, i)
 	H.advance(if i == 1 then 5 else Config.WEATHER_LENGTH + 5)
 end
+for _ = 1, 20 do -- a natural one may have started meanwhile
+	if H.service("Workspace"):GetAttribute("Weather") ~= 0 then
+		H.advance(10)
+	end
+end
 check("weather ends", H.service("Workspace"):GetAttribute("Weather") == 0)
 place(alice, Config.METEOR_POS + V3.new(14, 0, 0))
 place(bob, Config.METEOR_POS + V3.new(-14, 0, 0))
-H.advance(Config.METEOR_LENGTH + 10) -- let any natural meteor finish first
+for _ = 1, 60 do -- find a gap between natural meteors
+	local now = H.service("Workspace"):GetServerTimeNow()
+	if H.service("Workspace"):GetAttribute("MeteorEnds") ~= 0 or H.service("Workspace"):GetAttribute("NextMeteor") - now < Config.METEOR_LENGTH + 20 then
+		H.advance(10)
+	end
+end
 gems = profile.gems
 local bobGems = bobProfile.gems
 H.call(Events.spawnMeteor)
@@ -304,6 +445,20 @@ profile = Data.get(alice)
 check("rejoining restores progress", profile ~= nil and profile.gems == savedGems and PetService.count(profile) == savedPets)
 check("offline earnings arrive", profile.foundryStored > 0 and profile.foundryStored < Formulas.machineIncome(1, 5) * 3600 * 10)
 check("welcome back popup shows", buttonWith(alice.PlayerGui.Confirm.Root, "Collect") ~= nil)
+do -- a save from the first version
+	local old = H.store.Profiles_v1["1001"].data
+	local copy = H.service("HttpService"):JSONDecode(H.service("HttpService"):JSONEncode(old))
+	copy.version, copy.skills, copy.receipts, copy.bought = 1, nil, nil, nil
+	copy.talents, copy.tokens, copy.indexClaimed = { tPower = 2, tSlots = 1 }, 1, 9
+	H.store.Profiles_v1["1010"] = { data = copy }
+	local erin = H.join("Erin", 1010)
+	H.advance(8)
+	local moved = Data.get(erin)
+	check("old talents are refunded as Star Tokens", moved ~= nil and moved.talents == nil and moved.tokens == 1 + 1 + 1 + 5 and next(moved.skills) == nil, moved and tostring(moved.tokens))
+	check("index rewards can be claimed again from where they stand", moved ~= nil and moved.indexClaimed <= 9 and moved.indexClaimed == math.min(9, Formulas.indexCount(moved.index) // 25))
+	H.leave(erin)
+	H.advance(3)
+end
 H.store.Profiles_v1["1003"] = { data = stored.data, lock = { job = "other-server", time = 2_000_000_000 } }
 H.join("Carol", 1003)
 H.advance(60)

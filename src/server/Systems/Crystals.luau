@@ -64,12 +64,25 @@ local function buildModel(kind: string, zoneIndex: number, position: Vector3): M
 		part(Vector3.new(0.9, 5, 4.5), turn * CFrame.new(1.9, 2.45, 0), color, Enum.Material.Metal)
 		part(Vector3.new(1.2, 1.4, 0.4), turn * CFrame.new(0, 3.2, -2.2), color, Enum.Material.Neon)
 	else
-		core = part(Vector3.new(1.5, 4, 1.5) * scale, turn * CFrame.new(0, 1.6 * scale, 0) * CFrame.Angles(0.08, 0.7, 0.1), color, Enum.Material.Glass)
-		core.Transparency = 0.1
-		part(Vector3.new(0.8, 3.2, 0.8) * scale, turn * CFrame.new(0, 1.55 * scale, 0) * CFrame.Angles(0.08, 0.7, 0.1), color:Lerp(Color3.new(1, 1, 1), 0.35), Enum.Material.Neon)
-		part(Vector3.new(1, 2.4, 1) * scale, turn * CFrame.new(0.95 * scale, 0.85 * scale, 0.2) * CFrame.Angles(0.1, 0.3, -0.5), color, Enum.Material.Glass)
-		part(Vector3.new(0.9, 1.9, 0.9) * scale, turn * CFrame.new(-0.85 * scale, 0.65 * scale, -0.3) * CFrame.Angles(-0.2, 0.9, 0.55), color:Lerp(Color3.new(), 0.15), Enum.Material.Glass)
-		part(Vector3.new(3.2, 0.5, 2.8) * scale, turn * CFrame.new(0, 0.1 * scale, 0), Config.Zones[zoneIndex].rock, Enum.Material.Slate)
+		-- a cluster of pointed shards: a glowing heart inside glass, on a rocky base
+		local tip = CFrame.Angles(-0.6155, 0, 0) * CFrame.Angles(0, 0, math.pi / 4)
+		local white = Color3.new(1, 1, 1)
+		local function shard(cf: CFrame, width: number, height: number, shardColor: Color3, material: Enum.Material): Part
+			local base = turn * CFrame.new(cf.Position * scale) * cf.Rotation
+			local body = part(Vector3.new(width, height, width) * scale, base * CFrame.new(0, height / 2 * scale, 0), shardColor, material)
+			part(Vector3.one * width * 0.8 * scale, base * CFrame.new(0, height * scale, 0) * tip, shardColor, material)
+			return body
+		end
+		core = shard(CFrame.new(0, -0.2, 0) * CFrame.Angles(0.06, 0.7, 0.08), 1.6, 3.2, color, Enum.Material.Glass)
+		core.Transparency = 0.15
+		shard(CFrame.new(0, -0.2, 0) * CFrame.Angles(0.06, 0.7, 0.08), 0.9, 3, color:Lerp(white, 0.45), Enum.Material.Neon)
+		shard(CFrame.new(0.7, -0.2, 0.2) * CFrame.Angles(0.1, 0.3, -0.5), 1, 2, color, Enum.Material.Glass)
+		shard(CFrame.new(-0.6, -0.2, -0.3) * CFrame.Angles(-0.25, 0.9, 0.5), 0.9, 1.6, color:Lerp(Color3.new(), 0.12), Enum.Material.Glass)
+		shard(CFrame.new(0.1, -0.2, -0.8) * CFrame.Angles(-0.6, 0.2, 0), 0.6, 1.1, color:Lerp(white, 0.3), Enum.Material.Neon)
+		local rock = part(Vector3.new(3.6, 1.1, 3.2) * scale, turn, Config.Zones[zoneIndex].rock, Enum.Material.Slate)
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = rock
 	end
 	model.PrimaryPart = core
 	return model
@@ -101,12 +114,14 @@ end
 
 local function spawnIn(zone: number)
 	local center = Config.zoneCenter(zone)
-	local egg = Config.eggPosition(zone)
 	local spot: Vector3? = nil
 	for _ = 1, 12 do
 		local angle, radius = rng:NextNumber(0, math.pi * 2), math.sqrt(rng:NextNumber()) * (Config.ZONE_RADIUS - 22)
 		local try = center + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
-		local clear = (try - egg).Magnitude > 20
+		local clear = (try - Config.pondPosition(zone)).Magnitude > Config.POND_RADIUS + 5
+		for tier = 1, 3 do
+			clear = clear and (try - Config.eggPosition((zone - 1) * 3 + tier)).Magnitude > 16
+		end
 		for _, other in byZone[zone] do
 			if (other.position - try).Magnitude < 8 then
 				clear = false
@@ -275,7 +290,7 @@ local function attack(player: Player)
 		return da < db
 	end)
 	local budget = Economy.power(player) * COMBAT.TICK
-	for i = 1, math.min(COMBAT.MAX_TARGETS, #reachable) do
+	for i = 1, math.min(Economy.stats(player).targets, #reachable) do
 		local crystal = reachable[i]
 		local dealt = math.min(budget, crystal.hp)
 		Crystals.hurt(player, crystal, dealt)
@@ -310,7 +325,7 @@ function Crystals.init()
 		local stats = Economy.stats(player)
 		local damage = Economy.power(player) * COMBAT.TAP_SHARE * stats.tap
 		if rng:NextNumber() < stats.crit then
-			damage *= COMBAT.CRIT_MULT
+			damage *= stats.critDamage
 		end
 		Crystals.hurt(player, crystal, damage)
 	end)

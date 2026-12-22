@@ -2,34 +2,161 @@
   "name": "StarfallIsles",
   "tree": {
     "$className": "DataModel",
-    "ReplicatedStorage": { "Shared": { "$path": "src/shared" } },
-    "ServerScriptService": { "Server": { "$path": "src/server" } },
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server"
+      }
+    },
     "StarterPlayer": {
-      "$properties": { "CameraMaxZoomDistance": 60, "CharacterWalkSpeed": 22 },
-      "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
+      "$properties": {
+        "CameraMaxZoomDistance": 60,
+        "CharacterWalkSpeed": 22
+      },
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        }
+      }
     },
     "Workspace": {
-      "$properties": { "StreamingEnabled": false, "Gravity": 150 },
-      "Map": { "$path": "assets/Map.rbxm" }
+      "$properties": {
+        "StreamingEnabled": false,
+        "Gravity": 150
+      },
+      "Map": {
+        "$path": "assets/Map.rbxm"
+      },
+      "Terrain": {
+        "$className": "Terrain",
+        "$properties": {
+          "Decoration": true,
+          "GrassLength": 0.45,
+          "WaterColor": [
+            0.16,
+            0.62,
+            0.78
+          ],
+          "WaterTransparency": 0.55,
+          "WaterReflectance": 0.55,
+          "WaterWaveSize": 0.12,
+          "WaterWaveSpeed": 8
+        },
+        "Clouds": {
+          "$className": "Clouds",
+          "$properties": {
+            "Cover": 0.52,
+            "Density": 0.45,
+            "Color": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      }
     },
-    "Players": { "$properties": { "CharacterAutoLoads": true, "RespawnTime": 2 } },
-    "SoundService": { "$properties": { "RespectFilteringEnabled": true } },
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": true,
+        "RespawnTime": 2
+      }
+    },
+    "SoundService": {
+      "$properties": {
+        "RespectFilteringEnabled": true
+      }
+    },
     "Lighting": {
       "$properties": {
         "Technology": "Future",
-        "Ambient": [0.42, 0.42, 0.52],
-        "OutdoorAmbient": [0.55, 0.56, 0.66],
-        "Brightness": 2.6,
+        "Ambient": [
+          0.42,
+          0.42,
+          0.52
+        ],
+        "OutdoorAmbient": [
+          0.55,
+          0.56,
+          0.66
+        ],
+        "Brightness": 2.9,
         "ClockTime": 14.2,
         "GeographicLatitude": 30,
-        "EnvironmentDiffuseScale": 0.6,
-        "EnvironmentSpecularScale": 0.6,
-        "GlobalShadows": true
+        "EnvironmentDiffuseScale": 1,
+        "EnvironmentSpecularScale": 1,
+        "GlobalShadows": true,
+        "ShadowSoftness": 0.25,
+        "ExposureCompensation": 0.08
       },
-      "Atmosphere": { "$className": "Atmosphere", "$properties": { "Density": 0.28, "Offset": 0.2, "Color": [0.78, 0.85, 1], "Decay": [0.6, 0.7, 0.95], "Glare": 0.1, "Haze": 1.2 } },
-      "Bloom": { "$className": "BloomEffect", "$properties": { "Intensity": 0.5, "Size": 24, "Threshold": 1.4 } },
-      "Color": { "$className": "ColorCorrectionEffect", "$properties": { "Saturation": 0.18, "Contrast": 0.08 } },
-      "Sun": { "$className": "SunRaysEffect", "$properties": { "Intensity": 0.06, "Spread": 0.7 } }
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.28,
+          "Offset": 0.2,
+          "Color": [
+            0.78,
+            0.85,
+            1
+          ],
+          "Decay": [
+            0.6,
+            0.7,
+            0.95
+          ],
+          "Glare": 0.1,
+          "Haze": 1.2
+        }
+      },
+      "Bloom": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.7,
+          "Size": 30,
+          "Threshold": 1.15
+        }
+      },
+      "Color": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Saturation": 0.24,
+          "Contrast": 0.12
+        }
+      },
+      "Sun": {
+        "$className": "SunRaysEffect",
+        "$properties": {
+          "Intensity": 0.06,
+          "Spread": 0.7
+        }
+      },
+      "Sky": {
+        "$className": "Sky",
+        "$properties": {
+          "StarCount": 5000,
+          "SunAngularSize": 14,
+          "MoonAngularSize": 14,
+          "CelestialBodiesShown": true
+        }
+      },
+      "DepthOfField": {
+        "$className": "DepthOfFieldEffect",
+        "$properties": {
+          "FarIntensity": 0.14,
+          "FocusDistance": 70,
+          "InFocusRadius": 110,
+          "NearIntensity": 0
+        }
+      }
+    },
+    "MaterialService": {
+      "$properties": {
+        "Use2022Materials": true
+      }
     }
   }
 }

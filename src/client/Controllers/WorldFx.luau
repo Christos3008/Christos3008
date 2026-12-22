@@ -28,26 +28,56 @@ local function eggsAndGates(map)
 	local spinning = {}
 	for index, zone in Config.Zones do
 		local model = map.Zones:WaitForChild(`Zone{index}`)
-		local egg = model.EggStand.Egg
-		table.insert(spinning, { model = egg, base = egg:GetPivot() })
-		prompt(egg.PrimaryPart, "Open", `{zone.egg} ({Format.number(zone.eggCost)})`, 16, function()
-			EggPanel.show(index)
-		end)
+		for tier = 1, 3 do
+			local id = (index - 1) * 3 + tier
+			local stand = model:WaitForChild(`EggStand{tier}`)
+			local egg = stand:WaitForChild("Egg")
+			table.insert(spinning, { model = egg, base = egg:GetPivot() })
+			local open = prompt(egg.PrimaryPart, "Open", "", 16, function()
+				EggPanel.show(id)
+			end)
+			State.watch({ "skills" }, function()
+				local price = Format.number(Formulas.eggCost(id, State.stats()))
+				open.ObjectText = `{Config.eggName(id)} ({price} coins)`
+				stand.Tag.Gui.Label.Text = `{Config.eggName(id)}\n{price}`
+			end)
+		end
 		local gate = model:FindFirstChild("Gate")
 		if gate then
-			local tag = Kit.make("BillboardGui", { Size = UDim2.fromScale(16, 5), MaxDistance = 170, LightInfluence = 0 }, gate)
+			local tag = Kit.make("BillboardGui", { Size = UDim2.fromScale(14, 6), MaxDistance = 170, LightInfluence = 0 }, gate)
 			local label = Kit.label(tag, {})
 			label.TextScaled = true
 			local unlock = prompt(gate, "Unlock", zone.name, 18, function()
 				State.fire("UnlockZone")
 			end)
-			State.watch({ "zone" }, function()
+			local wasOpen = nil
+			State.watch({ "zone", "coins" }, function()
 				local open = State.profile.zone >= index
-				gate.CanCollide = not open -- only local; the server separately blocks locked islands
-				gate.Transparency = if open then 1 else 0.1
+				local isNext = State.profile.zone == index - 1
+				label.Text = if isNext then `{zone.name}\n{Format.number(math.min(State.profile.coins, zone.cost))} / {Format.number(zone.cost)}` else `Locked\n{Format.number(zone.cost)} coins`
+				unlock.Enabled = isNext
+				if open == wasOpen then
+					return
+				end
+				-- The curtain only exists while the island is locked. Collision is local; the server guards rewards itself.
+				gate.CanCollide = not open
 				tag.Enabled = not open
-				unlock.Enabled = State.profile.zone == index - 1
-				label.Text = `🔒 {Format.number(zone.cost)}`
+				if open and wasOpen == false then
+					local burst = Kit.make("ParticleEmitter", {
+						Color = ColorSequence.new(zone.accent),
+						LightEmission = 0.8,
+						Size = NumberSequence.new(1.4, 0),
+						Lifetime = NumberRange.new(0.8, 1.6),
+						Speed = NumberRange.new(8, 22),
+						SpreadAngle = Vector2.new(180, 180),
+						Rate = 0,
+					}, gate)
+					burst:Emit(80)
+					Kit.tween(gate, { Transparency = 1 }, TweenInfo.new(0.8))
+				else
+					gate.Transparency = if open then 1 else 0.2
+				end
+				wasOpen = open
 			end)
 		end
 	end
@@ -69,7 +99,7 @@ local function foundryPads()
 	local build = prompt(pad, "Build", "", 9, function()
 		State.fire("BuyMachine", nextIndex)
 	end)
-	State.watch({ "machines" }, function()
+	State.watch({ "machines", "skills" }, function()
 		nextIndex = nil
 		for index in Config.Machines do
 			if not State.profile.machines[tostring(index)] then
@@ -81,7 +111,7 @@ local function foundryPads()
 		if nextIndex then
 			local def = Config.Machines[nextIndex]
 			pad.CFrame = Config.plotCFrame(plot) * MachineModel.slot(nextIndex) * CFrame.new(0, 0.3, 0)
-			label.Text = `{def.name}\n🪙 {Format.number(def.cost)}`
+			label.Text = `{def.name}\n{Format.number(Formulas.machineCost(nextIndex, 0, State.stats().machinePrice))} coins`
 			build.ObjectText = def.name
 		end
 	end)
@@ -103,7 +133,7 @@ local function foundryPads()
 			local level = model:GetAttribute("Level") or 1
 			text.Text = `{Config.Machines[index].name} Lv. {level}`
 			upgrade.Enabled = level < Config.Foundry.MAX_LEVEL
-			upgrade.ObjectText = `🪙 {Format.number(Formulas.machineCost(index, level))}`
+			upgrade.ObjectText = `{Format.number(Formulas.machineCost(index, level, State.stats().machinePrice))} coins`
 		end
 		model:GetAttributeChangedSignal("Level"):Connect(refresh)
 		refresh()
@@ -122,27 +152,51 @@ local SKIES = {
 	Starfall = { clock = 0, ambient = rgb(120, 100, 170), tint = rgb(236, 220, 255), particle = { rgb(255, 230, 140), 0.7, 45, 60 } },
 }
 
+-- Every island has its own light, air and drifting particles. Weather overrides the light while it lasts.
+local AMBIENCE = {
+	[0] = { clock = 14.4, ambient = rgb(146, 148, 176), air = rgb(199, 217, 255), haze = 1.1, density = 0.26 },
+	{ clock = 13.6, ambient = rgb(148, 156, 160), air = rgb(205, 232, 255), haze = 1, density = 0.25, particle = { rgb(255, 200, 224), 0.4, 3, 9 } },
+	{ clock = 11.2, ambient = rgb(170, 164, 150), air = rgb(190, 236, 255), haze = 1.2, density = 0.24, tint = rgb(255, 252, 240) },
+	{ clock = 16.9, ambient = rgb(182, 144, 112), air = rgb(255, 214, 160), haze = 2.2, density = 0.34, tint = rgb(255, 242, 222), particle = { rgb(255, 214, 150), 0.3, 12, 20 } },
+	{ clock = 9.4, ambient = rgb(150, 168, 200), air = rgb(214, 234, 255), haze = 2, density = 0.34, tint = rgb(238, 246, 255), particle = { rgb(255, 255, 255), 0.35, 8, 55 } },
+	{ clock = 18.1, ambient = rgb(150, 92, 80), air = rgb(255, 140, 96), haze = 2.6, density = 0.38, tint = rgb(255, 232, 220), particle = { rgb(255, 130, 40), 0.35, 5, 28 } },
+	{ clock = 5.7, ambient = rgb(92, 120, 116), air = rgb(130, 190, 160), haze = 3, density = 0.42, tint = rgb(232, 255, 240), particle = { rgb(180, 255, 110), 0.4, 2, 14 } },
+	{ clock = 19.6, ambient = rgb(144, 112, 184), air = rgb(214, 170, 255), haze = 1.8, density = 0.32, tint = rgb(248, 236, 255), particle = { rgb(240, 180, 255), 0.45, 2, 12 } },
+	{ clock = 0, ambient = rgb(112, 112, 172), air = rgb(120, 126, 214), haze = 0.6, density = 0.22, tint = rgb(238, 238, 255), particle = { rgb(255, 238, 170), 0.35, 2, 14 } },
+}
+local function zoneAt(position)
+	local index = math.floor((position.Z - 170) / 240) + 1
+	return if index >= 1 and index <= #Config.Zones and math.abs(position.X) < 150 then index else 0
+end
+
 local function weather()
 	local color = Lighting:WaitForChild("Color")
-	local default = { clock = Lighting.ClockTime, ambient = Lighting.OutdoorAmbient, tint = Color3.new(1, 1, 1) }
+	local air = Lighting:WaitForChild("Atmosphere")
 	local cloud = Kit.make("Part", { Name = "WeatherCloud", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.new(110, 1, 110) }, workspace)
 	local emitter = Kit.make("ParticleEmitter", { Enabled = false, EmissionDirection = Enum.NormalId.Bottom, LightEmission = 0.7 }, cloud)
 	local run = 0
+	local zone = 0
 	local function apply()
 		run += 1
 		local mine = run
 		local current = State.weather()
-		local sky = if current then SKIES[current.id] else default
-		local info = TweenInfo.new(4, Enum.EasingStyle.Sine)
-		TweenService:Create(Lighting, info, { ClockTime = sky.clock, OutdoorAmbient = sky.ambient }):Play()
-		TweenService:Create(color, info, { TintColor = sky.tint }):Play()
-		emitter.Enabled = sky.particle ~= nil
-		if sky.particle then
-			emitter.Color = ColorSequence.new(sky.particle[1])
-			emitter.Size = NumberSequence.new(sky.particle[2])
-			emitter.Speed = NumberRange.new(sky.particle[3])
-			emitter.Rate = sky.particle[4]
-			emitter.Lifetime = NumberRange.new(math.min(6, 60 / sky.particle[3]))
+		local place = AMBIENCE[zone]
+		local sky = if current then SKIES[current.id] else place
+		local info = TweenInfo.new(3, Enum.EasingStyle.Sine)
+		-- midnight is easier to reach forwards when it is already late
+		local clock = if Lighting.ClockTime - sky.clock > 12 then 23.99 else sky.clock
+		TweenService:Create(Lighting, info, { ClockTime = clock, OutdoorAmbient = sky.ambient }):Play()
+		TweenService:Create(color, info, { TintColor = sky.tint or Color3.new(1, 1, 1) }):Play()
+		TweenService:Create(air, info, { Color = place.air, Haze = place.haze, Density = place.density }):Play()
+		local particle = sky.particle or place.particle
+		emitter.Enabled = particle ~= nil
+		if particle then
+			emitter.Color = ColorSequence.new(particle[1])
+			emitter.Size = NumberSequence.new(particle[2])
+			emitter.Speed = NumberRange.new(particle[3])
+			emitter.Rate = particle[4]
+			emitter.SpreadAngle = if particle[3] < 10 then Vector2.new(40, 40) else Vector2.zero
+			emitter.Lifetime = NumberRange.new(math.min(9, 60 / particle[3]))
 		end
 		while sky.lightning and run == mine do
 			task.wait(math.random(3, 8))
@@ -154,10 +208,14 @@ local function weather()
 		end
 	end
 	workspace:GetAttributeChangedSignal("Weather"):Connect(apply)
-	if State.weather() then
-		task.spawn(apply)
+	task.spawn(apply)
+	return cloud, function(position)
+		local now = zoneAt(position)
+		if now ~= zone then
+			zone = now
+			task.spawn(apply)
+		end
 	end
-	return cloud
 end
 
 local shake = 0
@@ -190,7 +248,7 @@ function WorldFx.start()
 	local map = workspace:WaitForChild("Map")
 	local spinning = eggsAndGates(map)
 	task.spawn(foundryPads)
-	local cloud = weather()
+	local cloud, enter = weather()
 	meteor()
 
 	local star = {}
@@ -215,10 +273,13 @@ function WorldFx.start()
 		slow += dt
 		if slow > 0.25 then
 			slow = 0
-			cloud.Position = eye + Vector3.new(0, 34, 0)
+			cloud.Position = eye + Vector3.new(0, if State.weather() then 34 else 16, 0)
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			enter(if root then root.Position else eye)
 			local now = State.now()
 			local ends = workspace:GetAttribute("MeteorEnds") or 0
-			meteorLabel.Text = if ends > now then `☄️ {Format.time(ends - now)}` else `☄️ Next meteor {Format.time((workspace:GetAttribute("NextMeteor") or now) - now)}`
+			meteorLabel.Text = if ends > now then `{Format.time(ends - now)}` else `Next meteor {Format.time((workspace:GetAttribute("NextMeteor") or now) - now)}`
 		end
 	end)
 	RunService:BindToRenderStep("MeteorShake", Enum.RenderPriority.Camera.Value + 1, function(dt)

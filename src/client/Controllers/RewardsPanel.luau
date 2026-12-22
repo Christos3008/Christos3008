@@ -16,7 +16,7 @@ end
 
 function RewardsPanel.start()
 	local player = Players.LocalPlayer
-	local panel = Kit.panel("Rewards", { title = "Rewards", icon = "🎁", color = C.red })
+	local panel = Kit.panel("Rewards", { title = "Rewards", icon = "gift", color = C.red })
 	local updates = {}
 
 	Kit.label(panel.body, { text = "Daily login", height = 20, size = UDim2.fromOffset(300, 24), pos = UDim2.fromOffset(4, 0), align = LEFT })

@@ -13,7 +13,7 @@ return {
 		UnlockZone = { rate = 2, burst = 4 },
 		Teleport = { rate = 1, burst = 3 }, -- "hub" | "foundry" | "meteor" | zone index
 		BuyUpgrade = { rate = 6, burst = 10 }, -- id
-		BuyTalent = { rate = 6, burst = 10 }, -- id
+		BuySkill = { rate = 6, burst = 10 }, -- id
 		Rebirth = { rate = 1, burst = 2 },
 		BuyMachine = { rate = 10, burst = 20 }, -- index
 		CollectFoundry = { rate = 2, burst = 4 },
@@ -31,6 +31,7 @@ return {
 		TradeGems = { rate = 4, burst = 8 }, -- amount
 		TradeReady = { rate = 2, burst = 4 }, -- ready
 		TradeCancel = { rate = 1, burst = 3 },
+		Buy = { rate = 1, burst = 4 }, -- "pass" | "product", key
 		Dev = { rate = 5, burst = 10 }, -- command
 	},
 	ToClient = { "State", "Loot", "Hatched", "Notify", "Weather", "Meteor", "Trade", "TradeAsk", "Offline" },

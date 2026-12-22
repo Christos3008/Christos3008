@@ -1,6 +1,7 @@
 -- Local copy of the player's profile. Read-only: the server decides everything.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 
@@ -74,10 +75,16 @@ function State.weather()
 end
 function State.stats()
 	local passes = {}
-	for _, pass in Config.Passes do
+	for _, pass in Catalog.Passes do
 		passes[pass.key] = player:GetAttribute(`Pass_{pass.key}`) == true
 	end
-	return Formulas.stats(State.profile, { passes = passes, weather = State.weather(), now = State.now() })
+	return Formulas.stats(State.profile, {
+		passes = passes,
+		weather = State.weather(),
+		now = State.now(),
+		serverLuck = (workspace:GetAttribute("ServerLuckEnds") or 0) > State.now(),
+		premium = player.MembershipType == Enum.MembershipType.Premium,
+	})
 end
 function State.petCount()
 	local n = 0

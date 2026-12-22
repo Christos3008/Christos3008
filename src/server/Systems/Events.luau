@@ -14,6 +14,7 @@ local Quests = require(script.Parent.Quests)
 local Events = {}
 local rng = Random.new()
 local meteor: Crystals.Crystal? = nil
+local falling = false
 local weatherRun = 0
 
 local function publishWeather(index: number, endsAt: number)
@@ -98,26 +99,28 @@ local function onMeteorDeath(crystal: Crystals.Crystal)
 		local profile = Data.get(player)
 		-- Mostly the same for everyone, so new players profit from joining in.
 		local bonus = if place == 1 then 1.5 elseif place <= 3 then 1.25 else 1
+		bonus *= Economy.stats(player).meteor
 		local coins = Config.Zones[profile.zone].coins * 120 * Economy.stats(player).coins * bonus
 		local gems = math.floor(60 * bonus * Economy.stats(player).gems)
 		Economy.addCoins(player, coins)
 		Economy.addGems(player, gems)
+		Economy.addTokens(player, 1)
 		local potions = { "coins", "luck", "power" }
 		Economy.addPotion(player, potions[rng:NextInteger(1, 3)], 1)
 		Net.send(player, "Loot", { { p = crystal.position, c = coins, g = gems, big = true } })
 		Quests.track(player, "meteor")
-		if rng:NextNumber() < Config.METEOR_PET_CHANCE * bonus and PetService.count(profile) < Economy.stats(player).storage then
+		if rng:NextNumber() < Config.METEOR_PET_CHANCE and PetService.count(profile) < Economy.stats(player).storage then
 			local id = Pets.Meteor[rng:NextInteger(1, #Pets.Meteor)]
 			PetService.give(player, profile, { id = id })
 			Net.notifyAll(`☄️ {player.DisplayName} found an Exclusive {id} in the meteor!`, "epic")
 		else
-			Net.notify(player, `☄️ Meteor destroyed! You placed #{place}: +{gems} 💎 and a potion`, "epic")
+			Net.notify(player, `☄️ Meteor destroyed! You placed #{place}: +{gems} 💎, a Star Token and a potion`, "epic")
 		end
 	end
 end
 
 function Events.spawnMeteor()
-	if meteor then
+	if meteor or falling then
 		return
 	end
 	local power = 0
@@ -129,9 +132,11 @@ function Events.spawnMeteor()
 	if power == 0 then
 		return
 	end
+	falling = true
 	Net.notifyAll("☄️ A Titan Meteor is falling on the hub! Everyone attack!", "epic")
 	Net.sendAll("Meteor", "falling", Config.METEOR_POS)
 	task.wait(5)
+	falling = false
 	-- Needs about half the server's firepower for the full duration.
 	local crystal = Crystals.addBoss(power * Config.METEOR_LENGTH * 0.35, Config.METEOR_POS + Vector3.new(0, 2, 0), buildMeteor(), onMeteorDeath)
 	meteor = crystal

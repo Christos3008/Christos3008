@@ -12,7 +12,7 @@ local LEFT = Enum.TextXAlignment.Left
 local PAGE = 14
 
 local function playerList()
-	local panel = Kit.panel("Trade", { title = "Trade", icon = "🤝", color = C.teal, size = UDim2.fromOffset(560, 480) })
+	local panel = Kit.panel("Trade", { title = "Trade", icon = "trade", color = C.teal, size = UDim2.fromOffset(560, 480) })
 	local list = Kit.scroll(panel.body, {})
 	local function refresh()
 		if not panel.isOpen then
@@ -52,7 +52,7 @@ end
 
 function TradePanel.start()
 	playerList()
-	local panel = Kit.panel("TradeWindow", { title = "Trading", icon = "🤝", color = C.teal, size = UDim2.fromOffset(980, 600) })
+	local panel = Kit.panel("TradeWindow", { title = "Trading", icon = "trade", color = C.teal, size = UDim2.fromOffset(980, 600) })
 	local trade, ended, page = nil, true, 1
 
 	local function side(x, title)
