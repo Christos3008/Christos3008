@@ -1,11 +1,11 @@
 --!strict
--- One egg per island with eight pets each, one for every tier, plus the exclusives.
--- PetLooks.luau has the model of each pet, under the same name.
-export type PetDef = { zone: number, egg: number, rarity: string, source: string, colors: { Color3 } }
+-- Eight pets per island, one for every tier, plus the exclusives.
+-- The three PetLooks modules have the model of each pet, under the same name.
+export type PetDef = { zone: number, rarity: string, source: string, colors: { Color3 } }
 
 local TIERS = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret", "Divine" }
 -- { name, colours used by its model }, from Common to Divine
-local EGGS = {
+local ISLANDS = {
 	{ -- 1 Mossy Meadow
 		{ "Sprout Cat", "a5d977 f7f3dc 5cb85c ffb3c7" },
 		{ "Buzzy Bee", "ffd23f 2e2a36 dff4ff ff9f1c" },
@@ -408,24 +408,24 @@ local EXCLUSIVES = {
 }
 
 local Defs: { [string]: PetDef } = {}
-local Order: { string } = {} -- eggs first, then exclusives
-local ByEgg: { { string } } = {} -- index = tier
+local Order: { string } = {} -- islands first, then exclusives
+local ByIsland: { { string } } = {} -- index = tier
 local BySource: { [string]: { string } } = { shop = {}, starter = {}, streak = {}, meteor = {}, pack = {}, star = {}, boss = {}, chest = {} }
 
-local function define(entry: { string }, egg: number, rarity: string, source: string)
+local function define(entry: { string }, zone: number, rarity: string, source: string)
 	local colors = {}
 	for _, hex in string.split(entry[2], " ") do
 		table.insert(colors, Color3.fromHex(hex))
 	end
 	assert(not Defs[entry[1]], entry[1])
-	Defs[entry[1]] = { zone = egg, egg = egg, rarity = rarity, source = source, colors = colors }
+	Defs[entry[1]] = { zone = zone, rarity = rarity, source = source, colors = colors }
 	table.insert(Order, entry[1])
 end
-for egg, list in EGGS do
-	ByEgg[egg] = {}
+for zone, list in ISLANDS do
+	ByIsland[zone] = {}
 	for tier, entry in list do
-		define(entry, egg, TIERS[tier], "egg")
-		ByEgg[egg][tier] = entry[1]
+		define(entry, zone, TIERS[tier], "roll")
+		ByIsland[zone][tier] = entry[1]
 	end
 end
 for _, entry in EXCLUSIVES do
@@ -438,4 +438,4 @@ local function isPaid(id: string): boolean
 	return def ~= nil and (def.source == "shop" or def.source == "starter" or def.source == "pack" or def.source == "star")
 end
 
-return { Defs = Defs, Order = Order, ByEgg = ByEgg, Tiers = TIERS, isPaid = isPaid, Shop = BySource.shop, Meteor = BySource.meteor, Boss = BySource.boss, Chest = BySource.chest }
+return { Defs = Defs, Order = Order, ByIsland = ByIsland, Tiers = TIERS, isPaid = isPaid, Shop = BySource.shop, Meteor = BySource.meteor, Boss = BySource.boss, Chest = BySource.chest }

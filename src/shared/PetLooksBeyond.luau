@@ -1107,24 +1107,21 @@ L["Hippo Bather"] = function(k)
 	k.o(-0.04, h.top + 0.7, h.z - 0.5, 0.1, 0.13, 0.08, k.black)
 end
 L["Cheetah Flash"] = function(k)
-	local h = R.beast(
-		k,
-		{
-			girth = 1.15,
-			len = 2.2,
-			leg = 0.85,
-			legw = 0.34,
-			neck = 0.75,
-			reach = 0.35,
-			head = 1.4,
-			ears = "round",
-			inner = k.c,
-			snout = "cat",
-			tail = "long",
-			tip = k.c,
-			face = { iris = k.d, lid = k.c, blush = false },
-		}
-	)
+	local h = R.beast(k, {
+		girth = 1.15,
+		len = 2.2,
+		leg = 0.85,
+		legw = 0.34,
+		neck = 0.75,
+		reach = 0.35,
+		head = 1.4,
+		ears = "round",
+		inner = k.c,
+		snout = "cat",
+		tail = "long",
+		tip = k.c,
+		face = { iris = k.d, lid = k.c, blush = false },
+	})
 	k.oo(0.2, h.y - 0.2, h.front + 0.06, 0.08, 0.5, 0.1, k.c, 0, 0, 10)
 	for i = 0, 6 do
 		k.oo(0.5, 0.75 - (i % 3) * 0.24, -0.1 + i * 0.24, 0.2, 0.2, 0.2, k.c)
@@ -1157,24 +1154,21 @@ L["Ostrich Racer"] = function(k)
 	k.o(0, h.y - 0.75, h.z + 0.06, 0.62, 0.24, 0.62, k.d)
 end
 L["Baobab Elephant"] = function(k)
-	local h = R.beast(
-		k,
-		{
-			girth = 1.95,
-			len = 2.3,
-			leg = 0.65,
-			legw = 0.68,
-			neck = 0.5,
-			reach = 0.2,
-			head = 1.7,
-			snout = "none",
-			tail = "tuft",
-			tip = k.d,
-			hoof = k.b,
-			legs = k.c,
-			face = { mouth = "none", iris = k.d },
-		}
-	)
+	local h = R.beast(k, {
+		girth = 1.95,
+		len = 2.3,
+		leg = 0.65,
+		legw = 0.68,
+		neck = 0.5,
+		reach = 0.2,
+		head = 1.7,
+		snout = "none",
+		tail = "tuft",
+		tip = k.d,
+		hoof = k.b,
+		legs = k.c,
+		face = { mouth = "none", iris = k.d },
+	})
 	k.oo(1.05, h.y, h.z + 0.24, 1.2, 1.5, 0.24, k.a, 0, -20, 10)
 	k.chain(6, v(0, h.y - 0.2, h.front + 0.1), v(0, h.y - 1.4, h.front - 0.4), v(0, h.y - 1.1, h.front - 0.95), 0.55, 0.3, k.a)
 	k.chains(4, v(0.36, h.y - 0.4, h.front + 0.1), v(0.5, h.y - 0.85, h.front - 0.3), v(0.42, h.y - 0.5, h.front - 0.85), 0.24, 0.12, k.white)
@@ -1189,10 +1183,20 @@ L["Baobab Elephant"] = function(k)
 	k.o(0.8, 3.92, 0.02, 0.24, 0.24, 0.24, rgb(255, 110, 80))
 end
 L["Sun Lion"] = function(k)
-	local h = R.beast(
-		k,
-		{ girth = 1.5, len = 2.2, leg = 0.8, legw = 0.48, neck = 0.9, reach = 0.2, head = 1.7, ears = "round", snout = "dog", tail = "tuft", tip = k.c, face = { iris = k.c, lid = k.c, blush = false } }
-	)
+	local h = R.beast(k, {
+		girth = 1.5,
+		len = 2.2,
+		leg = 0.8,
+		legw = 0.48,
+		neck = 0.9,
+		reach = 0.2,
+		head = 1.7,
+		ears = "round",
+		snout = "dog",
+		tail = "tuft",
+		tip = k.c,
+		face = { iris = k.c, lid = k.c, blush = false },
+	})
 	k.ring(0, h.y, h.z + 0.42, 1, 14, "front", function(x, y, z, a, i)
 		k.o(x, y, z, 0.95, 0.55, 0.42, if i % 2 == 0 then k.c else k.a, 0, 0, a)
 	end)
@@ -1424,28 +1428,25 @@ L["Cuckoo Captain"] = function(k)
 	k.oo(0.95, 1.05, -0.15, 0.5, 0.24, 0.13, rgb(110, 170, 80), 0, 0, -30)
 end
 L["Time Thief"] = function(k)
-	local h = R.biped(
-		k,
-		{
-			girth = 1.25,
-			tall = 1.4,
-			leg = 0.5,
-			suit = k.c,
-			belly = k.dark(k.c, 0.1),
-			legs = k.c,
-			feet = k.black,
-			head = 1.6,
-			ears = "round",
-			ear = k.a,
-			inner = k.c,
-			snout = "dog",
-			arms = "hold",
-			tail = "bushy",
-			tip = k.c,
-			skin = k.a,
-			face = { iris = k.d },
-		}
-	)
+	local h = R.biped(k, {
+		girth = 1.25,
+		tall = 1.4,
+		leg = 0.5,
+		suit = k.c,
+		belly = k.dark(k.c, 0.1),
+		legs = k.c,
+		feet = k.black,
+		head = 1.6,
+		ears = "round",
+		ear = k.a,
+		inner = k.c,
+		snout = "dog",
+		arms = "hold",
+		tail = "bushy",
+		tip = k.c,
+		skin = k.a,
+		face = { iris = k.d },
+	})
 	k.box(0, h.y + 0.06, h.front + 0.17, 1.5, 0.5, 0.36, k.c)
 	k.oo(0.36, h.y + 0.06, h.front - 0.03, 0.4, 0.36, 0.1, k.white)
 	k.oo(0.36, h.y + 0.06, h.front - 0.09, 0.2, 0.3, 0.08, k.d, 0, 0, 0, k.neon)
@@ -1465,24 +1466,21 @@ L["Time Thief"] = function(k)
 	k.chain(5, v(-0.75, 0.3, -0.95), v(-0.6, -0.2, -0.95), v(-0.2, 0.1, -0.62), 0.1, 0.1, k.gold, METAL)
 end
 L["Epoch Mammoth"] = function(k)
-	local h = R.beast(
-		k,
-		{
-			girth = 2,
-			len = 2.4,
-			leg = 0.7,
-			legw = 0.7,
-			neck = 0.6,
-			reach = 0.25,
-			head = 1.75,
-			skin = k.a,
-			snout = "none",
-			tail = "tuft",
-			tip = k.dark(k.a),
-			hoof = k.b,
-			face = { glow = k.d, mouth = "none", blush = false },
-		}
-	)
+	local h = R.beast(k, {
+		girth = 2,
+		len = 2.4,
+		leg = 0.7,
+		legw = 0.7,
+		neck = 0.6,
+		reach = 0.25,
+		head = 1.75,
+		skin = k.a,
+		snout = "none",
+		tail = "tuft",
+		tip = k.dark(k.a),
+		hoof = k.b,
+		face = { glow = k.d, mouth = "none", blush = false },
+	})
 	k.oo(0.95, h.y + 0.05, h.z + 0.24, 0.75, 0.95, 0.24, k.a, 0, -20, 14)
 	k.o(0, h.top + 0.05, h.z + 0.1, 1.15, 0.75, 1.15, k.dark(k.a))
 	k.chain(6, v(0, h.y - 0.2, h.front + 0.1), v(0, h.y - 1.4, h.front - 0.4), v(0, h.y - 1.2, h.front - 1), 0.62, 0.3, k.a)
@@ -1610,25 +1608,22 @@ L["Bell Angel"] = function(k)
 	k.o(0, 0.98, -0.92, 0.42, 0.42, 0.34, k.a, 0, 0, 0, METAL)
 end
 L["Archangel Lion"] = function(k)
-	local h = R.beast(
-		k,
-		{
-			girth = 1.5,
-			len = 2.1,
-			leg = 0.8,
-			legw = 0.48,
-			neck = 0.85,
-			reach = 0.15,
-			head = 1.6,
-			ears = "round",
-			inner = k.c,
-			snout = "dog",
-			pale = k.b,
-			tail = "tuft",
-			tip = k.c,
-			face = { iris = k.d, lid = k.c, blush = false },
-		}
-	)
+	local h = R.beast(k, {
+		girth = 1.5,
+		len = 2.1,
+		leg = 0.8,
+		legw = 0.48,
+		neck = 0.85,
+		reach = 0.15,
+		head = 1.6,
+		ears = "round",
+		inner = k.c,
+		snout = "dog",
+		pale = k.b,
+		tail = "tuft",
+		tip = k.c,
+		face = { iris = k.d, lid = k.c, blush = false },
+	})
 	R.mane(k, h, { k.c, k.b, k.light(k.c) }, 1.2, 15)
 	k.wings(0.55, 1.05, 0.5, 8, 2.8, 0.46, 14, 104, { k.b, k.a }, { sweep = 22, taper = 0.55 })
 	k.wings(0.55, 0.85, 0.62, 5, 2, 0.42, 70, 140, { k.b, k.light(k.d, 0.5) }, { sweep = 26, taper = 0.7 })
@@ -1999,24 +1994,21 @@ L["Ninja Otter"] = function(k)
 	k.o(0.9, 0.62, -1.16, 0.17, 0.17, 0.08, k.black)
 end
 L["Disco Sloth"] = function(k)
-	local h = R.biped(
-		k,
-		{
-			girth = 1.45,
-			tall = 1.45,
-			leg = 0.5,
-			armw = 0.44,
-			legw = 0.55,
-			suit = k.a,
-			belly = k.b,
-			legs = k.c,
-			feet = k.white,
-			head = 1.65,
-			snout = "none",
-			arms = "up",
-			face = { eye = 0.01, blush = false, mouth = "none" },
-		}
-	)
+	local h = R.biped(k, {
+		girth = 1.45,
+		tall = 1.45,
+		leg = 0.5,
+		armw = 0.44,
+		legw = 0.55,
+		suit = k.a,
+		belly = k.b,
+		legs = k.c,
+		feet = k.white,
+		head = 1.65,
+		snout = "none",
+		arms = "up",
+		face = { eye = 0.01, blush = false, mouth = "none" },
+	})
 	k.o(0, h.y - 0.02, h.front + 0.24, 1.3, 1.1, 0.62, k.b)
 	k.o(0, h.y - 0.12, h.front - 0.05, 0.3, 0.2, 0.17, k.black)
 	k.box(0.08, h.y - 0.36, h.front + 0.02, 0.36, 0.06, 0.08, k.black, 0, 0, 14)
@@ -2038,26 +2030,23 @@ L["Disco Sloth"] = function(k)
 	end
 end
 L["Vampire Bunny"] = function(k)
-	local h = R.biped(
-		k,
-		{
-			girth = 1.15,
-			tall = 1.3,
-			leg = 0.45,
-			suit = k.b,
-			belly = k.white,
-			legs = k.b,
-			feet = k.b,
-			hand = k.a,
-			head = 1.65,
-			ears = "long",
-			inner = k.d,
-			snout = "cat",
-			pale = k.white,
-			arms = "out",
-			face = { iris = k.c, mouth = "fangs" },
-		}
-	)
+	local h = R.biped(k, {
+		girth = 1.15,
+		tall = 1.3,
+		leg = 0.45,
+		suit = k.b,
+		belly = k.white,
+		legs = k.b,
+		feet = k.b,
+		hand = k.a,
+		head = 1.65,
+		ears = "long",
+		inner = k.d,
+		snout = "cat",
+		pale = k.white,
+		arms = "out",
+		face = { iris = k.c, mouth = "fangs" },
+	})
 	R.cape(k, 0.95, 1.7, 1.9, k.b, k.c)
 	for i = -2, 2 do
 		if i ~= 0 then
@@ -2108,23 +2097,20 @@ L["Volcano Gorilla"] = function(k)
 	k.oo(1.75, 0.5, -0.2, 0.17, 0.75, 0.2, k.b, 0, 0, 14, k.neon)
 end
 L["Ice Queen Swan"] = function(k)
-	local h = R.bird(
-		k,
-		{
-			size = 1.75,
-			lift = 0.15,
-			wing = { k.a, k.b },
-			legs = k.c,
-			tail = 5,
-			tailColor = { k.a, k.b },
-			head = 1.05,
-			neck = 1.75,
-			bend = 0.75,
-			snout = "bill",
-			nose = k.c,
-			face = { iris = k.c, sleepy = k.b },
-		}
-	)
+	local h = R.bird(k, {
+		size = 1.75,
+		lift = 0.15,
+		wing = { k.a, k.b },
+		legs = k.c,
+		tail = 5,
+		tailColor = { k.a, k.b },
+		head = 1.05,
+		neck = 1.75,
+		bend = 0.75,
+		snout = "bill",
+		nose = k.c,
+		face = { iris = k.c, sleepy = k.b },
+	})
 	k.wings(0.7, 0.75, 0.5, 8, 2.3, 0.44, 6, 82, { k.a, k.b, k.white }, { sweep = 40, taper = 0.55, tip = k.c, tipMaterial = k.neon })
 	k.fan(0, h.top - 0.1, h.z + 0.05, 7, 0.95, 0.17, -60, 60, { k.b, k.c }, { shape = "Block", material = GLASS })
 	k.o(0, h.top + 0.05, h.z - 0.24, 0.26, 0.3, 0.17, k.c, 0, 0, 0, k.neon)

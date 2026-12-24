@@ -1,6 +1,6 @@
 --!strict
 local Format = {}
-local SUFFIX = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" }
+local SUFFIX = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg" }
 
 function Format.number(n: number): string
 	if n ~= n or n == math.huge then
@@ -35,12 +35,34 @@ function Format.percent(chance: number): string
 	return (string.gsub(string.gsub(text, "0+$", ""), "%.$", "")) .. "%"
 end
 
+function Format.commas(n: number): string
+	local text = string.format("%.0f", n)
+	while true do
+		local out, count = string.gsub(text, "^(%-?%d+)(%d%d%d)", "%1,%2")
+		text = out
+		if count == 0 then
+			return text
+		end
+	end
+end
+-- "1 in 2,500". Huge numbers switch to 2.5B style.
+function Format.oneIn(x: number): string
+	if x < 10 then
+		return "1 in " .. (string.gsub(string.format("%.1f", x), "%.0$", ""))
+	end
+	return "1 in " .. (if x < 1e9 then Format.commas(math.floor(x + 0.5)) else Format.number(x))
+end
+
+-- "Huge Frozen Inverted Mossy Snail"
 function Format.petName(pet: any): string
 	local name = pet.id
 	if pet.v then
 		name = `{pet.v} {name}`
 	end
-	return if pet.m then `{pet.m} {name}` else name
+	if pet.m then
+		name = `{pet.m} {name}`
+	end
+	return if pet.s then `{pet.s} {name}` else name
 end
 
 return Format

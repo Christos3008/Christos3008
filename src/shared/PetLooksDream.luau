@@ -65,22 +65,19 @@ L["Festival Kirin"] = function(k)
 	end
 end
 L["Oni Brute"] = function(k)
-	local h = R.biped(
-		k,
-		{
-			girth = 1.9,
-			tall = 1.7,
-			leg = 0.55,
-			armw = 0.6,
-			belly = k.light(k.a, 0.15),
-			head = 1.45,
-			snout = "none",
-			arms = "out",
-			legs = k.d,
-			feet = k.a,
-			face = { glow = k.d, lid = k.c, mouth = "none", blush = false },
-		}
-	)
+	local h = R.biped(k, {
+		girth = 1.9,
+		tall = 1.7,
+		leg = 0.55,
+		armw = 0.6,
+		belly = k.light(k.a, 0.15),
+		head = 1.45,
+		snout = "none",
+		arms = "out",
+		legs = k.d,
+		feet = k.a,
+		face = { glow = k.d, lid = k.c, mouth = "none", blush = false },
+	})
 	k.oo(0.28, h.y - 0.35, h.front + 0.05, 0.2, 0.5, 0.18, k.white, 0, 0, 8)
 	k.o(0, h.y - 0.42, h.front + 0.1, 0.75, 0.2, 0.2, k.c)
 	R.horns(k, h, "bull", k.b, 1.1)
@@ -181,23 +178,20 @@ L["Raptor Scout"] = function(k)
 	k.oo(0.6, 0.6, 1.05, 0.12, 0.45, 0.2, k.c, 20)
 end
 L["Sabertooth"] = function(k)
-	local h = R.beast(
-		k,
-		{
-			girth = 1.55,
-			len = 2.1,
-			leg = 0.7,
-			legw = 0.55,
-			head = 1.8,
-			reach = 0.15,
-			ears = "round",
-			inner = k.b,
-			snout = "dog",
-			tail = "stub",
-			hoof = k.b,
-			face = { iris = k.white, lid = k.c, blush = false },
-		}
-	)
+	local h = R.beast(k, {
+		girth = 1.55,
+		len = 2.1,
+		leg = 0.7,
+		legw = 0.55,
+		head = 1.8,
+		reach = 0.15,
+		ears = "round",
+		inner = k.b,
+		snout = "dog",
+		tail = "stub",
+		hoof = k.b,
+		face = { iris = k.white, lid = k.c, blush = false },
+	})
 	k.oo(0.3, h.y - 0.75, h.front - 0.3, 0.24, 1.05, 0.26, k.white, 8)
 	for i = 0, 2 do
 		k.oo(0.72, 0.62 - (i % 2) * 0.2, 0 + i * 0.5, 0.2, 0.55, 0.2, k.c, 0, 0, 12)
@@ -242,7 +236,7 @@ L["Primeval Rex"] = function(k)
 	k.chains(3, v(0.8, 0.9, -0.2), v(1.15, 0.5, -0.5), v(0.95, 0.65, -0.85), 0.32, 0.22, k.a)
 	k.chain(4, v(0, 1.2, -0.1), v(0, 1.9, -0.3), v(0, 2.2, -0.7), 1.3, 1.15, k.a)
 	local h = R.head(k, 0, 2.55, -1, 1.85, { snout = "croc", oval = 0.95, face = { glow = k.d, lid = k.c, blush = false } })
-	R.crown(k, h)
+	k.crown(0, h.top + 0.08, h.z, 1.1)
 	for i = 0, 6 do
 		local t = i / 6
 		k.box(0, 3.1 - t * 1.7 - (if i > 4 then 0.1 else 0), -0.1 + t * 2.4, 0.3, 0.8 - t * 0.3, 0.42, if i % 2 == 0 then k.d else k.c, 35, 0, 0, k.neon)
@@ -321,22 +315,19 @@ L["Treasure Mimic"] = function(k)
 	k.o(-0.6, 0.75, 0.7, 0.36, 0.36, 0.36, k.c, 0, 0, 0, k.neon)
 end
 L["Captain Shark"] = function(k)
-	local h = R.biped(
-		k,
-		{
-			girth = 1.55,
-			tall = 1.6,
-			leg = 0.45,
-			suit = k.c,
-			belly = k.b,
-			legs = k.c,
-			head = 1.8,
-			snout = "none",
-			arms = "hold",
-			hand = k.a,
-			face = { mouth = "none", iris = k.white, lid = k.dark(k.a), blush = false },
-		}
-	)
+	local h = R.biped(k, {
+		girth = 1.55,
+		tall = 1.6,
+		leg = 0.45,
+		suit = k.c,
+		belly = k.b,
+		legs = k.c,
+		head = 1.8,
+		snout = "none",
+		arms = "hold",
+		hand = k.a,
+		face = { mouth = "none", iris = k.white, lid = k.dark(k.a), blush = false },
+	})
 	k.o(0, h.y - 0.05, h.front - 0.1, 1.2, 0.85, 1, k.a)
 	k.o(0, h.y - 0.36, h.front - 0.05, 1.05, 0.42, 0.95, k.b)
 	for i = -2, 2 do
@@ -617,22 +608,19 @@ L["Steam Pug"] = function(k)
 	R.gear(k, 0, 0.3, -0.38, 0.3, k.gold)
 end
 L["Brass Falcon"] = function(k)
-	local h = R.bird(
-		k,
-		{
-			size = 1.5,
-			spread = "open",
-			span = 2.4,
-			feathers = 6,
-			wing = { k.a, k.b, k.c },
-			legs = k.c,
-			tail = 5,
-			tailLong = 1.2,
-			head = 1.2,
-			nose = k.c,
-			face = { glow = k.d, lid = k.c, blush = false },
-		}
-	)
+	local h = R.bird(k, {
+		size = 1.5,
+		spread = "open",
+		span = 2.4,
+		feathers = 6,
+		wing = { k.a, k.b, k.c },
+		legs = k.c,
+		tail = 5,
+		tailLong = 1.2,
+		head = 1.2,
+		nose = k.c,
+		face = { glow = k.d, lid = k.c, blush = false },
+	})
 	R.gear(k, 0, h.body.y + 0.1, -0.7, 0.42, k.c, k.d)
 	R.gear(k, 0.75, h.body.y + 0.55, 0.12, 0.34, k.b)
 	R.gear(k, -0.75, h.body.y + 0.55, 0.12, 0.34, k.b)
@@ -686,27 +674,24 @@ L["Airship Whale"] = function(k)
 	k.box(0, f.top + 0.72, 0.95, 0.06, 0.45, 0.7, k.d)
 end
 L["Tesla Stag"] = function(k)
-	local h = R.beast(
-		k,
-		{
-			girth = 1.3,
-			len = 2,
-			leg = 1.05,
-			legw = 0.34,
-			neck = 1.3,
-			reach = 0.2,
-			head = 1.25,
-			ears = "leaf",
-			ear = k.b,
-			snout = "dog",
-			pale = k.b,
-			tail = "stub",
-			tip = k.c,
-			hoof = k.b,
-			legs = k.d,
-			face = { glow = k.c, lid = k.d, blush = false },
-		}
-	)
+	local h = R.beast(k, {
+		girth = 1.3,
+		len = 2,
+		leg = 1.05,
+		legw = 0.34,
+		neck = 1.3,
+		reach = 0.2,
+		head = 1.25,
+		ears = "leaf",
+		ear = k.b,
+		snout = "dog",
+		pale = k.b,
+		tail = "stub",
+		tip = k.c,
+		hoof = k.b,
+		legs = k.d,
+		face = { glow = k.c, lid = k.d, blush = false },
+	})
 	k.oo(0.62, 0.62, 0.5, 0.18, 0.9, 1.3, k.b, 0, 0, 0, METAL)
 	R.gear(k, 0, 0.7, -0.42, 0.42, k.b, k.c)
 	for side = -1, 1, 2 do -- coil antlers
@@ -943,24 +928,21 @@ L["Hoop Lion"] = function(k)
 	end)
 end
 L["Moon Jester"] = function(k)
-	local h = R.biped(
-		k,
-		{
-			girth = 1.2,
-			tall = 1.45,
-			leg = 0.6,
-			skin = k.b,
-			suit = k.a,
-			belly = k.d,
-			legs = k.d,
-			feet = k.c,
-			head = 1.45,
-			snout = "none",
-			arms = "out",
-			hand = k.white,
-			face = { glow = k.d, mouth = "fangs" },
-		}
-	)
+	local h = R.biped(k, {
+		girth = 1.2,
+		tall = 1.45,
+		leg = 0.6,
+		skin = k.b,
+		suit = k.a,
+		belly = k.d,
+		legs = k.d,
+		feet = k.c,
+		head = 1.45,
+		snout = "none",
+		arms = "out",
+		hand = k.white,
+		face = { glow = k.d, mouth = "fangs" },
+	})
 	k.ring(0, h.y - 0.62, 0.05, 0.6, 8, "flat", function(x, y, z, _, i)
 		k.o(x, y, z, 0.55, 0.2, 0.55, if i % 2 == 0 then k.c else k.d)
 	end)
@@ -977,27 +959,24 @@ L["Moon Jester"] = function(k)
 	end
 end
 L["Ringmaster Fox"] = function(k)
-	local h = R.biped(
-		k,
-		{
-			girth = 1.25,
-			tall = 1.5,
-			leg = 0.55,
-			suit = k.c,
-			belly = k.b,
-			legs = k.b,
-			feet = k.d,
-			head = 1.55,
-			ears = "cat",
-			ear = k.a,
-			snout = "dog",
-			pale = k.b,
-			hand = k.white,
-			arms = "up",
-			tail = "bushy",
-			tip = k.b,
-		}
-	)
+	local h = R.biped(k, {
+		girth = 1.25,
+		tall = 1.5,
+		leg = 0.55,
+		suit = k.c,
+		belly = k.b,
+		legs = k.b,
+		feet = k.d,
+		head = 1.55,
+		ears = "cat",
+		ear = k.a,
+		snout = "dog",
+		pale = k.b,
+		hand = k.white,
+		arms = "up",
+		tail = "bushy",
+		tip = k.b,
+	})
 	R.tophat(k, h, k.d, k.c, 1)
 	for i = 0, 1 do
 		k.oo(0.2, 0.75 - i * 0.35, -0.52, 0.15, 0.15, 0.1, k.gold, 0, 0, 0, METAL)
@@ -1099,24 +1078,21 @@ L["Stone Monkey"] = function(k)
 	end)
 end
 L["Jaguar Warrior"] = function(k)
-	local h = R.biped(
-		k,
-		{
-			girth = 1.45,
-			tall = 1.55,
-			leg = 0.55,
-			armw = 0.45,
-			legw = 0.52,
-			head = 1.65,
-			ears = "round",
-			inner = k.c,
-			snout = "dog",
-			arms = "hold",
-			tail = "tuft",
-			tip = k.c,
-			face = { iris = k.d, lid = k.c, blush = false },
-		}
-	)
+	local h = R.biped(k, {
+		girth = 1.45,
+		tall = 1.55,
+		leg = 0.55,
+		armw = 0.45,
+		legw = 0.52,
+		head = 1.65,
+		ears = "round",
+		inner = k.c,
+		snout = "dog",
+		arms = "hold",
+		tail = "tuft",
+		tip = k.c,
+		face = { iris = k.d, lid = k.c, blush = false },
+	})
 	for i, p in { v(0.42, 0.42, 0), v(0.72, 0.1, 0.1), v(0.2, 0.55, 0.15), v(0.66, -0.35, 0.2) } do
 		k.oo(p.X * h.w * 0.62, h.y + p.Y * h.h, h.z + p.Z - 0.24, 0.24, 0.2, 0.2, k.c, 0, 0, i * 30)
 	end
@@ -1275,26 +1251,23 @@ L["Little Medusa"] = function(k)
 	k.o(0, h.top - 0.2, h.z - 0.1, h.w * 0.8, 0.16, h.d * 0.86, k.gold, 0, 0, 0, METAL)
 end
 L["Pegasus"] = function(k)
-	local h = R.beast(
-		k,
-		{
-			girth = 1.2,
-			len = 1.95,
-			leg = 1.05,
-			legw = 0.32,
-			neck = 1.4,
-			reach = 0.3,
-			head = 1.2,
-			ears = "cat",
-			inner = k.b,
-			snout = "dog",
-			pale = k.b,
-			tail = "bushy",
-			tip = k.c,
-			hoof = k.d,
-			face = { iris = k.c },
-		}
-	)
+	local h = R.beast(k, {
+		girth = 1.2,
+		len = 1.95,
+		leg = 1.05,
+		legw = 0.32,
+		neck = 1.4,
+		reach = 0.3,
+		head = 1.2,
+		ears = "cat",
+		inner = k.b,
+		snout = "dog",
+		pale = k.b,
+		tail = "bushy",
+		tip = k.c,
+		hoof = k.d,
+		face = { iris = k.c },
+	})
 	for i = 0, 6 do
 		k.o(0, h.top + 0.02 - i * 0.26, h.z + 0.2 + i * 0.17, 0.36, 0.6, 0.55, if i % 2 == 0 then k.c else k.light(k.c, 0.5))
 	end
@@ -1338,26 +1311,23 @@ L["Atlas Tortoise"] = function(k)
 	k.oo(1, 1.25, 0.3, 0.36, 0.95, 0.36, k.d, 0, 0, 20, METAL)
 end
 L["Zeus, Stormfather"] = function(k)
-	local h = R.biped(
-		k,
-		{
-			girth = 1.75,
-			tall = 1.75,
-			leg = 0.55,
-			armw = 0.55,
-			legw = 0.55,
-			skin = k.a,
-			suit = k.a,
-			belly = false,
-			legs = k.b,
-			feet = k.d,
-			head = 1.5,
-			headz = -0.1,
-			snout = "none",
-			arms = "up",
-			face = { glow = k.c, lid = k.b, mouth = "none", blush = false },
-		}
-	)
+	local h = R.biped(k, {
+		girth = 1.75,
+		tall = 1.75,
+		leg = 0.55,
+		armw = 0.55,
+		legw = 0.55,
+		skin = k.a,
+		suit = k.a,
+		belly = false,
+		legs = k.b,
+		feet = k.d,
+		head = 1.5,
+		headz = -0.1,
+		snout = "none",
+		arms = "up",
+		face = { glow = k.c, lid = k.b, mouth = "none", blush = false },
+	})
 	k.o(0, -0.05, 0.15, 1.95, 1.25, 1.6, k.b)
 	k.o(0.2, 0.72, 0.05, 0.95, 1.75, 1.4, k.b, 0, 0, 32)
 	k.o(0, 0.02, 0.12, 1.98, 0.24, 1.62, k.d, 0, 0, 0, METAL)
@@ -1435,23 +1405,20 @@ L["Biscuit Knight"] = function(k)
 	R.shield(k, -0.95, 0.65, -0.95, 0.95, k.c, k.b)
 end
 L["Cat in Boots"] = function(k)
-	local h = R.biped(
-		k,
-		{
-			girth = 1.15,
-			tall = 1.35,
-			leg = 0.6,
-			legw = 0.5,
-			legs = k.c,
-			feet = k.dark(k.c, 0.25),
-			head = 1.65,
-			ears = "cat",
-			arms = "hold",
-			tail = "long",
-			tip = k.b,
-			face = { iris = rgb(120, 220, 130), eye = 1.15 },
-		}
-	)
+	local h = R.biped(k, {
+		girth = 1.15,
+		tall = 1.35,
+		leg = 0.6,
+		legw = 0.5,
+		legs = k.c,
+		feet = k.dark(k.c, 0.25),
+		head = 1.65,
+		ears = "cat",
+		arms = "hold",
+		tail = "long",
+		tip = k.b,
+		face = { iris = rgb(120, 220, 130), eye = 1.15 },
+	})
 	k.oo(0.3, -0.38, 0.15, 0.62, 0.2, 0.62, k.b)
 	for i = -1, 1 do
 		k.oo(0.24, h.top - 0.12, h.z - 0.35 + i * 0.3, 0.3, 0.13, 0.16, k.dark(k.a))
@@ -1466,27 +1433,24 @@ L["Cat in Boots"] = function(k)
 	k.hoop(0.9, 0.3, -0.85, 0.24, 0.08, "front", k.gold, METAL, nil, 8)
 end
 L["Big Bad Wolf"] = function(k)
-	local h = R.biped(
-		k,
-		{
-			girth = 1.6,
-			tall = 1.6,
-			leg = 0.5,
-			armw = 0.5,
-			legw = 0.55,
-			head = 1.6,
-			ears = "cat",
-			ear = k.a,
-			inner = k.c,
-			snout = "dog",
-			arms = "out",
-			belly = k.c,
-			tail = "bushy",
-			tip = k.b,
-			suit = k.a,
-			face = { glow = k.d, lid = k.dark(k.a), blush = false },
-		}
-	)
+	local h = R.biped(k, {
+		girth = 1.6,
+		tall = 1.6,
+		leg = 0.5,
+		armw = 0.5,
+		legw = 0.55,
+		head = 1.6,
+		ears = "cat",
+		ear = k.a,
+		inner = k.c,
+		snout = "dog",
+		arms = "out",
+		belly = k.c,
+		tail = "bushy",
+		tip = k.b,
+		suit = k.a,
+		face = { glow = k.d, lid = k.dark(k.a), blush = false },
+	})
 	k.o(0, h.top - 0.05, h.z + 0.12, 1.5, 0.75, 1.35, k.c) -- grandmother's nightcap and glasses
 	k.ring(0, h.top - 0.28, h.z + 0.05, 0.78, 12, "flat", function(x, y, z)
 		k.o(x, y, z, 0.36, 0.24, 0.36, k.white)
@@ -1523,27 +1487,24 @@ L["Magic Mirror"] = function(k)
 	R.orbit(k, 1.4, 2.4, 6, 0.24, { k.b, k.a }, 0.7)
 end
 L["Beanstalk Giant"] = function(k)
-	local h = R.biped(
-		k,
-		{
-			girth = 1.95,
-			tall = 1.7,
-			leg = 0.55,
-			armw = 0.62,
-			legw = 0.65,
-			skin = k.b,
-			suit = k.a,
-			belly = k.dark(k.a, 0.12),
-			legs = k.c,
-			feet = k.dark(k.c),
-			hand = k.b,
-			head = 1.35,
-			snout = "pig",
-			pale = k.b,
-			arms = "hold",
-			face = { eye = 0.8 },
-		}
-	)
+	local h = R.biped(k, {
+		girth = 1.95,
+		tall = 1.7,
+		leg = 0.55,
+		armw = 0.62,
+		legw = 0.65,
+		skin = k.b,
+		suit = k.a,
+		belly = k.dark(k.a, 0.12),
+		legs = k.c,
+		feet = k.dark(k.c),
+		hand = k.b,
+		head = 1.35,
+		snout = "pig",
+		pale = k.b,
+		arms = "hold",
+		face = { eye = 0.8 },
+	})
 	R.beard(k, h, rgb(214, 110, 50), 3)
 	k.ring(0, h.y + 0.25, h.z + 0.2, 0.58, 9, "front", function(x, y, z)
 		if y > h.y then
@@ -1600,26 +1561,23 @@ L["Slime Drop"] = function(k)
 	k.o(-1.35, -0.85, 0.1, 0.5, 0.26, 0.5, k.a)
 end
 L["Hazmat Hamster"] = function(k)
-	local h = R.biped(
-		k,
-		{
-			girth = 1.45,
-			tall = 1.35,
-			leg = 0.4,
-			legw = 0.55,
-			armw = 0.48,
-			skin = k.b,
-			suit = k.a,
-			belly = k.a,
-			feet = k.c,
-			hand = k.c,
-			head = 1.4,
-			ears = "round",
-			snout = "cat",
-			pale = k.white,
-			arms = "hold",
-		}
-	)
+	local h = R.biped(k, {
+		girth = 1.45,
+		tall = 1.35,
+		leg = 0.4,
+		legw = 0.55,
+		armw = 0.48,
+		skin = k.b,
+		suit = k.a,
+		belly = k.a,
+		feet = k.c,
+		hand = k.c,
+		head = 1.4,
+		ears = "round",
+		snout = "cat",
+		pale = k.white,
+		arms = "hold",
+	})
 	k.o(0, h.y, h.z, 1.9, 1.75, 1.75, k.d, 0, 0, 0, GLASS, 0.7)
 	k.o(0, h.y - 0.72, h.z, 1.5, 0.3, 1.4, k.c)
 	k.o(0, h.top + 0.05, h.z + 0.3, 1.5, 0.95, 1.3, k.a, 0, 0, 0, nil, 0)
@@ -1790,10 +1748,22 @@ L["Jousting Snail"] = function(k)
 	k.o(0, 1.3, 0.75, 1.2, 0.5, 1.1, k.c)
 end
 L["Wizard Toad"] = function(k)
-	local h = R.biped(
-		k,
-		{ girth = 1.65, tall = 1.25, leg = 0.3, armw = 0.4, suit = k.c, belly = k.d, legs = k.c, feet = k.a, hand = k.a, head = 1.75, oval = 0.72, snout = "none", arms = "hold", face = { eye = 0.01 } }
-	)
+	local h = R.biped(k, {
+		girth = 1.65,
+		tall = 1.25,
+		leg = 0.3,
+		armw = 0.4,
+		suit = k.c,
+		belly = k.d,
+		legs = k.c,
+		feet = k.a,
+		hand = k.a,
+		head = 1.75,
+		oval = 0.72,
+		snout = "none",
+		arms = "hold",
+		face = { eye = 0.01 },
+	})
 	k.oo(0.5, h.top - 0.1, h.z - 0.36, 0.62, 0.62, 0.55, k.a)
 	k.oo(0.52, h.top - 0.08, h.z - 0.62, 0.4, 0.44, 0.17, k.b)
 	k.oo(0.52, h.top - 0.08, h.z - 0.7, 0.34, 0.2, 0.1, k.black)
@@ -1825,26 +1795,23 @@ L["Moat Croc"] = function(k)
 	k.box(0.3, 2.55, 0.8, 0.55, 0.36, 0.05, k.d)
 end
 L["Griffin"] = function(k)
-	local h = R.beast(
-		k,
-		{
-			girth = 1.4,
-			len = 2,
-			leg = 0.8,
-			legw = 0.45,
-			neck = 1.05,
-			reach = 0.15,
-			head = 1.4,
-			skin = k.a,
-			pale = k.b,
-			snout = "beak",
-			nose = k.d,
-			tail = "tuft",
-			tip = k.c,
-			hoof = k.d,
-			face = { iris = k.d, lid = k.b, blush = false },
-		}
-	)
+	local h = R.beast(k, {
+		girth = 1.4,
+		len = 2,
+		leg = 0.8,
+		legw = 0.45,
+		neck = 1.05,
+		reach = 0.15,
+		head = 1.4,
+		skin = k.a,
+		pale = k.b,
+		snout = "beak",
+		nose = k.d,
+		tail = "tuft",
+		tip = k.c,
+		hoof = k.d,
+		face = { iris = k.d, lid = k.b, blush = false },
+	})
 	k.o(0, h.y + 0.05, h.z + 0.08, h.w * 1.04, h.h * 1.06, h.d * 0.96, k.b)
 	for i = -2, 2 do
 		k.o(i * 0.24, h.y - 0.72 - (2 - math.abs(i)) * 0.12, h.z + 0.05 - (2 - math.abs(i)) * 0.06, 0.42, 0.62, 0.42, k.b)
@@ -1855,24 +1822,21 @@ L["Griffin"] = function(k)
 	k.oo(0.62, 0.55, 0.75, 0.14, 0.55, 0.55, k.d, 0, 0, 0, METAL)
 end
 L["Black Knight"] = function(k)
-	local h = R.biped(
-		k,
-		{
-			girth = 1.65,
-			tall = 1.65,
-			leg = 0.55,
-			armw = 0.52,
-			legw = 0.55,
-			belly = k.b,
-			legs = k.a,
-			feet = k.b,
-			hand = k.b,
-			head = 1.4,
-			snout = "none",
-			arms = "hold",
-			face = { eye = 0.01, blush = false },
-		}
-	)
+	local h = R.biped(k, {
+		girth = 1.65,
+		tall = 1.65,
+		leg = 0.55,
+		armw = 0.52,
+		legw = 0.55,
+		belly = k.b,
+		legs = k.a,
+		feet = k.b,
+		hand = k.b,
+		head = 1.4,
+		snout = "none",
+		arms = "hold",
+		face = { eye = 0.01, blush = false },
+	})
 	R.helmet(k, { x = 0, y = h.y - 0.05, z = h.z, w = h.w * 1.02, h = h.h * 1.2, d = h.d, top = h.top, front = h.front }, k.a, k.b, k.d)
 	k.box(0, h.y - 0.2, h.front - 0.1, 0.13, 0.85, 0.2, k.b, 0, 0, 0, METAL)
 	R.horns(k, h, "bull", k.b, 1)
