@@ -47,7 +47,7 @@ do
 			fn(center * CFrame.Angles(0, 0, i / n * math.pi * 2) * CFrame.new(0, radius, 0), i)
 		end
 	end
-	SPECIAL[1] = function(a, c, d) -- petal distillery: a pink flask with a flower on top
+	SPECIAL[1] = function(a, c) -- petal distillery: a pink flask with a flower on top
 		a(S, v(5, 5, 5), at(0, 3.6, 0), c, glass).Transparency = 0.4
 		a(S, v(3.6, 3.6, 3.6), at(0, 3.2, 0), c, neon, "Glow")
 		a(C, v(3, 1.4, 1.4), at(0, 6.6, 0) * up, white, glass)
@@ -75,7 +75,7 @@ do
 			a(C, v(0.8, 3, 3), at(side * 2.9, 2.2, 0.8), c, metal)
 		end
 	end
-	SPECIAL[4] = function(a, c, d) -- toy assembler: stacked building blocks
+	SPECIAL[4] = function(a, c) -- toy assembler: stacked building blocks
 		local colors = { c, Color3.fromRGB(70, 160, 255), Color3.fromRGB(255, 210, 70), Color3.fromRGB(96, 214, 110) }
 		for i, spot in { { -1.5, 2.2, 0, 3 }, { 1.6, 2.2, 0.3, 3 }, { 0, 5, 0.1, 2.8 }, { 0.3, 7.5, 0, 2.2 } } do
 			a(B, v(spot[4], spot[4], spot[4]), at(spot[1], spot[2], spot[3]) * tilt(0, i * 17, 0), colors[i])
@@ -95,7 +95,7 @@ do
 			end)
 		end
 	end
-	SPECIAL[6] = function(a, c, d) -- windmill
+	SPECIAL[6] = function(a, c) -- windmill
 		a(C, v(6, 4.4, 4.4), at(0, 4, 0.6) * up, white)
 		a(C, v(1, 5, 5), at(0, 7.4, 0.6) * up, c)
 		a(S, v(3.6, 3.6, 3.6), at(0, 8, 0.6), c)
@@ -104,7 +104,7 @@ do
 		end)
 		a(S, v(1.1, 1.1, 1.1), at(0, 7, -2.4), gold, neon, "Glow")
 	end
-	SPECIAL[7] = function(a, c, d) -- ticket machine: a striped booth
+	SPECIAL[7] = function(a, c) -- ticket machine: a striped booth
 		for i = -2, 2 do
 			a(B, v(1.1, 5, 4), at(i * 1.1, 3.4, 0.4), if i % 2 == 0 then c else white)
 		end
@@ -175,7 +175,7 @@ do
 			a(B, v(0.4, 0.35, 0.7), at(i * 1.05, 3.3, -0.9), d)
 		end
 	end
-	SPECIAL[14] = function(a, c, d) -- paper folder: a giant folded crane
+	SPECIAL[14] = function(a, c) -- paper folder: a giant folded crane
 		local red = Color3.fromRGB(255, 120, 110)
 		a(B, v(2.6, 2.6, 2.6), at(0, 4, 0.4) * tilt(45, 0, 45), c)
 		for side = -1, 1, 2 do
@@ -187,7 +187,7 @@ do
 		a(B, v(0.5, 3.4, 0.9), at(0, 5.8, 2.6) * tilt(-40, 0, 0), c)
 		a(S, v(1.2, 1.2, 1.2), at(0, 1.9, 0.4), red, neon, "Glow")
 	end
-	SPECIAL[15] = function(a, c, d) -- royal oven with a cake on top
+	SPECIAL[15] = function(a, c) -- royal oven with a cake on top
 		a(B, v(5.6, 4, 4.4), at(0, 3, 0.2), c)
 		a(B, v(3.6, 2, 0.4), at(0, 2.8, -2.1), Color3.fromRGB(255, 160, 60), neon, "Glow")
 		a(C, v(1.6, 4.4, 4.4), at(0, 5.8, 0.2) * up, Color3.fromRGB(255, 190, 210))
@@ -218,7 +218,7 @@ do
 		end
 		a(C, v(1.8, 2.4, 2.4), at(0, 1.8, 0) * up, d, metal)
 	end
-	SPECIAL[18] = function(a, c, d) -- hourglass turbine
+	SPECIAL[18] = function(a, c) -- hourglass turbine
 		for _, y in { 1.6, 8 } do
 			a(C, v(0.8, 5, 5), at(0, y, 0) * up, brown, wood)
 		end
@@ -230,7 +230,7 @@ do
 			a(C, v(6, 0.5, 0.5), CFrame.Angles(0, i * math.pi / 2 + 0.78, 0) * at(2.1, 4.8, 0) * up, gold, metal)
 		end
 	end
-	SPECIAL[19] = function(a, c, d) -- halo generator: a winged orb under a halo
+	SPECIAL[19] = function(a, c) -- halo generator: a winged orb under a halo
 		a(C, v(2, 3.4, 3.4), at(0, 1.8, 0) * up, white)
 		a(S, v(3.2, 3.2, 3.2), at(0, 4.6, 0), c, neon, "Glow")
 		wheel(at(0, 7.8, 0) * tilt(82, 0, 0), 2, 12, function(cf)

@@ -4,7 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Pets = require(ReplicatedStorage.Shared.Pets)
-local Crystals = require(script.Parent.Crystals)
+local Monsters = require(script.Parent.Monsters)
 local Data = require(script.Parent.Data)
 local Economy = require(script.Parent.Economy)
 local Net = require(script.Parent.Net)
@@ -13,7 +13,7 @@ local Quests = require(script.Parent.Quests)
 
 local Events = {}
 local rng = Random.new()
-local meteor: Crystals.Crystal? = nil
+local meteor: Monsters.Monster? = nil
 local falling = false
 local weatherRun = 0
 local calledWeather: { number } = {} -- bought events wait here for their turn
@@ -83,12 +83,12 @@ local function buildMeteor(): Model
 	return model
 end
 
-local function onMeteorDeath(crystal: Crystals.Crystal)
+local function onMeteorDeath(rock: Monsters.Monster)
 	meteor = nil
 	workspace:SetAttribute("MeteorEnds", 0)
-	Net.sendAll("Meteor", "destroyed", crystal.position)
+	Net.sendAll("Meteor", "destroyed", rock.position)
 	local ranking = {}
-	for player, damage in crystal.damage do
+	for player, damage in rock.damage do
 		if player.Parent == Players and Data.get(player) then
 			table.insert(ranking, { player = player, damage = damage })
 		end
@@ -109,7 +109,7 @@ local function onMeteorDeath(crystal: Crystals.Crystal)
 		Economy.addTokens(player, 1)
 		local potions = { "coins", "luck", "power" }
 		Economy.addPotion(player, potions[rng:NextInteger(1, 3)], 1)
-		Net.send(player, "Loot", { { p = crystal.position, c = coins, g = gems, big = true } })
+		Net.send(player, "Loot", { { p = rock.position, c = coins, g = gems, big = true } })
 		Quests.track(player, "meteor")
 		if rng:NextNumber() < Config.METEOR_PET_CHANCE and PetService.count(profile) < Economy.stats(player).storage then
 			local id = Pets.Meteor[rng:NextInteger(1, #Pets.Meteor)]
@@ -141,13 +141,13 @@ function Events.spawnMeteor(easy: boolean?)
 	task.wait(5)
 	falling = false
 	-- Needs about half the server's firepower for the full duration.
-	local crystal = Crystals.addBoss(power * Config.METEOR_LENGTH * (if easy then 0.2 else 0.35), Config.METEOR_POS + Vector3.new(0, 2, 0), buildMeteor(), onMeteorDeath)
-	meteor = crystal
+	local rock = Monsters.addMeteor(power * Config.METEOR_LENGTH * (if easy then 0.2 else 0.35), Config.METEOR_POS + Vector3.new(0, 2, 0), buildMeteor(), onMeteorDeath)
+	meteor = rock
 	workspace:SetAttribute("MeteorEnds", os.time() + Config.METEOR_LENGTH)
 	task.wait(Config.METEOR_LENGTH)
-	if meteor == crystal then
+	if meteor == rock then
 		meteor = nil
-		Crystals.remove(crystal)
+		Monsters.remove(rock)
 		workspace:SetAttribute("MeteorEnds", 0)
 		Net.notifyAll("The Titan Meteor crumbled to dust. Gather more friends next time!", "bad")
 	end
@@ -167,6 +167,24 @@ function Events.call(name: string)
 end
 function Events.waiting(): number
 	return calledMeteors + #calledWeather
+end
+
+-- A random event, never the same twice in a row. The best ones have a smaller weight.
+local function pickWeather(last: number): number
+	local total = 0
+	for index, weather in Config.Weather :: { any } do
+		total += if index == last then 0 else weather.weight or 1
+	end
+	local roll = rng:NextNumber() * total
+	for index, weather in Config.Weather :: { any } do
+		if index ~= last then
+			roll -= weather.weight or 1
+			if roll <= 0 then
+				return index
+			end
+		end
+	end
+	return if last == 1 then 2 else 1
 end
 
 function Events.start()
@@ -193,10 +211,7 @@ function Events.start()
 			task.wait(1)
 		end
 		local called = table.remove(calledWeather, 1)
-		local index = called or rng:NextInteger(1, #Config.Weather)
-		if not called and index == last then
-			index = index % #Config.Weather + 1
-		end
+		local index = called or pickWeather(last)
 		last = index
 		Events.setWeather(index)
 	end

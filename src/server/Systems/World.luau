@@ -31,6 +31,13 @@ function World.goto(player: Player, destination: unknown)
 	end
 	if destination == "hub" then
 		World.teleport(player, Config.SPAWN_POS)
+	elseif destination == "world2" or destination == "world3" then
+		local world = if destination == "world2" then 2 else 3
+		if profile.zone >= (world - 1) * Config.PER_WORLD then
+			World.teleport(player, Config.arrivalCenter(world) + Vector3.new(0, 1, -10))
+		else
+			Net.notify(player, `Unlock {Config.Zones[(world - 1) * Config.PER_WORLD].name} to open this portal.`, "bad")
+		end
 	elseif destination == "meteor" then
 		World.teleport(player, Config.METEOR_POS + Vector3.new(0, 1, 34), Config.METEOR_POS)
 	elseif destination == "foundry" then
@@ -65,7 +72,7 @@ function World.init()
 		profile.zone += 1
 		profile.bestZone = math.max(profile.bestZone, profile.zone)
 		Data.mark(player, "zone", "bestZone")
-		PetService.growPaid(player, profile)
+		PetService.growPaid(player, profile) -- also refreshes luck, which grows with every new island
 		Quests.track(player, "zone", 0)
 		Net.notify(player, `🏝️ {nextZone.name} unlocked!`, "epic")
 	end)
@@ -83,21 +90,46 @@ function World.init()
 	end
 end
 
+-- Fell off: back onto the island they were over, or the start of that world.
+local function rescue(player: Player, position: Vector3)
+	local profile = Data.get(player)
+	local world, zone = Config.locate(position)
+	if profile and zone > 0 and zone <= profile.zone then
+		World.goto(player, zone)
+	elseif world > 1 then
+		World.teleport(player, Config.arrivalCenter(world))
+	else
+		World.teleport(player, Config.SPAWN_POS)
+	end
+end
+
 function World.start()
+	local wasInPortal: { [Player]: boolean } = {}
+	Players.PlayerRemoving:Connect(function(player)
+		wasInPortal[player] = nil
+	end)
 	while true do
 		task.wait(0.5)
 		for _, player in Players:GetPlayers() do
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
-			if root and root:IsA("BasePart") and root.Position.Y < -45 then
-				-- Fell off: put them back on the nearest island they were above.
-				local index = math.floor((root.Position.Z - 170) / 240) + 1
-				local profile = Data.get(player)
-				if profile and index >= 1 and math.abs(root.Position.X) < 150 then
-					World.goto(player, math.clamp(index, 1, profile.zone))
-				else
-					World.teleport(player, Config.SPAWN_POS)
+			if root and root:IsA("BasePart") then
+				if root.Position.Y < -45 then
+					rescue(player, root.Position)
 				end
+				local inside = false
+				for world = 2, #Config.Worlds do
+					if (root.Position - Config.portalCFrame(world).Position).Magnitude < Config.PORTAL_REACH then
+						inside = true
+						if not wasInPortal[player] then -- once per visit, so a locked portal doesn't nag
+							World.goto(player, `world{world}`)
+						end
+					elseif (root.Position - Config.returnPortal(world).Position).Magnitude < Config.PORTAL_REACH then
+						inside = true
+						World.goto(player, "hub")
+					end
+				end
+				wasInPortal[player] = inside
 			end
 		end
 	end

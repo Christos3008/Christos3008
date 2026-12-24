@@ -1,5 +1,5 @@
 --!strict
--- Hatching, equipping, fusing, levelling and deleting pets.
+-- Owning, equipping, fusing, enchanting, levelling and releasing pets.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,6 +22,8 @@ local function roll(): number
 	return rng:NextNumber()
 end
 
+local counts: { [Player]: number } = {}
+local weakest: { [Player]: { string } } = {} -- the next pets to make room with, strongest first
 function PetService.count(profile: any): number
 	local n = 0
 	for _ in profile.pets do
@@ -36,7 +38,7 @@ local function publish(player: Player, profile: any)
 	for _, uid in profile.equipped do
 		local pet = profile.pets[uid]
 		if pet then
-			table.insert(list, { pet.id, pet.v or "", pet.m or "" })
+			table.insert(list, { pet.id, pet.v or "", pet.m or "", pet.s or "" })
 		end
 	end
 	player:SetAttribute("Team", HttpService:JSONEncode(list))
@@ -55,6 +57,7 @@ function PetService.give(player: Player, profile: any, pet: Formulas.Pet): strin
 		pet.z = math.max(pet.z or 0, profile.bestZone)
 	end
 	profile.pets[uid] = pet
+	counts[player] = (counts[player] or 0) + 1
 	Data.markPet(player, uid)
 	Data.mark(player, "nextPet")
 	if not profile.index[pet.id] then
@@ -66,6 +69,9 @@ function PetService.give(player: Player, profile: any, pet: Formulas.Pet): strin
 end
 -- Removes a pet, unequipping it if needed. Returns true if the team changed.
 function PetService.take(player: Player, profile: any, uid: string): boolean
+	if profile.pets[uid] then
+		counts[player] -= 1
+	end
 	profile.pets[uid] = nil
 	Data.markPet(player, uid)
 	local at = table.find(profile.equipped, uid)
@@ -76,6 +82,74 @@ function PetService.take(player: Player, profile: any, uid: string): boolean
 	return false
 end
 PetService.teamChanged = teamChanged
+
+local function release(player: Player, pet: Formulas.Pet): number
+	local coins = Formulas.releaseValue(pet, Economy.stats(player))
+	Economy.addCoins(player, coins)
+	return coins
+end
+-- The weakest pet that nobody would miss: not equipped, not locked.
+local function spare(player: Player, profile: any): string?
+	for _ = 1, 2 do
+		local list = weakest[player]
+		while list and #list > 0 do
+			local uid = list[#list]
+			local pet = profile.pets[uid]
+			if pet and not pet.lock and not table.find(profile.equipped, uid) then
+				return uid
+			end
+			table.remove(list)
+		end
+		-- look through the whole backpack only once every 40 pets
+		local best = Formulas.bestPets(profile.pets)
+		local fresh = {}
+		for i = math.max(1, #best - 40), #best do
+			table.insert(fresh, best[i])
+		end
+		weakest[player] = fresh
+	end
+	return nil
+end
+-- A freshly rolled pet. It joins the backpack, or is released for coins if the player's settings or a full backpack say so.
+-- Returns its uid, or nil and the coins it was worth.
+function PetService.receive(player: Player, profile: any, pet: Formulas.Pet, isNew: boolean): (string?, number?)
+	local plain = not pet.v and not pet.s and not pet.m
+	if plain and not isNew and (Config.Rarities :: any)[Pets.Defs[pet.id].rarity].order <= profile.settings.autoRelease then
+		return nil, release(player, pet)
+	end
+	if (counts[player] or 0) >= Economy.stats(player).storage then
+		local uid = if PetService.isTrading(player) then nil else spare(player, profile)
+		if not uid or Formulas.petPower(profile.pets[uid]) >= Formulas.petPower(pet) then
+			if isNew then -- it still counts as discovered
+				profile.index[pet.id] = true
+				Data.mark(player, "index")
+				Quests.track(player, "index", 0)
+			end
+			return nil, release(player, pet)
+		end
+		release(player, profile.pets[uid])
+		PetService.take(player, profile, uid)
+	end
+	local uid = PetService.give(player, profile, pet)
+	if profile.settings.autoEquip and not PetService.isTrading(player) then
+		local power, slots = Formulas.petPower(pet), Economy.stats(player).slots
+		local low, at = math.huge, 0
+		for i, other in profile.equipped do
+			local theirs = Formulas.petPower(profile.pets[other])
+			if theirs < low then
+				low, at = theirs, i
+			end
+		end
+		if #profile.equipped < slots then
+			table.insert(profile.equipped, uid)
+			teamChanged(player, profile)
+		elseif power > low then
+			profile.equipped[at] = uid
+			teamChanged(player, profile)
+		end
+	end
+	return uid, nil
+end
 
 -- Pets bought with Robux stay useful: they grow every time their owner reaches a new island.
 function PetService.growPaid(player: Player, profile: any)
@@ -150,62 +224,10 @@ local function near(player: Player, position: Vector3, range: number): boolean
 end
 PetService.near = near
 
-local function hatch(player: Player, rawEgg: unknown, rawCount: unknown)
-	local egg = Net.int(rawEgg, 1, #Pets.ByEgg)
-	local wanted = Net.int(rawCount, 1, 11)
-	local profile = Data.get(player)
-	if not egg or not wanted or not profile or egg > profile.zone then
-		return
-	end
-	if not near(player, Config.eggPosition(egg), 40) then
-		Net.notify(player, "Get closer to the egg.", "bad")
-		return
-	end
-	local stats = Economy.stats(player)
-	local price = Formulas.eggCost(egg, stats)
-	local room = stats.storage - PetService.count(profile)
-	if room < 1 then
-		Net.notify(player, "Your backpack is full! Fuse or release some pets.", "bad")
-		return
-	end
-	-- Hatch as many as were asked for, limited by upgrades, space and coins.
-	local affordable = math.floor(profile.coins / price)
-	local count = math.max(1, math.min(wanted, stats.hatch, room, affordable))
-	if not Economy.spend(player, "coins", price * count) then
-		return
-	end
-	local weather = Economy.weather
-	local results = {}
-	for _ = 1, count do
-		local id = Formulas.rollEgg(egg, stats.luck, profile.pity, roll)
-		local rarity = Pets.Defs[id].rarity
-		local order = (Config.Rarities :: any)[rarity].order
-		profile.pity = if order >= 5 then 0 else profile.pity + 1
-		local pet: Formulas.Pet = { id = id, v = Formulas.rollVariant(roll, stats.golden) }
-		if weather and weather.mutation and roll() < weather.hatchChance * stats.mutate then
-			pet.m = weather.mutation
-		end
-		local isNew = not profile.index[id]
-		PetService.give(player, profile, pet)
-		table.insert(results, { id = id, v = pet.v, m = pet.m, new = isNew })
-		if order >= 6 or pet.v == "Rainbow" then
-			Net.notifyAll(`🎉 {player.DisplayName} hatched a {rarity} {Format.petName(pet)}!`, "epic")
-		end
-	end
-	profile.hatched += count
-	Data.mark(player, "pity", "hatched")
-	Net.send(player, "Hatched", egg, results)
-	Quests.track(player, "hatch", count)
-	-- New players shouldn't need to discover the equip button before they feel stronger.
-	if #profile.equipped < stats.slots and profile.hatched <= 10 then
-		PetService.equipBest(player)
-	end
-end
-
 local function matching(profile: any, target: Formulas.Pet, exceptUid: string): { string }
 	local list = {}
 	for uid, pet in profile.pets do
-		if uid ~= exceptUid and pet.id == target.id and pet.v == target.v and not pet.lock then
+		if uid ~= exceptUid and pet.id == target.id and pet.v == target.v and not pet.lock and not pet.s then
 			table.insert(list, uid)
 		end
 	end
@@ -224,7 +246,8 @@ local function fuse(player: Player, rawUid: unknown)
 	local uid = Net.str(rawUid, 16)
 	local profile = Data.get(player)
 	local pet = profile and uid and profile.pets[uid]
-	if not pet or pet.v == "Rainbow" or PetService.isTrading(player) then
+	local into = pet and (Config.FUSE_INTO :: any)[pet.v or "Normal"]
+	if not into or PetService.isTrading(player) then
 		return
 	end
 	local copies = matching(profile, pet, uid :: string)
@@ -233,15 +256,94 @@ local function fuse(player: Player, rawUid: unknown)
 		Net.notify(player, `You need {needed - #copies} more unlocked {Format.petName({ id = pet.id, v = pet.v })}.`, "bad")
 		return
 	end
-	-- The chosen pet survives with its level and mutation.
+	-- The chosen pet survives with its size, level, mutation and enchant.
 	for i = 1, needed do
 		PetService.take(player, profile, copies[i])
 	end
-	pet.v = if pet.v == "Golden" then "Rainbow" else "Golden"
+	pet.v = into
 	Data.markPet(player, uid :: string)
 	teamChanged(player, profile)
 	Quests.track(player, "fuse")
 	Net.notify(player, `✨ Fused a {Format.petName(pet)}!`, "epic")
+end
+
+-- Fuses every spare set of plain copies in one go, all the way up the chain.
+local function fuseAll(player: Player)
+	local profile = Data.get(player)
+	if not profile or PetService.isTrading(player) then
+		return
+	end
+	local made: { [string]: number } = {}
+	local total = 0
+	local groups: { [string]: { string } } = {}
+	for uid, pet in profile.pets do
+		if (Config.FUSE_INTO :: any)[pet.v or "Normal"] and not pet.lock and not pet.s and not pet.e and not table.find(profile.equipped, uid) then
+			local key = `{pet.id}/{pet.v or "Normal"}`
+			groups[key] = groups[key] or {}
+			table.insert(groups[key], uid)
+		end
+	end
+	for _, from in { "Normal", "Shiny", "Golden" } do -- in chain order, so new Shiny pets can fuse again right away
+		local keys = {}
+		for key in groups do
+			if string.split(key, "/")[2] == from then
+				table.insert(keys, key)
+			end
+		end
+		for _, key in keys do
+			local parts, uids = string.split(key, "/"), groups[key]
+			table.sort(uids, function(a, b) -- mutated and high-level copies survive
+				local pa, pb = Formulas.petPower(profile.pets[a]), Formulas.petPower(profile.pets[b])
+				return if pa == pb then a < b else pa > pb
+			end)
+			local into = (Config.FUSE_INTO :: any)[from]
+			for i = 1, #uids // Config.FUSE_COUNT do
+				local uid = uids[i]
+				for j = 1, Config.FUSE_COUNT - 1 do
+					PetService.take(player, profile, uids[#uids - (i - 1) * (Config.FUSE_COUNT - 1) - j + 1])
+				end
+				profile.pets[uid].v = into
+				Data.markPet(player, uid)
+				made[into] = (made[into] or 0) + 1
+				total += 1
+				local nextKey = `{parts[1]}/{into}`
+				groups[nextKey] = groups[nextKey] or {}
+				table.insert(groups[nextKey], uid)
+			end
+		end
+	end
+	if total == 0 then
+		Net.notify(player, `Nothing to fuse yet: you need {Config.FUSE_COUNT} of the same pet.`, "info")
+		return
+	end
+	Quests.track(player, "fuse", total)
+	local parts = {}
+	for _, name in { "Shiny", "Golden", "Rainbow" } do
+		if made[name] then
+			table.insert(parts, `{made[name]} {name}`)
+		end
+	end
+	if profile.settings.autoEquip then
+		PetService.equipBest(player)
+	end
+	Net.notify(player, `✨ Fused {table.concat(parts, ", ")}!`, "epic")
+end
+
+-- Paid with Boss Shards, which can't be bought. The new enchant replaces the old one.
+local function enchant(player: Player, rawUid: unknown)
+	local uid = Net.str(rawUid, 16)
+	local profile = Data.get(player)
+	local pet = profile and uid and profile.pets[uid]
+	if not pet or PetService.isTrading(player) or not Economy.spend(player, "shards", Config.ENCHANT_COST) then
+		return
+	end
+	pet.e, pet.el = Formulas.rollEnchant(roll)
+	Data.markPet(player, uid :: string)
+	if table.find(profile.equipped, uid) then
+		Economy.refresh(player)
+	end
+	Quests.track(player, "enchant")
+	Net.send(player, "Enchanted", uid, pet.e, pet.el)
 end
 
 function PetService.init()
@@ -269,11 +371,18 @@ function PetService.init()
 				table.remove(profile.equipped, i)
 			end
 		end
+		counts[player], weakest[player] = PetService.count(profile), nil
 		publish(player, profile)
 		PetService.growPaid(player, profile)
 	end)
-	Net.on("Hatch", hatch)
+	Players.PlayerRemoving:Connect(function(player)
+		task.defer(function()
+			counts[player], weakest[player] = nil, nil
+		end)
+	end)
 	Net.on("Fuse", fuse)
+	Net.on("FuseAll", fuseAll)
+	Net.on("Enchant", enchant)
 	Net.on("EquipBest", PetService.equipBest)
 	Net.on("Equip", function(player, rawUid)
 		local uid = Net.str(rawUid, 16)
@@ -306,17 +415,18 @@ function PetService.init()
 		if not profile or typeof(rawList) ~= "table" or PetService.isTrading(player) then
 			return
 		end
-		local changed, removed = false, 0
+		local removed, coins = 0, 0
 		for i = 1, math.min(#(rawList :: any), 400) do
 			local uid = Net.str((rawList :: any)[i], 16)
 			local pet = uid and profile.pets[uid]
 			if pet and not pet.lock and not table.find(profile.equipped, uid) then
-				changed = PetService.take(player, profile, uid :: string) or changed
+				PetService.take(player, profile, uid :: string)
+				coins += release(player, pet)
 				removed += 1
 			end
 		end
 		if removed > 0 then
-			Net.notify(player, `Released {removed} pet{if removed == 1 then "" else "s"}.`, "info")
+			Net.notify(player, `Released {removed} pet{if removed == 1 then "" else "s"} for {Format.number(coins)} coins.`, "info")
 		end
 	end)
 end

@@ -29,8 +29,23 @@ function Bot.play(opts: any): any
 		return seed / 2147483647
 	end
 	local p = {
-		coins = 0, gems = 0, tokens = 0, zone = 1, bestZone = 1, rebirths = 0, pets = {}, equipped = {}, upgrades = {}, skills = {},
-		machines = {}, boosts = {}, index = {}, indexClaimed = 0, pity = 0, mastery = {}, rolls = 0,
+		coins = 0,
+		gems = 0,
+		tokens = 0,
+		zone = 1,
+		bestZone = 1,
+		rebirths = 0,
+		pets = {},
+		equipped = {},
+		upgrades = {},
+		skills = {},
+		machines = {},
+		boosts = {},
+		index = {},
+		indexClaimed = 0,
+		pity = 0,
+		mastery = {},
+		rolls = 0,
 	}
 	local ctx = { passes = {}, weather = nil, now = 0 }
 	if opts.passes then
@@ -87,7 +102,18 @@ function Bot.play(opts: any): any
 	local stats = F.stats(p, ctx)
 	local function mark(text: string)
 		if opts.log then
-			print(string.format("%9s  %-34s power %-8s roll %.2fs x%d  luck %-7s foundry %s/s", Fmt.time(clock), text, Fmt.number(F.teamPower(p, stats)), stats.rollTime, stats.hatch, Fmt.number(stats.luck), Fmt.number(F.foundryIncome(p, stats))))
+			print(
+				string.format(
+					"%9s  %-34s power %-8s roll %.2fs x%d  luck %-7s foundry %s/s",
+					Fmt.time(clock),
+					text,
+					Fmt.number(F.teamPower(p, stats)),
+					stats.rollTime,
+					stats.hatch,
+					Fmt.number(stats.luck),
+					Fmt.number(F.foundryIncome(p, stats))
+				)
+			)
 		end
 	end
 	while clock < opts.hours * 3600 do
@@ -201,7 +227,9 @@ function Bot.play(opts: any): any
 					for _ in p.skills do
 						learned += 1
 					end
-					print(`      rebirths {p.rebirths}  rolled {hatched}  found {F.indexCount(p.index)}  beaten {math.floor(kinds)}  machines {owned}  skills {learned}  stars {F.totalStars(p.mastery)}`)
+					print(
+						`      rebirths {p.rebirths}  rolled {hatched}  found {F.indexCount(p.index)}  beaten {math.floor(kinds)}  machines {owned}  skills {learned}  stars {F.totalStars(p.mastery)}`
+					)
 				end
 			end
 		end

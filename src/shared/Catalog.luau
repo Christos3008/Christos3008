@@ -3,23 +3,33 @@
 -- id = 0 means "not set up yet": hidden in live servers, free to test inside Studio.
 -- giftId is a second Developer Product with the same price, used when a player buys the item for someone else.
 -- `price` is only the suggested price; players always see the real one from Roblox.
--- Eggs and coins can't be bought with Robux, but luck can. Where a player's country restricts paid random items,
+-- Rolls are free, and coins can't be bought with Robux, but luck can. Where a player's country restricts paid random items,
 -- everything with luck = true (or Luck Potions inside) is hidden and refused (see Store and Catalog.sellsLuck).
 local Catalog = {}
 
 Catalog.Passes = { -- bought once, kept forever
 	{ key = "vip", id = 0, giftId = 0, price = 399, name = "VIP", icon = "crown", text = "+50% coins, a golden name tag and a gem bonus every day" },
-	{ key = "luck", id = 0, giftId = 0, price = 399, section = "Luck", luck = true, name = "Lucky Clover", icon = "clover", text = "+50% egg luck, forever" },
-	{ key = "luck2", id = 0, giftId = 0, price = 999, section = "Luck", luck = true, name = "Mega Luck", icon = "clover", text = "+100% egg luck, forever" },
-	{ key = "luck3", id = 0, giftId = 0, price = 1999, section = "Luck", luck = true, name = "Divine Luck", icon = "star", text = "+200% egg luck, forever" },
-	{ key = "golden", id = 0, giftId = 0, price = 599, section = "Luck", luck = true, name = "Golden Touch", icon = "coin", text = "Hatched pets are Golden or Rainbow twice as often" },
+	{ key = "luck", id = 0, giftId = 0, price = 399, section = "Luck", luck = true, name = "Lucky Clover", icon = "clover", text = "+50% luck, forever" },
+	{ key = "luck2", id = 0, giftId = 0, price = 999, section = "Luck", luck = true, name = "Mega Luck", icon = "clover", text = "+100% luck, forever" },
+	{ key = "luck3", id = 0, giftId = 0, price = 1999, section = "Luck", luck = true, name = "Divine Luck", icon = "star", text = "+200% luck, forever" },
+	{
+		key = "special",
+		id = 0,
+		giftId = 0,
+		price = 599,
+		section = "Luck",
+		luck = true,
+		name = "Special Touch",
+		icon = "star",
+		text = "Shiny, Golden, Rainbow, Inverted, Big and Huge pets: all twice as often",
+	},
 	{ key = "slots", id = 0, giftId = 0, price = 449, name = "+2 Pet Slots", icon = "paw", text = "Equip two more pets" },
 	{ key = "slots2", id = 0, giftId = 0, price = 899, name = "+2 More Slots", icon = "paw", text = "Two extra slots on top of everything else" },
-	{ key = "gems", id = 0, giftId = 0, price = 349, name = "2x Gems", icon = "gem", text = "Double gems from crystals and meteors" },
-	{ key = "reach", id = 0, giftId = 0, price = 349, name = "Wide Attack", icon = "sword", text = "Your team hits two more crystals at once" },
+	{ key = "gems", id = 0, giftId = 0, price = 349, name = "2x Gems", icon = "gem", text = "Double gems from monsters, giants and meteors" },
+	{ key = "reach", id = 0, giftId = 0, price = 349, name = "Wide Attack", icon = "sword", text = "Your team hits two more monsters at once" },
 	{ key = "xp", id = 0, giftId = 0, price = 199, name = "2x Pet XP", icon = "arrow", text = "Your pets level up twice as fast" },
-	{ key = "autohatch", id = 0, giftId = 0, price = 199, name = "Auto Hatch", icon = "egg", text = "Keeps hatching while the egg window is open" },
-	{ key = "hatch", id = 0, giftId = 0, price = 299, name = "+3 Hatch", icon = "egg", text = "Hatch three more eggs at once" },
+	{ key = "turbo", id = 0, giftId = 0, price = 399, name = "Turbo Roll", icon = "dice", text = "Roll 1.5x faster, forever" },
+	{ key = "hatch", id = 0, giftId = 0, price = 299, name = "+2 Dice", icon = "dice", text = "Every roll gives two more pets" },
 	{ key = "storage", id = 0, giftId = 0, price = 149, name = "+200 Storage", icon = "bag", text = "Room for 200 more pets" },
 	{ key = "storage2", id = 0, giftId = 0, price = 299, name = "+500 Storage", icon = "bag", text = "Room for 500 more pets" },
 	{ key = "foundry", id = 0, giftId = 0, price = 299, name = "2x Foundry", icon = "factory", text = "Double foundry income, online and offline" },
@@ -80,8 +90,8 @@ Catalog.Products = { -- can be bought again and again, unless once = true
 		once = true,
 		name = "Collector's Bundle",
 		icon = "crown",
-		text = "Six passes for less: VIP, +2 Pet Slots, 2x Gems, +3 Hatch, Auto Hatch and +200 Storage",
-		passes = { "vip", "slots", "gems", "hatch", "autohatch", "storage" },
+		text = "Six passes for less: VIP, +2 Pet Slots, 2x Gems, +2 Dice, Turbo Roll and +200 Storage",
+		passes = { "vip", "slots", "gems", "hatch", "turbo", "storage" },
 	},
 	{
 		key = "luckbundle",
@@ -93,7 +103,7 @@ Catalog.Products = { -- can be bought again and again, unless once = true
 		luck = true,
 		name = "Luck Bundle",
 		icon = "clover",
-		text = "Three passes for less: Lucky Clover, Mega Luck and Divine Luck. Together: 4.5x egg luck",
+		text = "Three passes for less: Lucky Clover, Mega Luck and Divine Luck. Together: 4.5x luck",
 		passes = { "luck", "luck2", "luck3" },
 	},
 	{
@@ -149,13 +159,13 @@ Catalog.Products = { -- can be bought again and again, unless once = true
 		luck = true,
 		name = "Luck Potions",
 		icon = "potionLuck",
-		text = "10 Luck Potions: 2x egg luck, 10 minutes each",
+		text = "10 Luck Potions: 2x luck, 10 minutes each",
 		grant = { luck = 10 },
 	},
 	{ key = "tokens", id = 0, price = 199, section = "Boosts", name = "10 Star Tokens", icon = "star", text = "Spend them in the skill tree", tokens = 10 },
 	{ key = "tokens2", id = 0, price = 699, section = "Boosts", name = "40 Star Tokens", icon = "star", text = "Spend them in the skill tree", tokens = 40 },
 	-- for everyone in the server
-	{ key = "server", id = 0, price = 149, section = "Server", luck = true, name = "Server Luck", icon = "clover", text = "2x egg luck for EVERYONE here for 15 minutes", serverLuck = 900 },
+	{ key = "server", id = 0, price = 149, section = "Server", luck = true, name = "Server Luck", icon = "clover", text = "2x luck for EVERYONE here for 15 minutes", serverLuck = 900 },
 	{ key = "servercoins", id = 0, price = 119, section = "Server", name = "Server Coins", icon = "coin", text = "2x coins for EVERYONE here for 15 minutes", serverCoins = 900 },
 	{ key = "party", id = 0, price = 99, section = "Server", name = "Gem Party", icon = "gem", text = "25 gems for EVERYONE here, 100 for you", party = 25, gems = 75 },
 	{
@@ -166,7 +176,7 @@ Catalog.Products = { -- can be bought again and again, unless once = true
 		luck = true, -- pets turn Celestial by chance
 		name = "Call a Starfall",
 		icon = "star",
-		text = "Starfall weather for 90 seconds: 2x gems, and a 3% base chance for each hatched pet to be Celestial",
+		text = "Starfall weather for 90 seconds: 2x gems, and a 3% base chance for each rolled pet to be Celestial",
 		event = "Starfall",
 	},
 	{
@@ -188,6 +198,14 @@ Catalog.Products = { -- can be bought again and again, unless once = true
 	{ key = "pet4", id = 0, giftId = 0, price = 699, section = "Pets", name = "Midnight Unicorn", icon = "paw", text = "Exclusive", pet = "Midnight Unicorn" },
 	{ key = "pet8", id = 0, giftId = 0, price = 799, section = "Pets", name = "Cyber Rex", icon = "paw", text = "Exclusive", pet = "Cyber Rex" },
 	{ key = "pet5", id = 0, giftId = 0, price = 999, section = "Pets", name = "Emperor Dragon", icon = "paw", text = "Exclusive", pet = "Emperor Dragon" },
+	{ key = "pet9", id = 0, giftId = 0, price = 299, section = "Pets", name = "Ninja Otter", icon = "paw", text = "Exclusive", pet = "Ninja Otter" },
+	{ key = "pet10", id = 0, giftId = 0, price = 349, section = "Pets", name = "Disco Sloth", icon = "paw", text = "Exclusive", pet = "Disco Sloth" },
+	{ key = "pet11", id = 0, giftId = 0, price = 449, section = "Pets", name = "Vampire Bunny", icon = "paw", text = "Exclusive", pet = "Vampire Bunny" },
+	{ key = "pet12", id = 0, giftId = 0, price = 549, section = "Pets", name = "Bubble Dragon", icon = "paw", text = "Exclusive", pet = "Bubble Dragon" },
+	{ key = "pet13", id = 0, giftId = 0, price = 649, section = "Pets", name = "Volcano Gorilla", icon = "paw", text = "Exclusive", pet = "Volcano Gorilla" },
+	{ key = "pet14", id = 0, giftId = 0, price = 749, section = "Pets", name = "Ice Queen Swan", icon = "paw", text = "Exclusive", pet = "Ice Queen Swan", zone = 13 },
+	{ key = "pet15", id = 0, giftId = 0, price = 999, section = "Pets", name = "Diamond Panther", icon = "paw", text = "Exclusive", pet = "Diamond Panther", zone = 13 },
+	{ key = "pet16", id = 0, giftId = 0, price = 1499, section = "Pets", name = "Celestial Hydra", icon = "paw", text = "Exclusive", pet = "Celestial Hydra", zone = 13 },
 	-- looks (sold in the Style window, see Styles.luau)
 	{ key = "style1", id = 0, price = 149, section = "Style", once = true, name = "Rainbow Road", icon = "star", text = "A trail", style = "rainbow" },
 	{ key = "style2", id = 0, price = 199, section = "Style", once = true, name = "Royal Glow", icon = "crown", text = "An aura", style = "royal" },

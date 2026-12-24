@@ -3,15 +3,19 @@
 return {
 	ToServer = {
 		Ready = { rate = 0.5, burst = 3 },
-		Tap = { rate = 9, burst = 14 }, -- crystalId
-		Hatch = { rate = 2, burst = 3 }, -- zone, count
+		Tap = { rate = 9, burst = 14 }, -- monster id
+		Roll = { rate = 2, burst = 4 }, -- the server also keeps its own roll timer
+		SetPool = { rate = 2, burst = 4 }, -- island to roll from, 0 = newest
 		Equip = { rate = 6, burst = 10 }, -- uid
 		EquipBest = { rate = 1, burst = 3 },
 		LockPet = { rate = 6, burst = 10 }, -- uid
 		DeletePets = { rate = 2, burst = 4 }, -- { uid }
 		Fuse = { rate = 4, burst = 8 }, -- uid
+		FuseAll = { rate = 0.5, burst = 2 },
+		Enchant = { rate = 3, burst = 5 }, -- uid
+		OpenChest = { rate = 1, burst = 3 }, -- island
 		UnlockZone = { rate = 2, burst = 4 },
-		Teleport = { rate = 1, burst = 3 }, -- "hub" | "foundry" | "meteor" | zone index
+		Teleport = { rate = 1, burst = 3 }, -- "hub" | "foundry" | "meteor" | "world2" | "world3" | island
 		BuyUpgrade = { rate = 6, burst = 10 }, -- id
 		BuySkill = { rate = 6, burst = 10 }, -- id
 		Rebirth = { rate = 1, burst = 2 },
@@ -41,5 +45,5 @@ return {
 		WearStyle = { rate = 4, burst = 8 }, -- id
 		Dev = { rate = 5, burst = 10 }, -- command
 	},
-	ToClient = { "State", "Loot", "Hatched", "Notify", "Weather", "Meteor", "Trade", "TradeAsk", "Offline" },
+	ToClient = { "State", "Loot", "Rolled", "RareRoll", "Enchanted", "Notify", "Weather", "Meteor", "Trade", "TradeAsk", "Offline" },
 }

@@ -9,7 +9,8 @@ local Data = require(script.Parent.Data)
 local Leaderboards = {}
 local BOARDS = {
 	{ name = "Coins", key = "Top_Coins_v1", read = "lifetimeCoins" },
-	{ name = "Hatches", key = "Top_Hatches_v1", read = "hatched" },
+	{ name = "Rarest", key = "Top_Rarest_v1", read = "bestPull" },
+	{ name = "Rolls", key = "Top_Hatches_v1", read = "hatched" },
 	{ name = "Rebirths", key = "Top_Rebirths_v1", read = "rebirths" },
 }
 -- Ordered stores only hold integers, and coins outgrow them, so values are stored on a log scale.
@@ -18,6 +19,11 @@ function Leaderboards.encode(value: number): number
 end
 function Leaderboards.decode(value: number): number
 	return 10 ^ (value / 1e12) - 1
+end
+
+local function valueOf(profile: any, board: any): number
+	local value = profile[board.read]
+	return if type(value) == "table" then value.x else value
 end
 
 local names: { [string]: string } = {}
@@ -37,9 +43,9 @@ local function refresh(board: any)
 		local store = DataStoreService:GetOrderedDataStore(board.key)
 		for _, player in Players:GetPlayers() do
 			local profile = Data.get(player)
-			if profile and profile[board.read] > 0 then
+			if profile and valueOf(profile, board) > 0 then
 				pcall(function()
-					store:SetAsync(tostring(player.UserId), Leaderboards.encode(profile[board.read]))
+					store:SetAsync(tostring(player.UserId), Leaderboards.encode(valueOf(profile, board)))
 				end)
 			end
 		end
@@ -56,7 +62,7 @@ local function refresh(board: any)
 		for _, player in Players:GetPlayers() do
 			local profile = Data.get(player)
 			if profile then
-				table.insert(rows, { name = player.DisplayName, value = profile[board.read] })
+				table.insert(rows, { name = player.DisplayName, value = valueOf(profile, board) })
 			end
 		end
 		table.sort(rows, function(a, b)
@@ -68,7 +74,7 @@ local function refresh(board: any)
 		local row = rows[i]
 		local label = list[`Row{i}`]
 		label.Player.Text = if row then `{i}. {row.name}` else `{i}.`
-		label.Value.Text = if row then Format.number(math.round(row.value)) else ""
+		label.Value.Text = if not row then "" elseif board.name == "Rarest" then Format.oneIn(row.value) else Format.number(math.round(row.value))
 	end
 end
 

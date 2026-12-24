@@ -49,12 +49,22 @@ end
 
 function Landscape.init()
 	local terrain = workspace.Terrain
-	for material, color in Shape.Colors :: any do
+	for material, color in Shape.Colors[1] :: any do -- each player's screen switches these when they enter another world
 		terrain:SetMaterialColor(material, color)
 	end
 	for _, island in Shape.Islands do
-		sculpt(terrain, island)
+		if island.world == 1 then
+			sculpt(terrain, island)
+		end
 	end
+	task.spawn(function() -- nobody can reach the other worlds in the first seconds
+		for _, island in Shape.Islands do
+			if island.world > 1 then
+				task.wait()
+				sculpt(terrain, island)
+			end
+		end
+	end)
 	-- Flat discs show where the islands are while editing in Studio; the terrain replaces them.
 	local preview = workspace:FindFirstChild("Map") and (workspace :: any).Map:FindFirstChild("GroundPreview")
 	if preview then

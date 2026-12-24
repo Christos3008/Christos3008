@@ -13,6 +13,7 @@ Economy.passes = {} :: { [Player]: { [string]: boolean } }
 Economy.weather = nil :: any
 Economy.serverLuckUntil = 0
 Economy.serverCoinsUntil = 0
+Economy.onPotion = function(_player: Player) end -- replaced by Progression
 
 local cache: { [Player]: { stats: Formulas.Stats, power: number } } = {}
 
@@ -85,14 +86,14 @@ function Economy.addGems(player: Player, amount: number)
 		Data.mark(player, "gems")
 	end
 end
--- currency: "coins" | "gems" | "tokens". Returns false and explains if the player can't afford it.
+-- currency: "coins" | "gems" | "tokens" | "shards". Returns false and explains if the player can't afford it.
 function Economy.spend(player: Player, currency: string, amount: number): boolean
 	local profile = Data.get(player)
 	if not profile or amount ~= amount or amount < 0 then
 		return false
 	end
 	if profile[currency] < amount then
-		local label = if currency == "tokens" then "Star Tokens" else currency
+		local label = if currency == "tokens" then "Star Tokens" elseif currency == "shards" then "Boss Shards" else currency
 		Net.notify(player, `You need {Format.number(math.ceil(amount - profile[currency]))} more {label}.`, "bad")
 		return false
 	end
@@ -161,6 +162,7 @@ function Economy.init()
 		profile.boosts[id] = math.max(profile.boosts[id] or 0, os.time()) + math.floor(potion.seconds * Economy.stats(player).potion)
 		Data.mark(player, "potions", "boosts")
 		Economy.refresh(player)
+		Economy.onPotion(player)
 		Net.notify(player, `{potion.icon} {potion.text} active!`, "good")
 	end)
 	Players.PlayerRemoving:Connect(function(player)

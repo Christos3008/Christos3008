@@ -1,7 +1,7 @@
 -- World 3, The Beyond: how the pets of islands 25 to 36 are drawn, then the newer exclusives. See PetRig for the shared bodies.
 local R = require(script.Parent.PetRig)
 local v, rgb = Vector3.new, Color3.fromRGB
-local METAL, GLASS, WOOD, STONE, FIELD = Enum.Material.Metal, Enum.Material.Glass, Enum.Material.Wood, Enum.Material.Slate, Enum.Material.ForceField
+local METAL, GLASS, WOOD, STONE = Enum.Material.Metal, Enum.Material.Glass, Enum.Material.Wood, Enum.Material.Slate
 local L = {}
 
 -- 25 Lunar Base

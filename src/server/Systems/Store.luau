@@ -152,7 +152,7 @@ local function deliver(player: Player, profile: any, item: any, kind: string)
 		Economy.serverLuckUntil = math.max(Economy.serverLuckUntil, os.time()) + item.serverLuck
 		workspace:SetAttribute("ServerLuckEnds", Economy.serverLuckUntil)
 		refreshAll()
-		Net.notifyAll(`{player.DisplayName} gave EVERYONE 2x egg luck for 15 minutes!`, "epic")
+		Net.notifyAll(`{player.DisplayName} gave EVERYONE 2x luck for 15 minutes!`, "epic")
 	end
 	if item.serverCoins then
 		Economy.serverCoinsUntil = math.max(Economy.serverCoinsUntil, os.time()) + item.serverCoins

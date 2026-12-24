@@ -31,12 +31,20 @@ local function draw(player: Player, profile: any)
 		local level = profile.machines[tostring(index)] or 0
 		local existing = folder:FindFirstChild(tostring(index))
 		if level > 0 and not existing then
+			local deck = MachineModel.deckOf(index)
+			if deck > 1 and not folder:FindFirstChild(`Deck{deck}`) then
+				MachineModel.deck(deck, Config.plotCFrame(plot)).Parent = folder
+			end
 			local model = MachineModel.build(index, Config.plotCFrame(plot) * MachineModel.slot(index))
 			model.Name = tostring(index)
 			model:SetAttribute("Level", level)
 			model.Parent = folder
 		elseif existing and level == 0 then
 			existing:Destroy()
+			local deck = folder:FindFirstChild(`Deck{MachineModel.deckOf(index)}`)
+			if deck then
+				deck:Destroy()
+			end
 		elseif existing then
 			existing:SetAttribute("Level", level)
 		end

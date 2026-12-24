@@ -1,5 +1,5 @@
 --!strict
--- Gem upgrades, rebirth and the Star Token talent tree.
+-- Gem upgrades, rebirth and the Star Token skill tree.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
@@ -14,6 +14,9 @@ local World = require(script.Parent.World)
 local Progression = {}
 
 function Progression.init()
+	Economy.onPotion = function(player)
+		Quests.track(player, "potion")
+	end
 	Net.on("BuyUpgrade", function(player, rawId)
 		local id = Net.str(rawId, 24)
 		local profile = Data.get(player)
@@ -22,7 +25,7 @@ function Progression.init()
 			return
 		end
 		local level = profile.upgrades[id] or 0
-		if level >= def.max or not Economy.spend(player, "gems", Formulas.upgradeCost(def, level)) then
+		if level >= def.max or profile.bestZone < (def.zone or 1) or not Economy.spend(player, "gems", Formulas.upgradeCost(def, level)) then
 			return
 		end
 		profile.upgrades[id] = level + 1
@@ -33,7 +36,7 @@ function Progression.init()
 	Net.on("BuySkill", function(player, rawId)
 		local id = Net.str(rawId, 24)
 		local profile = Data.get(player)
-		if not id or not profile or not Skills.canBuy(profile.skills, id) or not Economy.spend(player, "tokens", Skills.ById[id].cost) then
+		if not id or not profile or not Skills.canBuy(profile.skills, id, profile.bestZone) or not Economy.spend(player, "tokens", Skills.ById[id].cost) then
 			return
 		end
 		profile.skills[id] = true
@@ -50,7 +53,7 @@ function Progression.init()
 		profile.rebirths += 1
 		profile.tokens += tokens
 		profile.coins = 0
-		profile.zone = math.min(profile.zone, 1 + Economy.stats(player).start)
+		profile.zone = Formulas.zoneAfterRebirth(profile.zone, Economy.stats(player).start)
 		profile.machines = {}
 		profile.foundryStored = 0
 		Data.mark(player, "rebirths", "tokens", "coins", "zone", "machines", "foundryStored")

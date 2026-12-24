@@ -22,7 +22,10 @@ local DEFAULT = {
 	tokens = 0,
 	lifetimeCoins = 0,
 	broken = 0,
-	hatched = 0,
+	hatched = 0, -- pets rolled
+	rolls = 0, -- times the button was pressed; decides Lucky and Rainbow Rolls
+	pool = 0, -- the island to roll from, 0 = always the newest
+	bestPull = { x = 0 },
 	rebirths = 0,
 	zone = 1,
 	bestZone = 1,
@@ -45,7 +48,11 @@ local DEFAULT = {
 	daily = { day = 0, quests = {} },
 	streak = { day = 0, count = 0 },
 	codes = {},
-	settings = { sfx = true, autoFarm = true, otherPets = true, trades = true },
+	shards = 0, -- Boss Shards, for enchants
+	mastery = {}, -- monsters beaten per island
+	chests = {}, -- hidden chests opened
+	-- autoRelease and cutscene are rarity tiers: release up to that tier, show a cutscene from that tier. 0 = never
+	settings = { sfx = true, music = true, autoFarm = true, autoRoll = true, autoEquip = true, autoRelease = 0, cutscene = 6, otherPets = true, trades = true, lowDetail = false },
 	star = { level = 0, stars = 0, free = 0, gold = { 0, 0, 0 } }, -- Star Pass; free and gold count claimed rewards
 	style = { trail = "", aura = "" }, -- worn now
 	styles = {}, -- owned
@@ -56,6 +63,21 @@ local DEFAULT = {
 	clubDay = 0,
 	savedAt = 0,
 }
+-- Where quest number `at` of an older version is in the list of the next version. Quests say which version added them.
+local function moveQuest(at: number, from: number): number
+	local old, new = 0, 0
+	for _, quest in Config.MainQuests :: { any } do
+		local since = quest.since or 1
+		new += if since <= from + 1 then 1 else 0
+		if since <= from then
+			old += 1
+			if old == at then
+				return new
+			end
+		end
+	end
+	return new + 1
+end
 -- MIGRATIONS[n] upgrades a version n profile to n + 1. Add one whenever Config.VERSION goes up.
 local MIGRATIONS: { [number]: (any) -> () } = {
 	[1] = function(profile) -- talents became the skill tree: refund every token spent
@@ -77,7 +99,7 @@ local MIGRATIONS: { [number]: (any) -> () } = {
 		local function current(id: string): string
 			local old = LegacyPets[id]
 			if old then
-				return Pets.ByEgg[old.zone][old.tier]
+				return Pets.ByIsland[old.zone][old.tier]
 			end
 			return if Pets.Defs[id] then id else "Titan Whelp" -- a meteor pet that was retired
 		end
@@ -94,17 +116,18 @@ local MIGRATIONS: { [number]: (any) -> () } = {
 		profile.indexClaimed = math.min(profile.indexClaimed, found // 4, #Config.IndexMilestones)
 	end,
 	[3] = function(profile) -- new quests were added in between: stay at the same quest
-		local seen, at = 0, #Config.MainQuests + 1
-		for i, quest in Config.MainQuests :: { any } do
-			if not quest.since then
-				seen += 1
-				if seen == profile.main then
-					at = i
-					break
-				end
+		profile.main = moveQuest(profile.main, 3)
+	end,
+	[4] = function(profile) -- eggs became rolls, crystals became monsters, and two worlds were added
+		profile.main = moveQuest(profile.main, 4)
+		profile.mainProgress = 0
+		profile.daily = { day = 0, quests = {} }
+		local renamed = { autohatch = "turbo", golden = "special" }
+		for old, new in renamed do
+			if profile.passes and profile.passes[old] then
+				profile.passes[old], profile.passes[new] = nil, true
 			end
 		end
-		profile.main = at
 	end,
 }
 

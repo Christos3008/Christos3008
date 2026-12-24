@@ -35,6 +35,14 @@ local function total(profile: any, kind: string): number
 			n += 1
 		end
 		return n
+	elseif kind == "mastery" then
+		return Formulas.totalStars(profile.mastery)
+	elseif kind == "chest" then
+		local n = 0
+		for _ in profile.chests do
+			n += 1
+		end
+		return n
 	end
 	return 0
 end
@@ -172,7 +180,7 @@ function Quests.init()
 		Economy.addGems(player, milestone * Config.INDEX_GEMS)
 		Economy.addTokens(player, 2)
 		Economy.refresh(player)
-		Net.notify(player, `Index milestone! +{milestone * Config.INDEX_GEMS} 💎, +2 Star Tokens and +5% power forever`, "epic")
+		Net.notify(player, `Index milestone! +{milestone * Config.INDEX_GEMS} 💎, +2 Star Tokens, +{Config.INDEX_POWER * 100}% power and +{Config.INDEX_LUCK * 100}% luck forever`, "epic")
 	end)
 	Net.on("Redeem", function(player, rawCode)
 		local text = Net.str(rawCode, 32)
@@ -194,7 +202,14 @@ function Quests.init()
 	end)
 	Net.on("Setting", function(player, key, value)
 		local profile = Data.get(player)
-		if profile and typeof(key) == "string" and typeof(value) == "boolean" and profile.settings[key] ~= nil then
+		if not profile or typeof(key) ~= "string" then
+			return
+		end
+		local now = profile.settings[key]
+		if typeof(now) == "number" then -- a rarity tier: 0 is off
+			value = Net.int(value, 0, 9)
+		end
+		if now ~= nil and typeof(value) == typeof(now) then
 			profile.settings[key] = value
 			Data.mark(player, "settings")
 		end

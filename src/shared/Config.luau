@@ -308,6 +308,13 @@ function Config.portalCFrame(world: number): CFrame
 	local position = Vector3.new(if world == 2 then -40 else 40, 0, 82)
 	return CFrame.lookAt(position, Vector3.new(0, 0, 40))
 end
+-- The way back, behind where you land.
+function Config.returnPortal(world: number): CFrame
+	local position = Config.arrivalCenter(world) + Vector3.new(0, 0, -40)
+	return CFrame.lookAt(position, position + Vector3.zAxis)
+end
+Config.PORTAL_REACH = 7
+
 -- The world a point is in, and the island there (0 between islands and on the hub).
 function Config.locate(position: Vector3): (number, number)
 	local world = math.clamp(math.floor(position.X / Config.WORLD_GAP + 0.5) + 1, 1, #Config.Worlds)

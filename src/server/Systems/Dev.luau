@@ -7,6 +7,7 @@ local Data = require(script.Parent.Data)
 local Economy = require(script.Parent.Economy)
 local Events = require(script.Parent.Events)
 local Foundry = require(script.Parent.Foundry)
+local Giants = require(script.Parent.Giants)
 local Net = require(script.Parent.Net)
 local Pets = require(ReplicatedStorage.Shared.Pets)
 local PetService = require(script.Parent.PetService)
@@ -31,6 +32,19 @@ local COMMANDS: { [string]: (Player, any) -> () } = {
 		for _ = 1, 5 do
 			PetService.give(player, profile, { id = Pets.Order[math.random(#Pets.Order)] })
 		end
+	end,
+	Island = function(player, profile)
+		profile.zone = math.min(#Config.Zones, profile.zone + 1)
+		profile.bestZone = math.max(profile.bestZone, profile.zone)
+		Data.mark(player, "zone", "bestZone")
+		PetService.growPaid(player, profile)
+	end,
+	Shards = function(player, profile)
+		profile.shards += 100
+		Data.mark(player, "shards")
+	end,
+	Giant = function(_, profile)
+		Giants.summon(profile.zone)
 	end,
 	Weather = function()
 		Events.setWeather(math.random(#Config.Weather))
