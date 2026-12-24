@@ -184,6 +184,7 @@ function Monsters.hurt(player: Player, monster: Monster, amount: number)
 				pending[zone] -= 1
 			end)
 		end
+		monster.model:SetAttribute("Beaten", true) -- so screens know a knock-out from a clean-up
 		Monsters.remove(monster)
 	else
 		monster.model:SetAttribute("HP", monster.hp)
@@ -252,12 +253,17 @@ local function attack(player: Player)
 	if not main or not distance[main] then
 		main = nil
 		if profile.settings.autoFarm then
+			-- Near ones first, but nobody gets stuck: monsters that would take long are left for a stronger team, and a giant
+			-- is only worth it if the players here can beat it in time. Tapping picks any of them.
+			local power, best = math.max(1, Economy.power(player)), math.huge
 			for _, monster in reachable do
+				local seconds = monster.hp / power
+				local score = distance[monster] + math.max(0, seconds - COMBAT.PATIENCE) * 20
 				if monster.kind == "Giant" then
-					main = monster
-					break
-				elseif not main or distance[monster] < distance[main :: Monster] then
-					main = monster
+					score = if seconds < Config.Boss.LENGTH * 0.8 * Monsters.population(zone) then -1 else math.huge
+				end
+				if score < best then
+					main, best = monster, score
 				end
 			end
 		end

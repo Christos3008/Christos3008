@@ -2,11 +2,11 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
-local EggModel = require(ReplicatedStorage.Shared.EggModel)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Pets = require(ReplicatedStorage.Shared.Pets)
 local Kit = require(script.Parent.Kit)
+local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
 local StorePanel = require(script.Parent.StorePanel)
 
@@ -31,56 +31,92 @@ local function live(panel, keys, refresh)
 end
 
 local function islands()
-	local panel = Kit.panel("Islands", { title = "Islands", icon = "island", color = C.teal })
-	local list = Kit.scroll(panel.body, { gap = 10 })
-	local rows = {}
-	for index, zone in Config.Zones do
-		local row = Kit.card(list, { size = UDim2.new(1, 0, 0, 84), order = index, color = zone.color:Lerp(C.ink, 0.45) })
-		local badge = Kit.card(row, { size = UDim2.fromOffset(60, 60), pos = UDim2.fromOffset(12, 12), color = zone.accent })
-		Kit.label(badge, { text = tostring(index), height = 30 })
-		Kit.label(row, { text = zone.name, height = 24, size = UDim2.fromOffset(400, 30), pos = UDim2.fromOffset(88, 10), align = LEFT })
-		Kit.label(row, { text = zone.blurb, height = 16, font = Kit.Body, stroke = 0, size = UDim2.fromOffset(420, 24), pos = UDim2.fromOffset(88, 44), align = LEFT })
-		local view = Kit.make("ViewportFrame", {
-			Name = "Egg",
-			BackgroundTransparency = 1,
-			Ambient = Color3.fromRGB(180, 180, 200),
-			LightDirection = Vector3.new(0.6, -1, 0.9),
-			Size = UDim2.fromOffset(84, 84),
-			Position = UDim2.new(1, -312, 0, 0),
-		}, row)
-		EggModel.build(index, CFrame.new(), 2.7).Parent = view
-		view.CurrentCamera = Kit.make("Camera", { FieldOfView = 30, CFrame = CFrame.lookAt(Vector3.new(1.6, 1.6, -8), Vector3.new(0, 0.35, 0)) }, view)
-		rows[index] = Kit.button(row, {
-			text = "",
-			icon = "coin",
-			size = UDim2.fromOffset(200, 54),
-			anchor = Vector2.new(1, 0.5),
-			pos = UDim2.new(1, -14, 0.5, 0),
+	local panel = Kit.panel("Islands", { title = "Islands", icon = "island", color = C.teal, size = UDim2.fromOffset(940, 600) })
+	local world, rows = 1, {}
+	local refresh
+	local tabs = {}
+	for i, def in Config.Worlds do
+		tabs[i] = Kit.button(panel.body, {
+			name = `World{i}`,
+			text = def.name,
+			height = 20,
+			color = def.color,
+			size = UDim2.fromOffset(292, 46),
+			pos = UDim2.fromOffset(4 + (i - 1) * 302, 0),
 			onClick = function()
-				if index <= State.profile.zone then
-					State.fire("Teleport", index)
-					panel.close()
-				elseif index == State.profile.zone + 1 then
-					State.fire("UnlockZone")
-				end
+				world = i
+				refresh(true)
 			end,
 		})
 	end
-	live(panel, { "zone", "coins" }, function()
-		for index, button in rows do
+	local holder = Kit.make("Frame", { Name = "List", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -56), Position = UDim2.fromOffset(0, 56) }, panel.body)
+	local function draw()
+		Kit.clear(holder)
+		table.clear(rows)
+		local list = Kit.scroll(holder, { gap = 10 })
+		for index = (world - 1) * Config.PER_WORLD + 1, world * Config.PER_WORLD do
 			local zone = Config.Zones[index]
-			if index <= State.profile.zone then
-				button.set("Teleport", true, C.blue)
-				button.icon.Visible = false
-			else
-				button.set(`{Format.number(zone.cost)}`, index == State.profile.zone + 1 and State.profile.coins >= zone.cost, C.green)
+			local row = Kit.card(list, { name = `Island{index}`, size = UDim2.new(1, 0, 0, 92), order = index, color = zone.color:Lerp(C.ink, 0.42) })
+			local badge = Kit.card(row, { size = UDim2.fromOffset(60, 60), pos = UDim2.fromOffset(12, 16), color = zone.accent })
+			Kit.label(badge, { text = tostring(index), height = 30 })
+			Kit.label(row, { text = zone.name, height = 24, size = UDim2.fromOffset(340, 28), pos = UDim2.fromOffset(88, 8), align = LEFT })
+			Kit.label(row, { text = zone.blurb, height = 15, font = Kit.Body, stroke = 0, size = UDim2.fromOffset(400, 20), pos = UDim2.fromOffset(88, 36), align = LEFT })
+			local mastery = Kit.bar(row, { size = UDim2.fromOffset(330, 20), pos = UDim2.fromOffset(88, 61), color = C.gold, height = 13 })
+			local best = Pets.ByIsland[index][#Pets.Tiers]
+			Kit.petView(row, { id = best }, { size = UDim2.fromOffset(116, 104), pos = UDim2.new(1, -346, 0, -8), hidden = not State.profile.index[best], z = 2 })
+			local button = Kit.button(row, {
+				text = "",
+				icon = "coin",
+				size = UDim2.fromOffset(200, 54),
+				anchor = Vector2.new(1, 0.5),
+				pos = UDim2.new(1, -14, 0.5, 0),
+				onClick = function()
+					if index <= State.profile.zone then
+						State.fire("Teleport", index)
+						panel.close()
+					elseif index == State.profile.zone + 1 then
+						State.fire("UnlockZone")
+					end
+				end,
+			})
+			rows[index] = function(profile)
+				local beaten = profile.mastery[tostring(index)] or 0
+				local stars = Formulas.stars(beaten)
+				local goal = Config.Mastery.stars[stars + 1]
+				mastery.set(
+					if goal then beaten / goal else 1,
+					`{string.rep("★", stars)}{string.rep("☆", 3 - stars)}  {if goal then `{Format.number(beaten)} / {Format.number(goal)} beaten` else "Mastered!"}`
+				)
+				if index <= profile.zone then
+					button.set("Teleport", true, C.blue)
+					button.icon.Visible = false
+					button.label.Position = UDim2.new()
+					button.label.Size = UDim2.fromScale(1, 1)
+				else
+					button.set(`{Format.number(zone.cost)}`, index == profile.zone + 1 and profile.coins >= zone.cost, C.green)
+				end
 			end
 		end
+	end
+	function refresh(full)
+		if full == true then
+			draw()
+		end
+		for i, tab in tabs do
+			tab.set(Config.Worlds[i].name, true, if i == world then Config.Worlds[i].color else Config.Worlds[i].color:Lerp(C.ink, 0.6))
+		end
+		for _, update in rows do
+			update(State.profile)
+		end
 		panel.info.Text = `{Format.number(State.profile.coins)} coins`
-	end)
+	end
+	live(panel, { "zone", "coins", "mastery" }, refresh)
+	panel.onOpen = function()
+		world = Config.worldOf(State.profile.zone)
+		refresh(true)
+	end
 end
 
-local UPGRADE_ICONS = { power = "sword", coins = "coin", luck = "clover", crit = "star", tap = "paw", speed = "arrow", storage = "bag", slots = "paw", hatch = "egg" }
 local TONES = { C.red, C.gold, C.green, C.purple, C.pink, C.teal, C.blue }
 local function upgrades()
 	local panel = Kit.panel("Upgrades", { title = "Gem Upgrades", icon = "arrow", color = C.blue })
@@ -92,7 +128,7 @@ local function upgrades()
 		Kit.corner(plate, 16)
 		Kit.stroke(plate, 3)
 		Kit.shade(plate)
-		Kit.icon(plate, UPGRADE_ICONS[def.id] or "star", { size = UDim2.fromScale(1, 1) })
+		Kit.icon(plate, def.icon, { size = UDim2.fromScale(1, 1) })
 		Kit.label(card, { text = def.name, height = 19, size = UDim2.new(1, -84, 0, 24), pos = UDim2.fromOffset(78, 12), align = LEFT })
 		Kit.label(card, { text = def.text, height = 15, font = Kit.Body, color = C.soft, stroke = 0, size = UDim2.new(1, -84, 0, 20), pos = UDim2.fromOffset(78, 38), align = LEFT })
 		local level = Kit.bar(card, { size = UDim2.new(1, -152, 0, 24), pos = UDim2.new(0, 12, 1, -45), color = C.gold })
@@ -108,6 +144,11 @@ local function upgrades()
 			end,
 		})
 		tiles[index] = function(profile)
+			if def.zone and profile.bestZone < def.zone then
+				level.set(0, "Locked")
+				button.set(`Island {def.zone}`, false)
+				return
+			end
 			local owned = profile.upgrades[def.id] or 0
 			level.set(owned / def.max, `{owned}/{def.max}`)
 			if owned >= def.max then
@@ -118,7 +159,7 @@ local function upgrades()
 			end
 		end
 	end
-	live(panel, { "upgrades", "gems" }, function()
+	live(panel, { "upgrades", "gems", "bestZone" }, function()
 		for _, update in tiles do
 			update(State.profile)
 		end
@@ -131,7 +172,7 @@ local function rebirth()
 	Kit.icon(panel.body, "star", { size = UDim2.fromOffset(150, 150), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, -6) })
 	local headline = Kit.label(panel.body, { height = 34, stroke = 3, size = UDim2.new(1, 0, 0, 42), pos = UDim2.fromOffset(0, 138) })
 	local reward = Kit.label(panel.body, { height = 20, color = C.gold, size = UDim2.new(1, 0, 0, 28), pos = UDim2.fromOffset(0, 180) })
-	for i, entry in { { "You lose", "Coins, islands, foundry", C.red }, { "You keep", "Pets, gems, upgrades, skills", C.green } } do
+	for i, entry in { { "You lose", `Coins, foundry, newest {Config.Rebirth.LOSES} islands`, C.red }, { "You keep", "Pets, gems, upgrades, skills", C.green } } do
 		local card = Kit.card(panel.body, { color = entry[3]:Lerp(C.ink, 0.35), size = UDim2.new(0.5, -8, 0, 66), pos = UDim2.new((i - 1) * 0.5, (i - 1) * 8, 0, 218) })
 		Kit.label(card, { text = entry[1], height = 18, size = UDim2.new(1, 0, 0, 28), pos = UDim2.fromOffset(0, 6) })
 		Kit.label(card, { text = entry[2], height = 14, font = Kit.Body, stroke = 0, size = UDim2.new(1, 0, 0, 24), pos = UDim2.fromOffset(0, 34) })
@@ -145,7 +186,7 @@ local function rebirth()
 		pos = UDim2.new(0, 0, 1, -62),
 		onClick = function()
 			if State.profile.coins >= Formulas.rebirthCost(State.profile.rebirths) then
-				Kit.confirm("Rebirth now? Your coins, islands and foundry reset, and everything you earn is multiplied from then on.", "Rebirth!", function()
+				Kit.confirm(`Rebirth now? You lose your coins, your foundry and your newest {Config.Rebirth.LOSES} islands, and everything you earn is multiplied from then on.`, "Rebirth!", function()
 					State.fire("Rebirth")
 				end)
 			end
@@ -236,27 +277,43 @@ local function foundry()
 end
 
 local function index()
-	local panel = Kit.panel("Index", { title = "Pet Index", icon = "book", color = C.green, size = UDim2.fromOffset(1010, 640) })
+	local panel = Kit.panel("Index", { title = "Pet Index", icon = "book", color = C.green, size = UDim2.fromOffset(1030, 640) })
 	local exclusive = #Config.Zones + 1 -- the last tab
 	local zoneIndex = 1
 	local refresh
-	local tabs = {}
-	local tabList = Kit.scroll(panel.body, { gap = 7, size = UDim2.new(0, 184, 1, 0) })
-	for i = 1, exclusive do
-		tabs[i] = Kit.button(tabList, {
-			text = "",
-			height = 16,
-			color = C.card,
-			order = i,
-			size = UDim2.new(1, 0, 0, 46),
-			onClick = function()
-				zoneIndex = i
-				refresh()
-			end,
-		})
+	local function petsIn(i)
+		if i < exclusive then
+			return Pets.ByIsland[i]
+		end
+		local list = {}
+		for _, id in Pets.Order do
+			if Pets.Defs[id].zone == 0 then
+				table.insert(list, id)
+			end
+		end
+		return list
 	end
-	local holder = Kit.make("Frame", { Name = "Grid", BackgroundTransparency = 1, Size = UDim2.new(1, -192, 1, -66), Position = UDim2.fromOffset(192, 0) }, panel.body)
-	local bar = Kit.bar(panel.body, { size = UDim2.new(1, -444, 0, 34), pos = UDim2.new(0, 200, 1, -44), color = C.green, height = 17 })
+	local function found(i)
+		local have, all = 0, petsIn(i)
+		for _, id in all do
+			have += if State.profile.index[id] then 1 else 0
+		end
+		return have, #all
+	end
+	local draw = Kit.islandPicker(panel.body, {
+		size = UDim2.new(0, 196, 1, 0),
+		extra = "Exclusive",
+		onPick = function(zone)
+			zoneIndex = zone
+			refresh()
+		end,
+		text = function(zone)
+			local have, all = found(zone)
+			return `{Config.Zones[zone].name}\n{have}/{all}`
+		end,
+	})
+	local holder = Kit.make("Frame", { Name = "Grid", BackgroundTransparency = 1, Size = UDim2.new(1, -204, 1, -66), Position = UDim2.fromOffset(204, 0) }, panel.body)
+	local bar = Kit.bar(panel.body, { size = UDim2.new(1, -456, 0, 34), pos = UDim2.new(0, 212, 1, -44), color = C.green, height = 17 })
 	local claim = Kit.button(panel.body, {
 		text = "",
 		icon = "gem",
@@ -268,30 +325,21 @@ local function index()
 			State.fire("ClaimIndex")
 		end,
 	})
-	local function petsIn(i)
-		if i < exclusive then
-			return Pets.ByEgg[i]
-		end
-		local list = {}
-		for _, id in Pets.Order do
-			if Pets.Defs[id].zone == 0 then
-				table.insert(list, id)
-			end
-		end
-		return list
-	end
-	local SOURCES = { shop = "STORE", starter = "STORE", pack = "STORE", star = "Star Pass", streak = "Login streak", meteor = "Titan Meteor" }
-	function refresh()
+	local SOURCES = {
+		shop = "STORE",
+		starter = "STORE",
+		pack = "STORE",
+		star = "Star Pass",
+		streak = "Login streak",
+		meteor = "Titan Meteor",
+		boss = "Giants",
+		chest = "Hidden chests",
+	}
+	function refresh(jump)
 		local profile = State.profile
-		for i, tab in tabs do
-			local have, all = 0, petsIn(i)
-			for _, id in all do
-				have += if profile.index[id] then 1 else 0
-			end
-			tab.set(`{if i < exclusive then Config.Zones[i].name else "Exclusive"}\n{have}/{#all}`, true, if i == zoneIndex then C.green else C.card)
-		end
+		draw(zoneIndex, jump == true)
 		Kit.clear(holder)
-		local grid = Kit.scroll(holder, { cell = UDim2.fromOffset(184, 214), gap = 9 })
+		local grid = Kit.scroll(holder, { cell = UDim2.fromOffset(184, 222), gap = 9 })
 		for order, id in petsIn(zoneIndex) do
 			local def = Pets.Defs[id]
 			local known = profile.index[id]
@@ -301,6 +349,7 @@ local function index()
 				hidden = not known and not paid, -- store pets are shown to everyone
 				name = if known or paid then id else "???",
 				text = if known then "Discovered" else SOURCES[def.source] or "Not found yet",
+				sub = if def.zone > 0 then Kit.oddsText({ id = id }) else nil,
 				tag = def.rarity,
 				onClick = if paid and not known
 					then function()
@@ -313,37 +362,72 @@ local function index()
 					else nil,
 			})
 		end
-		local found = Formulas.indexCount(profile.index)
+		local count = Formulas.indexCount(profile.index)
 		local milestone = Config.IndexMilestones[profile.indexClaimed + 1]
 		if milestone then
-			bar.set(found / milestone, `{math.min(found, milestone)} / {milestone} discovered`)
-			claim.set(`+{Format.number(milestone * Config.INDEX_GEMS)}, +2 tokens\n+5% power`, found >= milestone)
+			bar.set(count / milestone, `{math.min(count, milestone)} / {milestone} discovered`)
+			claim.set(`+{Format.number(milestone * Config.INDEX_GEMS)}, +2 tokens\n+5% power, +2% luck`, count >= milestone)
+			claim.label.TextSize = 14
 		else
 			bar.set(1, "Every milestone claimed!")
 			claim.set("Complete", false)
 		end
-		panel.info.Text = `{found}/{#Pets.Order} pets`
+		panel.info.Text = `{count}/{#Pets.Order} pets`
 	end
 	live(panel, { "index", "indexClaimed" }, refresh)
+	panel.onOpen = function()
+		refresh(true)
+	end
 end
 
+local TIERS = { [0] = "Off", "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret", "Divine" }
 local function settings()
-	local panel = Kit.panel("Settings", { title = "Settings", icon = "gear", color = C.grey, size = UDim2.fromOffset(560, 480) })
-	local names = { { "sfx", "Sound effects" }, { "autoFarm", "Pets attack automatically" }, { "otherPets", "Show other players' pets" }, { "trades", "Allow trade requests" } }
+	local panel = Kit.panel("Settings", { title = "Settings", icon = "gear", color = C.grey, size = UDim2.fromOffset(620, 620) })
+	local list = Kit.scroll(panel.body, { gap = 8, size = UDim2.new(1, 0, 1, -96) })
+	-- a list of choices makes a button that steps through them; without one it is an on/off switch
+	local rows = {
+		{ "autoRoll", "Roll automatically" },
+		{ "autoFarm", "Pets fight automatically" },
+		{ "autoEquip", "Equip stronger pets automatically" },
+		{ "autoRelease", "Turn plain repeats into coins, up to", { 0, 1, 2, 3, 4 } },
+		{ "cutscene", "Show a cutscene from", { 5, 6, 7, 8, 0 } },
+		{ "otherPets", "Show other players' pets" },
+		{ "trades", "Allow trade requests" },
+		{ "sfx", "Sound effects" },
+		{ "lowDetail", "Low detail, for slower devices" },
+	}
+	if Sound.hasMusic() then
+		table.insert(rows, 8, { "music", "Music" })
+	end
 	local toggles = {}
-	for order, entry in names do
-		local row = Kit.card(panel.body, { size = UDim2.new(1, 0, 0, 56), pos = UDim2.fromOffset(0, (order - 1) * 64) })
-		Kit.label(row, { text = entry[2], height = 20, size = UDim2.new(1, -140, 1, 0), pos = UDim2.fromOffset(16, 0), align = LEFT })
-		toggles[entry[1]] = Kit.button(row, {
+	for order, entry in rows do
+		local key, choices = entry[1], entry[3]
+		local row = Kit.card(list, { name = key, size = UDim2.new(1, 0, 0, 50), order = order })
+		Kit.label(row, { text = entry[2], height = 18, size = UDim2.new(1, -160, 1, 0), pos = UDim2.fromOffset(16, 0), align = LEFT })
+		local button = Kit.button(row, {
+			name = "Toggle",
 			text = "",
-			size = UDim2.fromOffset(90, 40),
-			pos = UDim2.new(1, -102, 0, 8),
+			height = 17,
+			size = UDim2.fromOffset(120, 38),
+			pos = UDim2.new(1, -130, 0, 6),
 			onClick = function()
-				State.fire("Setting", entry[1], not State.profile.settings[entry[1]])
+				local now = State.profile.settings[key]
+				if choices then
+					State.fire("Setting", key, choices[(table.find(choices, now) or 0) % #choices + 1])
+				else
+					State.fire("Setting", key, not now)
+				end
 			end,
 		})
+		toggles[key] = function(value)
+			if choices then
+				button.set(TIERS[value], true, if value == 0 then C.red else C.blue)
+			else
+				button.set(if value then "ON" else "OFF", true, if value then C.green else C.red)
+			end
+		end
 	end
-	Kit.label(panel.body, { text = "Have a code?", height = 20, size = UDim2.new(1, 0, 0, 28), pos = UDim2.fromOffset(4, 272), align = LEFT })
+	Kit.label(panel.body, { text = "Have a code?", height = 20, size = UDim2.new(1, 0, 0, 28), pos = UDim2.new(0, 4, 1, -90), align = LEFT })
 	local box = Kit.make("TextBox", {
 		BackgroundColor3 = C.ink,
 		Text = "",
@@ -353,30 +437,29 @@ local function settings()
 		TextSize = 22,
 		ClearTextOnFocus = false,
 		Size = UDim2.new(1, -170, 0, 52),
-		Position = UDim2.fromOffset(0, 306),
+		Position = UDim2.new(0, 0, 1, -56),
 	}, panel.body)
 	Kit.corner(box, 12)
 	Kit.button(panel.body, {
 		text = "Redeem",
 		color = C.green,
 		size = UDim2.fromOffset(156, 52),
-		pos = UDim2.new(1, -156, 0, 306),
+		pos = UDim2.new(1, -156, 1, -56),
 		onClick = function()
 			State.fire("Redeem", box.Text)
 			box.Text = ""
 		end,
 	})
 	live(panel, { "settings" }, function()
-		for key, toggle in toggles do
-			local on = State.profile.settings[key]
-			toggle.set(if on then "ON" else "OFF", true, if on then C.green else C.red)
+		for key, draw in toggles do
+			draw(State.profile.settings[key])
 		end
 	end)
 end
 
 local function dev()
 	local root = Kit.screen("Dev", 2)
-	local bar = Kit.make("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -14), Size = UDim2.fromOffset(230, 160) }, root)
+	local bar = Kit.make("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -14), Size = UDim2.fromOffset(230, 144) }, root)
 	Kit.make("UIGridLayout", {
 		CellSize = UDim2.fromOffset(70, 30),
 		CellPadding = UDim2.fromOffset(6, 6),
@@ -384,7 +467,7 @@ local function dev()
 		VerticalAlignment = Enum.VerticalAlignment.Bottom,
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, bar)
-	for order, name in { "Coins", "Gems", "Tokens", "Pets", "Weather", "Meteor", "Reset" } do
+	for order, name in { "Coins", "Gems", "Tokens", "Shards", "Pets", "Island", "Giant", "Weather", "Meteor", "Reset" } do
 		Kit.button(bar, {
 			text = name,
 			height = 14,

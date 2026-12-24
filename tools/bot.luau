@@ -165,7 +165,13 @@ function Bot.play(opts: any): any
 				bestRate, gemRate, kills, where = rate, perSec * avgGem * stats.gems, perSec, z
 			end
 		end
-		local bossShare = STEP / Config.Boss.EVERY
+		-- the giant only pays if this team can beat it alone and in time, and nothing else is earned meanwhile
+		local giantTime = Config.Boss.HP * hps[where] / (power * stats.boss)
+		local wins = giantTime < Config.Boss.LENGTH * 0.8
+		local bossShare = if wins then STEP / Config.Boss.EVERY else 0
+		if wins then
+			bestRate *= 1 - giantTime / Config.Boss.EVERY
+		end
 		clock += STEP
 		kinds += kills * STEP
 		p.mastery[tostring(where)] = (p.mastery[tostring(where)] or 0) + kills * STEP

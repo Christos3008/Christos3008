@@ -182,6 +182,7 @@ local function setParent(node, parent)
 		sig(parent, "ChildAdded"):fire(nil, node)
 	end
 end
+local EMPTY = { Adornee = true, Attachment0 = true, Attachment1 = true, PrimaryPart = true } -- properties that may be nil
 Node.__index = function(node, key)
 	local data = nodes[node]
 	if key == "Parent" then
@@ -231,11 +232,19 @@ Node.__index = function(node, key)
 	if not ok and string.find(tostring(value), "missing default") then
 		return nil
 	end
+	if EMPTY[key] then
+		return nil
+	end
 	error(`{key} is not a valid member of {data.class} "{node:GetFullName()}"`, 2)
 end
 Node.__newindex = function(node, key, value)
 	local data = nodes[node]
 	if key == "Parent" then
+		if data.placed and ctx() then -- a client that hides part of the map hides it only for itself
+			data.hidden = data.hidden or {}
+			data.hidden[ctx()] = value == nil
+			return
+		end
 		setParent(node, value)
 		return
 	end
@@ -366,10 +375,30 @@ function methods.GetPropertyChangedSignal(node, name)
 	return sig(node, `Changed_{name}`)
 end
 function methods.GetPivot(node)
-	return node.PrimaryPart.CFrame
+	local primary = raw(node).props.PrimaryPart
+	if primary then
+		return primary.CFrame
+	end
+	local first = methods.FindFirstChildOfClass(node, "Part") -- close enough to the middle of a small model
+	return if first then roblox.CFrame.new(first.CFrame.Position) else roblox.CFrame.identity
+end
+function methods.GetScale(node)
+	return raw(node).scale or 1
+end
+function methods.ScaleTo(node, scale)
+	assert(type(scale) == "number" and scale > 0, "scale must be positive")
+	local by, pivot = scale / (raw(node).scale or 1), methods.GetPivot(node)
+	raw(node).scale = scale
+	for _, part in node:GetDescendants() do
+		if part:IsA("BasePart") then
+			local offset = pivot:ToObjectSpace(part.CFrame)
+			part.Size *= by
+			part.CFrame = pivot * (offset - offset.Position + offset.Position * by)
+		end
+	end
 end
 function methods.PivotTo(node, target)
-	local pivot = node.PrimaryPart.CFrame
+	local pivot = methods.GetPivot(node)
 	for _, part in node:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.CFrame = target * pivot:ToObjectSpace(part.CFrame)
@@ -538,6 +567,7 @@ function Harness.build(path)
 		for _, child in real:GetChildren() do
 			local childNode = convert(child)
 			raw(childNode).parent = node
+			raw(childNode).placed = true
 			table.insert(raw(node).children, childNode)
 			walk(child, childNode)
 			table.insert(byReal, { child, childNode })
@@ -634,7 +664,38 @@ function Harness.build(path)
 		GetMouseLocation = function()
 			return roblox.Vector2.new(100, 100)
 		end,
+		GetLastInputType = function()
+			return if Harness.gamepad then roblox.Enum.UserInputType.Gamepad1 else roblox.Enum.UserInputType.MouseMovement
+		end,
 	})
+	local actions = {} -- [client] = { [name] = handler }
+	services.ContextActionService = plain({
+		BindAction = function(_, name, handler, _touch, ...)
+			assert(select("#", ...) > 0, "BindAction needs an input")
+			actions[ctx()] = actions[ctx()] or {}
+			actions[ctx()][name] = handler
+		end,
+		UnbindAction = function(_, name)
+			if actions[ctx()] then
+				actions[ctx()][name] = nil
+			end
+		end,
+	})
+	-- Presses or lets go of a key or gamepad button that was bound with BindAction.
+	function Harness.action(player, name, state)
+		local handler = actions[player] and actions[player][name]
+		if handler then
+			resume(newThread(handler, player), name, state, nil)
+		end
+		return handler ~= nil
+	end
+	services.GuiService = setmetatable({
+		SelectedObject = nil,
+		Select = function(_, object)
+			assert(isNode(object), "Select needs a GuiObject")
+		end,
+	}, nil)
+	services.TextChatService = create("TextChatService", roblox.Instance.new("TextChatService"))
 	services.PolicyService = plain({
 		GetPolicyInfoForPlayerAsync = function(_, player)
 			local restricted = Harness.restricted ~= nil and Harness.restricted[player.Name] == true

@@ -1,11 +1,15 @@
--- UI toolkit: one look for every button, panel, card and progress bar.
+-- UI toolkit: one look for every button, panel, card and progress bar: chunky, saturated, thick dark outlines.
 -- Everything is laid out on a 1280x720 canvas that is scaled to fit any screen.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Icons = require(ReplicatedStorage.Shared.Icons)
 local PetModel = require(ReplicatedStorage.Shared.PetModel)
 local Pets = require(ReplicatedStorage.Shared.Pets)
@@ -14,19 +18,19 @@ local Sound = require(script.Parent.Sound)
 local Kit = {}
 local rgb = Color3.fromRGB
 Kit.Colors = {
-	ink = rgb(24, 20, 52),
-	panel = rgb(52, 46, 112),
-	card = rgb(82, 74, 160),
-	cardDark = rgb(40, 35, 88),
+	ink = rgb(16, 12, 36),
+	panel = rgb(46, 38, 110),
+	card = rgb(84, 70, 176),
+	cardDark = rgb(34, 27, 84),
 	white = rgb(255, 255, 255),
-	soft = rgb(206, 204, 246),
-	green = rgb(84, 214, 92),
-	red = rgb(255, 82, 100),
-	blue = rgb(62, 156, 255),
-	gold = rgb(255, 184, 40),
-	purple = rgb(168, 98, 255),
-	pink = rgb(255, 108, 182),
-	teal = rgb(44, 208, 196),
+	soft = rgb(210, 206, 250),
+	green = rgb(72, 224, 72),
+	red = rgb(255, 66, 88),
+	blue = rgb(40, 148, 255),
+	gold = rgb(255, 180, 22),
+	purple = rgb(172, 82, 255),
+	pink = rgb(255, 88, 176),
+	teal = rgb(22, 212, 200),
 	grey = rgb(124, 122, 156),
 }
 local C = Kit.Colors
@@ -119,7 +123,7 @@ function Kit.label(parent, opts)
 		LayoutOrder = opts.order or 0,
 	}, parent)
 	if opts.stroke ~= 0 then
-		make("UIStroke", { Thickness = opts.stroke or 2, Color = C.ink }, label)
+		make("UIStroke", { Thickness = opts.stroke or 2.4, Color = C.ink }, label)
 	end
 	return label
 end
@@ -142,7 +146,7 @@ function Kit.button(parent, opts)
 		ZIndex = opts.z or 1,
 	}, parent)
 	Kit.corner(button, radius)
-	Kit.stroke(button, 3)
+	Kit.stroke(button, 3.5)
 	local face = make("Frame", { Name = "Face", BackgroundColor3 = color, Size = UDim2.new(1, 0, 1, -LIP) }, button)
 	Kit.corner(face, radius)
 	shade(face, rgb(214, 204, 232))
@@ -293,6 +297,14 @@ function Kit.panel(name, opts)
 		Kit.tween(scale, { Scale = 1 })
 		Kit.tween(blur, { Size = 14 }, FAST)
 		Sound.play("open")
+		if UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1 then
+			GuiService:Select(frame)
+		end
+		ContextActionService:BindAction("ClosePanel", function(_, state)
+			if state == Enum.UserInputState.Begin then
+				panel.close()
+			end
+		end, false, Enum.KeyCode.ButtonB)
 	end
 	function panel.close()
 		if not panel.isOpen then
@@ -300,6 +312,8 @@ function Kit.panel(name, opts)
 		end
 		panel.isOpen = false
 		current = nil
+		GuiService.SelectedObject = nil
+		ContextActionService:UnbindAction("ClosePanel")
 		frame.Visible = false
 		Kit.tween(blur, { Size = 0 }, FAST)
 		if panel.onClose then
@@ -350,7 +364,134 @@ function Kit.petView(parent, pet, opts)
 	return view, model
 end
 
--- A clickable pet tile. opts: name, size, order, equipped, text, tag, onClick, hidden, selected
+local FINISH_ICONS = { Shiny = "gem", Golden = "coin", Rainbow = "star", Inverted = "crown" }
+-- "1 in 2,500,000" as printed on every pet, or where an exclusive comes from.
+function Kit.oddsText(pet)
+	local x = Formulas.oneIn(pet)
+	return if x then Format.oneIn(x) else "Exclusive"
+end
+
+-- A turning fan of light.
+function Kit.rays(parent, color, opts)
+	opts = opts or {}
+	local fan = make("Frame", {
+		Name = "Rays",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = opts.pos or UDim2.fromScale(0.5, 0.42),
+		Size = opts.size or UDim2.fromScale(1.3, 1.3),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		ZIndex = opts.z or 1,
+	}, parent)
+	for i = 0, 6 do
+		local beam = make("Frame", {
+			BackgroundColor3 = if i % 2 == 0 then color else color:Lerp(C.white, 0.45),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, 0, 0, opts.width or 22),
+			Rotation = i * 180 / 7,
+		}, fan)
+		make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.3), NumberSequenceKeypoint.new(1, 1) }) }, beam)
+	end
+	Kit.tween(fan, { Rotation = 180 }, TweenInfo.new(12, Enum.EasingStyle.Linear))
+	return fan
+end
+-- Little squares flying out of the middle.
+function Kit.burst(parent, color, count, reach, pos)
+	for i = 1, count do
+		local angle, size = i / count * math.pi * 2 + math.random() * 0.5, math.random(8, 18)
+		local bit = make("Frame", {
+			Name = "Bit",
+			BackgroundColor3 = if i % 3 == 0 then C.white else color,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = pos or UDim2.fromScale(0.5, 0.42),
+			Size = UDim2.fromOffset(size, size),
+			Rotation = math.random(0, 90),
+			ZIndex = 6,
+		}, parent)
+		Kit.corner(bit, 4)
+		local far = reach * (0.6 + math.random() * 0.4)
+		Kit.tween(
+			bit,
+			{ Position = bit.Position + UDim2.fromOffset(math.cos(angle) * far, math.sin(angle) * far), BackgroundTransparency = 1, Rotation = bit.Rotation + 200, Size = UDim2.fromOffset(2, 2) },
+			TweenInfo.new(0.7 + math.random() * 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		)
+		task.delay(1.05, bit.Destroy, bit)
+	end
+end
+-- Moving rainbow colours for the rarest things.
+function Kit.rainbow(object)
+	local keys = {}
+	for i = 0, 6 do
+		table.insert(keys, ColorSequenceKeypoint.new(i / 6, Color3.fromHSV(i / 6 % 1, 0.62, 1)))
+	end
+	return make("UIGradient", { Name = "Rainbow", Color = ColorSequence.new(keys), Rotation = 15 }, object)
+end
+
+-- World tabs above a list of that world's islands. opts: size, extra (name of one more tab), onPick(zone), text(zone), enabled(zone).
+-- The extra tab is picked as zone #Config.Zones + 1. Returns draw(selected zone).
+function Kit.islandPicker(parent, opts)
+	local world = 1
+	local extra = #Config.Zones + 1
+	local holder = make("Frame", { Name = "Picker", BackgroundTransparency = 1, Size = opts.size }, parent)
+	local count = #Config.Worlds + (if opts.extra then 1 else 0)
+	local tabs = {}
+	local list = Kit.scroll(holder, { gap = 7, size = UDim2.new(1, 0, 1, -46), pos = UDim2.fromOffset(0, 46) })
+	local rows, selected = {}, 1
+	local draw
+	local tones = { C.gold, C.pink, C.purple, C.teal }
+	for i = 1, count do
+		tabs[i] = Kit.button(holder, {
+			name = `World{i}`,
+			text = if i <= #Config.Worlds then tostring(i) else "★",
+			height = 20,
+			color = tones[i],
+			size = UDim2.new(1 / count, -5, 0, 40),
+			pos = UDim2.new((i - 1) / count, 1, 0, 0),
+			onClick = function()
+				world = i
+				if i > #Config.Worlds then
+					opts.onPick(extra)
+				else
+					draw(selected)
+				end
+			end,
+		})
+	end
+	for i = 1, Config.PER_WORLD do
+		rows[i] = Kit.button(list, {
+			name = `Island{i}`,
+			text = "",
+			height = 15,
+			color = C.card,
+			order = i,
+			size = UDim2.new(1, 0, 0, 44),
+			onClick = function()
+				opts.onPick((world - 1) * Config.PER_WORLD + i)
+			end,
+		})
+	end
+	function draw(pick, jump)
+		selected = pick
+		if jump then
+			world = if pick == extra then count else Config.worldOf(pick)
+		end
+		for i, tab in tabs do
+			tab.set(tab.label.Text, true, if i == world then tones[i] else tones[i]:Lerp(C.ink, 0.55))
+		end
+		for i, row in rows do
+			local zone = (world - 1) * Config.PER_WORLD + i
+			row.frame.Visible = world <= #Config.Worlds
+			if world <= #Config.Worlds then
+				local open = not opts.enabled or opts.enabled(zone)
+				row.set(opts.text(zone), open, if zone == selected then C.green else C.card)
+			end
+		end
+	end
+	return draw
+end
+
+-- A clickable pet tile. opts: name, size, order, equipped, text, sub, tag, onClick, hidden, selected
 function Kit.petCard(parent, pet, opts)
 	local rarity = Config.Rarities[Pets.Defs[pet.id].rarity]
 	local tone = if opts.hidden then rarity.color:Lerp(C.ink, 0.72) else rarity.color
@@ -373,12 +514,21 @@ function Kit.petCard(parent, pet, opts)
 		)
 		Kit.corner(glow, 60)
 	end
-	local big = opts.name ~= nil -- roomy cards also show the pet's name
-	Kit.petView(card, pet, { size = UDim2.new(1, 0, 1, if big then -66 else -16), pos = UDim2.fromOffset(0, if big then 20 else 0), hidden = opts.hidden, z = 2 })
-	if big then
-		Kit.label(card, { name = "PetName", text = opts.name, height = 16, size = UDim2.new(1, -8, 0, 20), pos = UDim2.new(0, 4, 1, -47), z = 3 })
+	if rarity.order >= 8 and not opts.hidden then
+		Kit.rainbow(card.UIStroke)
+		card.UIStroke.Color = C.white
+		card.UIStroke.Thickness = 4
 	end
-	Kit.label(card, { text = opts.text or "", height = if big then 19 else 16, size = UDim2.new(1, -4, 0, 22), pos = UDim2.new(0, 2, 1, -26), z = 3 })
+	local big = opts.name ~= nil -- roomy cards also show the pet's name
+	local lift = if opts.sub then 18 else 0
+	Kit.petView(card, pet, { size = UDim2.new(1, 0, 1, if big then -66 - lift else -16), pos = UDim2.fromOffset(0, if big then 20 else 0), hidden = opts.hidden, z = 2 })
+	if big then
+		Kit.label(card, { name = "PetName", text = opts.name, height = 16, size = UDim2.new(1, -8, 0, 20), pos = UDim2.new(0, 4, 1, -47 - lift), z = 3 })
+	end
+	Kit.label(card, { text = opts.text or "", height = if big then 19 else 16, size = UDim2.new(1, -4, 0, 22), pos = UDim2.new(0, 2, 1, -26 - lift), z = 3 })
+	if opts.sub then
+		Kit.label(card, { name = "Sub", text = opts.sub, height = 13, font = Kit.Body, color = C.soft, stroke = 1.5, size = UDim2.new(1, -4, 0, 16), pos = UDim2.new(0, 2, 1, -23), z = 3 })
+	end
 	if opts.tag then
 		Kit.label(card, { text = opts.tag, height = if big then 17 else 13, color = rarity.color:Lerp(C.white, 0.45), size = UDim2.new(1, 0, 0, 18), pos = UDim2.fromOffset(0, 3), z = 3 })
 	end
@@ -390,16 +540,27 @@ function Kit.petCard(parent, pet, opts)
 		Kit.icon(dot, icon, { size = UDim2.fromScale(1, 1) })
 		x += 25
 	end
-	if pet.v == "Golden" then
-		badge(rgb(255, 236, 150), "coin")
-	elseif pet.v == "Rainbow" then
-		badge(rgb(255, 160, 240), "star")
+	if pet.v then
+		badge(Config.Variants[pet.v].color:Lerp(C.white, 0.25), FINISH_ICONS[pet.v])
 	end
 	if pet.m then
 		badge(Config.Mutations[pet.m].color:Lerp(C.ink, 0.35), "meteor")
 	end
 	if pet.lock then
 		badge(C.ink, "lock")
+	end
+	if pet.s then
+		Kit.label(card, {
+			name = "Size",
+			text = string.upper(pet.s),
+			height = if big then 18 else 14,
+			color = Config.Sizes[pet.s].color,
+			align = Enum.TextXAlignment.Left,
+			size = UDim2.fromOffset(60, 18),
+			pos = UDim2.new(0, 6, 1, if big then -66 - lift else -42),
+			z = 4,
+		}).Rotation =
+			-8
 	end
 	if opts.equipped then
 		local tick = make("Frame", { Name = "Equipped", BackgroundColor3 = C.green, Size = UDim2.fromOffset(24, 24), Position = UDim2.new(1, -28, 0, 4), ZIndex = 4 }, card)

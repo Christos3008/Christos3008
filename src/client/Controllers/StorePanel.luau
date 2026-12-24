@@ -296,7 +296,7 @@ function StorePanel.start()
 			Kit.petView(card, { id = wide.pet }, { size = UDim2.fromOffset(270, 250), pos = UDim2.fromOffset(4, 6) })
 			Kit.label(card, { text = wide.name, height = 36, stroke = 3, size = UDim2.new(1, -300, 0, 46), pos = UDim2.fromOffset(284, 20), align = LEFT })
 			Kit.label(card, {
-				text = "Only in this store, never in an egg. It grows with you on every new island.",
+				text = "Only in this store, never from a roll. It grows with you on every new island.",
 				height = 17,
 				font = Kit.Body,
 				stroke = 0,

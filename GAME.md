@@ -1,6 +1,6 @@
 # Starfall Isles
 
-A Roblox pet simulator and tycoon. Open `StarfallIsles.rbxlx` in Roblox Studio and press **Play**.
+A Roblox RNG game with pets, islands and a tycoon. Press the big **ROLL** button for a random pet, let your team fight monsters, and work through 36 islands in 3 worlds. Open `StarfallIsles.rbxl` in Roblox Studio and press **Play**.
 
 ## Before you publish
 
@@ -39,64 +39,69 @@ Rewarded ads only work once Roblox accepts the game for them (public, 2,000+ vis
 
 ### Rules the game follows
 
-- Roblox wants the odds of paid randomness shown as percentages. The egg window does that with the player's own luck included. Keep it.
+- Roblox wants the odds of paid randomness shown as percentages. The Odds window (next to the ROLL button) does that, as "1 in X" and as a percentage, with the player's own luck included. Keep it.
 - Some countries restrict paid random items. The game asks Roblox about each player and hides everything that sells luck, random pets or Luck Potions where it isn't allowed.
 - Roblox also says who may trade bought things. Players without that permission can't trade, because gems and luck can be bought. Store, pack and Star Pass pets can never be traded.
-- Eggs and coins can't be bought with Robux.
+- Rolling is always free. Rolls, coins and Boss Shards can't be bought with Robux.
 
 ## How long it lasts
 
-A simulated player who plays sensibly and pays nothing reaches Celestial Reach, the last island, after about **117 hours** of play. With every pass it takes about 72 hours.
+A simulated player who plays sensibly and pays nothing reaches Genesis Core, the last island, after about **120 hours** of play (119 to 122 in three runs). That is 5 days without a break. With every pass it takes about 63 hours. It is an estimate: real players will differ.
 
 | Island | Reached after | | Island | Reached after |
 | --- | --- | --- | --- | --- |
-| Coral Cove | 3 min | | Sugar Summit | 11 h |
-| Amber Dunes | 6 min | | Storm Spire | 20 h |
-| Frostpeak | 15 min | | Haunted Hollow | 35 h |
-| Ember Caldera | 55 min | | Neon City | 69 h |
-| Glowcap Mire | 2 h 20 min | | Celestial Reach | 117 h |
-| Prism Hollow | 5 h 40 min | | | |
+| 2 Coral Cove | 4 min | | 13 Blossom Court (world 2) | 22 h |
+| 3 Amber Dunes | 14 min | | 16 Toybox Town | 37 h |
+| 4 Frostpeak | 36 min | | 20 Jade Temple | 53 h |
+| 5 Ember Caldera | 1 h 35 min | | 25 Lunar Base (world 3) | 69 h |
+| 7 Prism Hollow | 4 h 40 min | | 30 Viking Fjord | 97 h |
+| 10 Haunted Hollow | 12 h | | 36 Genesis Core | 120 h |
 
-To change it, edit the island prices in `Config.Zones` and run `lune run tools/simulate`.
+To make it shorter or longer, run `lune run tools/tune <hours>` and paste the two lines it prints into `src/shared/Config.luau`.
 
-## Egg odds
+## Roll odds
 
-At normal luck. Change them in `Config.Rarities`.
+At normal luck. Every island's pets are rarer than the last one's, and every new island makes the player luckier for good.
 
-| Tier | Chance | Power |
-| --- | --- | --- |
-| Common | 60% | x1 |
-| Uncommon | 28% | x2 |
-| Rare | 10% | x4 |
-| Epic | 1.8% | x9 |
-| Legendary | 0.19% | x25 |
-| Mythic | 0.01% | x90 |
-| Secret | 0.0005% | x400 |
-| Divine | 0.00004% | x2,000 |
+| Tier | Island 1 | Island 36 | Power |
+| --- | --- | --- | --- |
+| Common | 1 in 1.7 | 1 in 1.5 | x1 |
+| Uncommon | 1 in 3.6 | 1 in 3.1 | x2 |
+| Rare | 1 in 10 | 1 in 1.1 million | x4 |
+| Epic | 1 in 56 | 1 in 21 million | x9 |
+| Legendary | 1 in 526 | 1 in 636 million | x25 |
+| Mythic | 1 in 10,000 | 1 in 39 billion | x90 |
+| Secret | 1 in 200,000 | 1 in 2.5 trillion | x400 |
+| Divine | 1 in 2.5 million | 1 in 103 trillion | x2,000 |
 
-A Legendary is guaranteed after 400 hatches without one. Luck raises Rare and above, the rarest tiers most.
+On top of that every pull can be special, and the odds multiply: Shiny 1 in 25, Golden 1 in 200, Rainbow 1 in 2,500, Inverted 1 in 100,000, Big 1 in 50, Huge 1 in 5,000.
+
+Every 10th roll has 2x luck and every 100th has 5x. A Legendary or better is guaranteed after 400 pets without one. Change all of this in `Config.Rarities`, `Config.Variants`, `Config.Sizes` and `Config.Roll`.
 
 ## How it plays
 
 | System | What it does |
 | --- | --- |
-| Crystals | Pets attack by themselves; tapping adds damage and picks the target |
-| Pets | 118 pets, each with its own shape: 12 eggs with 8 pets each, one per tier, and 22 exclusives. Levels, Golden and Rainbow fusing, 3 weather mutations |
-| Islands | 12 islands, each with one egg themed to it |
-| Foundry | A personal plot with 10 machines that earn while you play and while you're offline |
-| Rebirth | Resets coins, islands and foundry for a permanent multiplier and Star Tokens |
-| Skill tree | 78 skills on 6 branches, bought with Star Tokens from rebirths, meteors and the Pet Index |
-| Events | Five kinds of weather, and a co-op Titan Meteor every 8 minutes |
-| Rewards | 45-step quest line, Star Pass, daily quests, login streak, playtime gifts, pet index, codes |
+| Rolling | Free, every 3 seconds at first and faster with upgrades. Auto Roll costs 20 gems. Rare pulls get a cutscene, and the rarest are announced to the whole server |
+| Pets | 324 pets, each with its own shape: 36 islands with 8 each, one per tier, and 36 exclusives. Levels, fusing (Shiny, Golden, Rainbow), 8 enchants, 9 weather mutations |
+| Monsters | Pets fight by themselves; tapping adds damage and picks the target. Each island has its own monster in 4 kinds, plus a giant that visits every 5 minutes and drops Boss Shards for enchanting |
+| Islands | 36 islands in 3 worlds joined by portals. Each has mastery stars and a hidden chest that opens once a day |
+| Foundry | A personal plot with 30 machines on 3 decks that earn while you play and while you're offline |
+| Rebirth | Costs the coins, the foundry and the newest 6 islands, and gives a permanent multiplier and Star Tokens |
+| Skill tree | 234 skills on 18 branches, one page per world |
+| Events | 15 kinds of weather, and a co-op Titan Meteor every 8 minutes |
+| Rewards | 138-step quest line, Star Pass, daily quests, login streak, playtime gifts, 60 index milestones, codes |
 | Social | Trading, gifting, friend bonus, trails and auras, global leaderboards |
 
-Codes: `STARFALL`, `RELEASE`, `METEOR` (edit in `Config.Codes`).
+Codes: `STARFALL`, `RELEASE`, `METEOR`, `ROLL`, `DREAMTIDE`, `BEYOND` (edit in `Config.Codes`).
+
+There is no music yet. To add it, put the ids of tracks you may use into `Config.Music`, one per world. A music switch then appears in the settings.
 
 ## Changing things
 
 - `src/shared/Config.luau`: every price, chance, reward and timer
-- `src/shared/Pets.luau`: the pets, their tiers and colours; `PetLooks.luau` draws each one
-- `src/shared/EggModel.luau`: the eggs
+- `src/shared/Pets.luau`: the pets, their tiers and colours; the `PetLooks` files draw each one
+- `src/shared/MonsterModel.luau` and `MachineModel.luau`: the monsters and the foundry machines
 - `src/shared/Skills.luau`: the skill tree
 - `src/shared/Catalog.luau`: the Robux store
 - `src/shared/StarPass.luau`: Star Pass levels and rewards
@@ -110,7 +115,7 @@ You can edit directly in Studio. To rebuild from source instead (this overwrites
 
 ```
 lune run tools/bake-map                 # only if the map or zone colours changed
-rojo build -o StarfallIsles.rbxlx
+rojo build -o StarfallIsles.rbxl
 lune run tests/run                      # plays the built file with simulated players
 lune run tools/simulate 125 7           # estimates progression (hours to play, random seed)
 ```

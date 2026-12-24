@@ -18,6 +18,9 @@ local C = Kit.Colors
 local make = Kit.make
 local player = Players.LocalPlayer
 Hud.coinTarget = nil
+-- Everything that announces itself at the top of the screen, in one column.
+Hud.stack = make("Frame", { Name = "Feed", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), Size = UDim2.fromOffset(640, 300) })
+make("UIListLayout", { Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, Hud.stack)
 
 local function currency(parent, icon, color, order, onPlus)
 	local pill = make("Frame", { BackgroundColor3 = C.cardDark, Size = UDim2.fromOffset(200, 46), LayoutOrder = order }, parent)
@@ -71,13 +74,13 @@ local MENU = {
 	{ "Upgrades", "arrow", C.gold },
 	{ "Islands", "island", C.teal },
 	{ "Rebirth", "star", C.purple },
-	{ "Foundry", "factory", C.green },
+	{ "Foundry", "factory", C.red },
 	{ "Rewards", "gift", C.blue },
-	{ "Index", "book", C.red },
+	{ "Index", "book", C.green },
 	{ "Trade", "trade", C.teal },
 	{ "Star", "star", C.gold, "Star Pass" },
 	{ "Style", "crown", C.pink },
-	{ "Store", "cart", C.gold },
+	{ "Store", "cart", C.red },
 }
 
 local function canClaimSomething()
@@ -217,7 +220,7 @@ function Hud.start()
 		local done = State.profile.mainProgress >= def.goal
 		questText.Text = def.text
 		questHint.Text = def.hint or "Keep going, you're getting stronger!"
-		questReward.Text = `+{def.gems}`
+		questReward.Text = `+{Format.number(def.gems)}`
 		questBar.set(State.profile.mainProgress / def.goal, if done then "TAP TO CLAIM!" else `{Format.number(State.profile.mainProgress)} / {Format.number(def.goal)}`)
 		questStroke.Color = if done then C.green else C.ink
 		quest.BackgroundColor3 = if done then C.green:Lerp(C.ink, 0.45) else C.panel
@@ -276,41 +279,10 @@ function Hud.start()
 		potionTiles[id] = button
 	end
 
-	-- auto farm toggle
-	local farm
-	farm = Kit.button(root, {
-		name = "AutoFarm",
-		icon = "sword",
-		text = "",
-		color = C.green,
-		size = UDim2.fromOffset(176, 52),
-		anchor = Vector2.new(0.5, 1),
-		pos = UDim2.new(0.5, -95, 1, -14),
-		onClick = function()
-			State.fire("Setting", "autoFarm", not State.profile.settings.autoFarm)
-		end,
-	})
-	Kit.button(root, {
-		name = "Hub",
-		icon = "home",
-		text = "Hub",
-		color = C.blue,
-		size = UDim2.fromOffset(176, 52),
-		anchor = Vector2.new(0.5, 1),
-		pos = UDim2.new(0.5, 95, 1, -14),
-		onClick = function()
-			State.fire("Teleport", "hub")
-		end,
-	})
-	State.watch({ "settings" }, function()
-		local on = State.profile.settings.autoFarm
-		farm.set(if on then "Auto: ON" else "Auto: OFF", true, if on then C.green else C.red)
-	end)
-
-	-- notifications
-	local feed = make("Frame", { Name = "Feed", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 66), Size = UDim2.fromOffset(600, 200) }, root)
-	make("UIListLayout", { Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, feed)
-	local count = 0
+	-- notifications, below the giant's health and rare-roll banners when there are any
+	local feed = Hud.stack
+	feed.Parent = root
+	local count = 10
 	local live = {}
 	function Hud.notify(text, style)
 		count += 1
@@ -357,7 +329,7 @@ function Hud.start()
 		local weather = State.weather()
 		weatherRow.Visible = weather ~= nil
 		if weather then
-			weatherLabel.Text = `{weather.id} {Format.time((workspace:GetAttribute("WeatherEnds") or now) - now)}`
+			weatherLabel.Text = `{weather.icon} {weather.id} {Format.time((workspace:GetAttribute("WeatherEnds") or now) - now)}`
 		end
 		local luckLeft = (workspace:GetAttribute("ServerLuckEnds") or 0) - now
 		luckRow.Visible = luckLeft > 0
@@ -380,7 +352,7 @@ function Hud.start()
 		dots.Rebirth.Visible = profile.coins >= Formulas.rebirthCost(profile.rebirths)
 		dots.Skills.Visible = false
 		for _, skill in Skills.List do
-			if skill.cost <= profile.tokens and Skills.canBuy(profile.skills, skill.id) then
+			if skill.cost <= profile.tokens and Skills.canBuy(profile.skills, skill.id, profile.bestZone) then
 				dots.Skills.Visible = true
 				break
 			end

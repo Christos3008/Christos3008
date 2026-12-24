@@ -1,0 +1,425 @@
+-- Draws the monsters (the server only keeps an invisible block for each), tapping, health bars, damage numbers,
+-- knock-outs, the giant's boss bar and flying loot.
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Format)
+local MonsterModel = require(ReplicatedStorage.Shared.MonsterModel)
+local Hud = require(script.Parent.Hud)
+local Kit = require(script.Parent.Kit)
+local Sound = require(script.Parent.Sound)
+local State = require(script.Parent.State)
+
+local MonsterFx = {}
+local player = Players.LocalPlayer
+local monsters = {} -- [id] = entry
+local falling = {} -- knocked out, still on screen for a moment
+local effects = 0
+local C = Kit.Colors
+local random = Random.new()
+local coinPool, coinCount = {}, 0
+local drawn -- folder for the models
+local SEE = 230
+local KNOCKOUT = 0.45
+
+function MonsterFx.find(id)
+	return monsters[id]
+end
+
+-- models are recycled: every island's foes look the same each time ------------------
+local spare = {} -- ["zone/kind"] = { visual }
+local function takeVisual(zone, kind, scale)
+	local name = `{zone}/{kind}`
+	local list = spare[name]
+	local visual = list and table.remove(list)
+	if not visual then
+		local model = MonsterModel.build(zone, kind)
+		-- offsets are from the point on the ground below the monster. It is drawn standing on y = -1 and grows around its pivot.
+		local pivot = model:GetPivot().Position
+		model:ScaleTo(scale)
+		local ground = CFrame.new(pivot + (Vector3.new(0, -1, 0) - pivot) * scale)
+		visual = { name = name, model = model, parts = {}, offsets = {} }
+		for _, part in model:GetChildren() do
+			if part:IsA("BasePart") then
+				part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+				table.insert(visual.parts, part)
+				table.insert(visual.offsets, ground:ToObjectSpace(part.CFrame))
+			end
+		end
+	end
+	visual.model.Parent = drawn
+	return visual
+end
+local function giveVisual(visual)
+	local list = spare[visual.name] or {}
+	spare[visual.name] = list
+	if #list < 10 then
+		visual.model.Parent = nil
+		table.insert(list, visual)
+	else
+		visual.model:Destroy()
+	end
+end
+
+local function anchorAt(position, life)
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Transparency = 1
+	part.Size = Vector3.one
+	part.Position = position
+	part.Parent = workspace.CurrentCamera
+	Debris:AddItem(part, life)
+	return part
+end
+
+local function floatText(position, text, color, size)
+	if effects > 24 then
+		return
+	end
+	effects += 1
+	local anchor = anchorAt(position + Vector3.new(random:NextNumber(-1.5, 1.5), 0, random:NextNumber(-1.5, 1.5)), 0.8)
+	local gui = Kit.make("BillboardGui", { Size = UDim2.fromOffset(200, size + 10), AlwaysOnTop = true, MaxDistance = 140, LightInfluence = 0 }, anchor)
+	Kit.label(gui, { text = text, color = color, height = size, stroke = 3 })
+	Kit.tween(gui, { StudsOffsetWorldSpace = Vector3.new(0, 4, 0) }, TweenInfo.new(0.7, Enum.EasingStyle.Back, Enum.EasingDirection.Out))
+	task.delay(0.8, function()
+		effects -= 1
+	end)
+end
+
+local TITLE = { Captain = C.red, Golden = C.gold, Giant = C.pink }
+local function healthBar(entry)
+	if entry.kind == "Giant" then
+		return -- it has the big bar at the top of the screen
+	end
+	if not entry.bar then
+		local gui = Kit.make("BillboardGui", {
+			Name = "Health",
+			Size = UDim2.fromScale(6.5, 2.2),
+			StudsOffsetWorldSpace = Vector3.new(0, entry.height * 0.5 + 1.8, 0),
+			MaxDistance = 110,
+			LightInfluence = 0,
+			Adornee = entry.body,
+		}, entry.body)
+		if TITLE[entry.kind] then
+			local title = Kit.label(gui, { text = MonsterModel.name(entry.zone, entry.kind), color = TITLE[entry.kind], size = UDim2.fromScale(1, 0.45) })
+			title.TextScaled = true
+		end
+		local back = Kit.make("Frame", { BackgroundColor3 = C.ink, Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1, 0.5) }, gui)
+		Kit.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, back)
+		Kit.make("UIStroke", { Thickness = 2, Color = C.ink }, back)
+		local fill = Kit.make("Frame", { BackgroundColor3 = C.green, Size = UDim2.fromScale(1, 1) }, back)
+		Kit.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, fill)
+		local label = Kit.label(back, { z = 2 })
+		label.TextScaled = true
+		entry.bar = { fill = fill, label = label }
+	end
+	local fraction = math.clamp(entry.hp / entry.maxHp, 0, 1)
+	entry.bar.fill.Size = UDim2.fromScale(math.max(0.04, fraction), 1)
+	entry.bar.fill.BackgroundColor3 = C.red:Lerp(C.green, fraction)
+	entry.bar.label.Text = Format.number(math.ceil(entry.hp))
+end
+
+local function poof(entry)
+	if effects > 24 then
+		return
+	end
+	local anchor = anchorAt(entry.position + Vector3.new(0, 2, 0), 1.4)
+	local burst = Kit.make("ParticleEmitter", {
+		Color = ColorSequence.new(entry.color, C.white),
+		LightEmission = 0.5,
+		Size = NumberSequence.new(1.3, 0),
+		Lifetime = NumberRange.new(0.4, 0.9),
+		Speed = NumberRange.new(9, 22),
+		SpreadAngle = Vector2.new(180, 180),
+		Acceleration = Vector3.new(0, -30, 0),
+		Rate = 0,
+	}, anchor)
+	burst:Emit(if entry.kind == "Giant" then 70 else 16)
+end
+
+local function add(thing)
+	local id = thing:GetAttribute("MonsterId")
+	local body = if thing:IsA("BasePart") then thing else thing.PrimaryPart or thing:WaitForChild("Part", 5)
+	if not id or not body then
+		return
+	end
+	local kind, zone = thing:GetAttribute("Kind"), thing:GetAttribute("Zone")
+	local def = Config.Monsters[kind]
+	local entry = {
+		id = id,
+		kind = kind,
+		zone = zone,
+		thing = thing,
+		body = body,
+		position = Vector3.new(body.Position.X, 0, body.Position.Z),
+		radius = math.max(body.Size.X, body.Size.Z) * 0.5 + 0.4,
+		height = body.Size.Y,
+		scale = if def then def.scale elseif kind == "Giant" then 5 else nil, -- nil: the meteor, which looks like itself
+		hp = thing:GetAttribute("HP"),
+		maxHp = thing:GetAttribute("MaxHP"),
+		color = if zone > 0 then Config.Zones[zone].accent else body.Color,
+		facing = random:NextNumber(0, 6.28),
+		phase = random:NextNumber(0, 6.28),
+		hitAt = 0,
+		born = os.clock(),
+		bar = nil,
+		visual = nil,
+	}
+	monsters[id] = entry
+	thing:GetAttributeChangedSignal("HP"):Connect(function()
+		local hp = thing:GetAttribute("HP")
+		local lost = entry.hp - hp
+		entry.hp = hp
+		healthBar(entry)
+		if lost > 0 then
+			entry.hitAt = os.clock()
+			if player:GetAttribute("Target") == id then
+				floatText(body.Position + Vector3.new(0, entry.height * 0.4, 0), Format.number(lost), if random:NextNumber() < 0.12 then C.gold else C.white, 24)
+				Sound.play("hit")
+			end
+		end
+	end)
+	if entry.hp < entry.maxHp or TITLE[kind] then
+		healthBar(entry)
+	end
+end
+
+local function flyCoins(root, gui, position)
+	local camera = workspace.CurrentCamera
+	local point, visible = camera:WorldToScreenPoint(position)
+	if not visible then
+		return
+	end
+	local scale = root:FindFirstChildOfClass("UIScale").Scale
+	local inset = gui.AbsolutePosition
+	local from = UDim2.fromOffset((point.X - inset.X) / scale, (point.Y - inset.Y) / scale)
+	local target = Hud.coinTarget
+	local to = UDim2.fromOffset((target.AbsolutePosition.X + 24 * scale - inset.X) / scale, (target.AbsolutePosition.Y + 22 * scale - inset.Y) / scale)
+	for i = 1, 3 do
+		local coin = table.remove(coinPool)
+		if not coin then
+			if coinCount >= 15 then
+				return
+			end
+			coinCount += 1
+			coin = Kit.icon(root, "coin", { size = UDim2.fromOffset(34, 34), anchor = Vector2.new(0.5, 0.5) })
+		end
+		coin.Visible = true
+		coin.Position = from + UDim2.fromOffset(random:NextInteger(-34, 34), random:NextInteger(-34, 34))
+		local tween = Kit.tween(coin, { Position = to }, TweenInfo.new(0.45 + i * 0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.In))
+		tween.Completed:Connect(function()
+			coin.Visible = false
+			table.insert(coinPool, coin)
+		end)
+	end
+end
+
+-- Hops, turns, flinches and knock-outs, all in one go per frame.
+local function animate()
+	local parts, frames = {}, {}
+	local mark =
+		Kit.make("Highlight", { Name = "TargetMark", FillTransparency = 1, OutlineColor = C.white, OutlineTransparency = 0.1, DepthMode = Enum.HighlightDepthMode.Occluded, Enabled = false }, drawn)
+	local sort = 0
+	RunService.Heartbeat:Connect(function(dt)
+		table.clear(parts)
+		table.clear(frames)
+		local clock = os.clock()
+		local eye = workspace.CurrentCamera.CFrame.Position
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local hero = if root then root.Position else eye
+		sort += dt
+		local check = sort > 0.3
+		if check then
+			sort = 0
+		end
+		local targetId = player:GetAttribute("Target")
+		local marked = nil
+		for id, entry in monsters do
+			if entry.scale then
+				if check then
+					local near = (entry.position - eye).Magnitude < SEE
+					if near and not entry.visual then
+						entry.visual = takeVisual(entry.zone, entry.kind, entry.scale)
+					elseif not near and entry.visual then
+						giveVisual(entry.visual)
+						entry.visual = nil
+					end
+				end
+				local visual = entry.visual
+				if visual then
+					local offset = hero - entry.position
+					local fighting = id == targetId
+					if offset.Magnitude < 60 or fighting then
+						local want = math.atan2(-offset.X, -offset.Z)
+						local gap = (want - entry.facing + math.pi) % (math.pi * 2) - math.pi
+						entry.facing += gap * math.min(1, dt * 5)
+					end
+					if fighting then
+						marked = visual.model
+					end
+					local size = entry.scale
+					local t = clock * (if size > 3 then 1.6 else 3.4) + entry.phase
+					local hop = math.max(0, math.sin(t)) * 0.55 * math.sqrt(size)
+					local flinch = math.max(0, 1 - (clock - entry.hitAt) / 0.18)
+					local grow = math.min(1, (clock - entry.born) / 0.35)
+					local at = CFrame.new(entry.position + Vector3.new(0, hop - (1 - grow) * size * 2.5, 0))
+						* CFrame.Angles(0, entry.facing, 0)
+						* CFrame.Angles(flinch * 0.22, 0, math.sin(t * 0.5) * 0.05)
+						* CFrame.new(0, 0, flinch * 0.6)
+					for i, part in visual.parts do
+						table.insert(parts, part)
+						table.insert(frames, at * visual.offsets[i])
+					end
+				end
+			end
+		end
+		for i = #falling, 1, -1 do -- knocked out: up, over and gone
+			local entry = falling[i]
+			local t = (clock - entry.diedAt) / KNOCKOUT
+			if t >= 1 then
+				giveVisual(entry.visual)
+				table.remove(falling, i)
+			else
+				local at = CFrame.new(entry.position + entry.away * t * 14 + Vector3.new(0, math.sin(t * math.pi * 0.8) * 9, 0)) * CFrame.Angles(0, entry.facing, 0) * CFrame.Angles(t * 7, 0, t * 3)
+				for k, part in entry.visual.parts do
+					table.insert(parts, part)
+					table.insert(frames, at * entry.visual.offsets[k])
+				end
+			end
+		end
+		if mark.Adornee ~= marked then
+			mark.Adornee = marked
+			mark.Enabled = marked ~= nil
+		end
+		if #parts > 0 then
+			workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+		end
+	end)
+end
+
+-- the giant's name and health at the top of the screen
+local function bossBar()
+	local row = Kit.make("Frame", { Name = "Boss", BackgroundTransparency = 1, Size = UDim2.fromOffset(560, 62), LayoutOrder = 1, Visible = false }, Hud.stack)
+	local title = Kit.label(row, { name = "Title", height = 24, stroke = 3.5, color = C.gold, size = UDim2.new(1, 0, 0, 30) })
+	local bar = Kit.bar(row, { size = UDim2.new(1, 0, 0, 28), pos = UDim2.fromOffset(0, 32), color = C.red, height = 17 })
+	while true do
+		task.wait(0.15)
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local here = nil
+		if root then
+			for _, entry in monsters do
+				if entry.kind == "Giant" and (entry.position - root.Position).Magnitude < 150 then
+					here = entry
+				end
+			end
+		end
+		row.Visible = here ~= nil
+		if here then
+			local left = (workspace:GetAttribute(`Giant{here.zone}`) or 0) - State.now()
+			title.Text = `{MonsterModel.name(here.zone, "Giant")}   {Format.time(left)}`
+			bar.set(here.hp / here.maxHp, `{Format.number(here.hp)} / {Format.number(here.maxHp)}`)
+		end
+	end
+end
+
+function MonsterFx.start()
+	local folder = workspace:WaitForChild("Monsters")
+	drawn = Instance.new("Folder")
+	drawn.Name = "MonsterModels"
+	drawn.Parent = workspace
+	folder.ChildAdded:Connect(add)
+	folder.ChildRemoved:Connect(function(thing)
+		local id = thing:GetAttribute("MonsterId")
+		local entry = id and monsters[id]
+		if entry then
+			monsters[id] = nil
+			local eye = workspace.CurrentCamera.CFrame.Position
+			if entry.visual then
+				if thing:GetAttribute("Beaten") and (entry.position - eye).Magnitude < 150 then
+					local away = Vector3.new(entry.position.X - eye.X, 0, entry.position.Z - eye.Z)
+					entry.away = if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis
+					entry.diedAt = os.clock()
+					table.insert(falling, entry)
+					poof(entry)
+				else
+					giveVisual(entry.visual)
+				end
+			elseif not entry.scale then
+				poof(entry)
+			end
+		end
+	end)
+	for _, thing in folder:GetChildren() do
+		task.spawn(add, thing)
+	end
+	animate()
+	task.spawn(bossBar)
+
+	local root, gui = Kit.screen("LootFx", 3)
+	State.on("Loot", function(list)
+		local total = 0
+		for index, item in list do
+			total += item.c
+			if index <= 3 then
+				floatText(item.p + Vector3.new(0, 4, 0), `+{Format.number(item.c)}`, C.gold, if item.big then 44 else 26)
+				if item.g > 0 then
+					floatText(item.p + Vector3.new(0, 6, 0), `+{Format.number(item.g)} 💎`, C.blue, 26)
+				end
+				flyCoins(root, gui, item.p)
+			end
+		end
+		if total > 0 then
+			Sound.play("coin")
+			Sound.play("shatter")
+		end
+	end)
+
+	-- tapping: click, hold, or touch a monster
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { folder }
+	local function tapAt(ray)
+		local hit = workspace:Raycast(ray.Origin, ray.Direction * 400, params)
+		local thing = hit and (if hit.Instance:GetAttribute("MonsterId") then hit.Instance else hit.Instance:FindFirstAncestorOfClass("Model"))
+		local id = thing and thing:GetAttribute("MonsterId")
+		if id then
+			State.fire("Tap", id)
+		end
+	end
+	local holding = false
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 and not processed then
+			holding = true
+			while holding do
+				local mouse = UserInputService:GetMouseLocation()
+				tapAt(workspace.CurrentCamera:ViewportPointToRay(mouse.X, mouse.Y))
+				task.wait(0.14)
+			end
+		elseif input.KeyCode == Enum.KeyCode.ButtonR2 and not processed then -- gamepads hit whatever the pets are on
+			local id = player:GetAttribute("Target")
+			if id then
+				State.fire("Tap", id)
+			end
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			holding = false
+		end
+	end)
+	UserInputService.TouchTapInWorld:Connect(function(position, processed)
+		if not processed then
+			tapAt(workspace.CurrentCamera:ScreenPointToRay(position.X, position.Y)) -- touch positions exclude the top bar
+		end
+	end)
+end
+
+return MonsterFx

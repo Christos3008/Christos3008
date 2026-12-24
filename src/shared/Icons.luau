@@ -154,11 +154,28 @@ local BUILD: { [string]: (Add) -> () } = {
 			add("Round", v(0.36, 0.36, 0.36), at(i * 0.77, 0.95, 0), rgb(255, 80, 110))
 		end
 	end,
-	egg = function(add)
-		add("Round", v(1.9, 2.4, 1.9), at(), rgb(255, 240, 214))
-		for i, p in { { -0.4, 0.4 }, { 0.45, 0.1 }, { -0.15, -0.55 }, { 0.3, 0.8 } } do
-			add("Round", v(0.5, 0.5, 0.3), at(p[1], p[2], -0.78), if i % 2 == 0 then rgb(255, 140, 180) else rgb(110, 200, 255))
+	dice = function(add)
+		local tilt = turn(0.42, 0.7, 0)
+		add("Block", v(2, 2, 2), tilt, rgb(250, 250, 255))
+		add("Round", v(0.62, 0.62, 0.16), tilt * at(0, 0, -1), rgb(255, 70, 100))
+		for _, p in { { -0.55, -0.55 }, { 0.55, 0.55 }, { 0, 0 } } do
+			add("Round", v(0.16, 0.42, 0.42), tilt * at(1, p[1], p[2]), rgb(50, 46, 84))
+			add("Round", v(0.16, 0.42, 0.42), tilt * at(-1, p[1], p[2]), rgb(50, 46, 84))
 		end
+		for _, x in { -0.5, 0.5 } do
+			for _, z in { -0.5, 0.5 } do
+				add("Round", v(0.42, 0.16, 0.42), tilt * at(x, 1, z), rgb(50, 46, 84))
+			end
+		end
+	end,
+	chest = function(add)
+		add("Block", v(2.3, 1.2, 1.5), at(0, -0.5, 0), WOOD)
+		add("Cylinder", v(2.3, 1.5, 1.5), at(0, 0.15, 0), rgb(176, 116, 66))
+		for _, x in { -0.8, 0.8 } do
+			add("Block", v(0.3, 1.3, 1.62), at(x, -0.45, 0), GOLD)
+			add("Cylinder", v(0.3, 1.62, 1.62), at(x, 0.15, 0), GOLD)
+		end
+		add("Block", v(0.55, 0.6, 0.2), at(0, 0, -0.82), GOLD)
 	end,
 	bag = function(add)
 		add("Round", v(2, 2.2, 1.3), at(0, -0.15, 0), rgb(214, 130, 74))

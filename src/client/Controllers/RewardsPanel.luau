@@ -16,7 +16,7 @@ end
 
 function RewardsPanel.start()
 	local player = Players.LocalPlayer
-	local panel = Kit.panel("Rewards", { title = "Rewards", icon = "gift", color = C.red })
+	local panel = Kit.panel("Rewards", { title = "Rewards", icon = "gift", color = C.red, size = UDim2.fromOffset(1010, 580) })
 	local updates = {}
 
 	Kit.label(panel.body, { text = "Daily login", height = 20, size = UDim2.fromOffset(300, 24), pos = UDim2.fromOffset(4, 0), align = LEFT })
@@ -25,8 +25,8 @@ function RewardsPanel.start()
 			text = "",
 			color = C.card,
 			height = 16,
-			size = UDim2.fromOffset(112, 92),
-			pos = UDim2.fromOffset(4 + (day - 1) * 121, 30),
+			size = UDim2.fromOffset(130, 92),
+			pos = UDim2.fromOffset(4 + (day - 1) * 139, 30),
 			onClick = function()
 				State.fire("ClaimStreak")
 			end,
@@ -48,8 +48,8 @@ function RewardsPanel.start()
 	Kit.label(panel.body, { text = "Daily quests", height = 20, size = UDim2.fromOffset(300, 24), pos = UDim2.fromOffset(4, 136), align = LEFT })
 	for slot = 1, 3 do
 		local row = Kit.card(panel.body, { size = UDim2.new(1, -4, 0, 54), pos = UDim2.fromOffset(4, 166 + (slot - 1) * 62) })
-		local text = Kit.label(row, { height = 18, size = UDim2.fromOffset(310, 54), pos = UDim2.fromOffset(14, 0), align = LEFT })
-		local bar = Kit.bar(row, { size = UDim2.fromOffset(300, 24), pos = UDim2.fromOffset(330, 15) })
+		local text = Kit.label(row, { height = 18, size = UDim2.fromOffset(410, 54), pos = UDim2.fromOffset(14, 0), align = LEFT })
+		local bar = Kit.bar(row, { size = UDim2.fromOffset(320, 24), pos = UDim2.fromOffset(440, 15) })
 		local button = Kit.button(row, {
 			text = "",
 			height = 17,
@@ -75,9 +75,9 @@ function RewardsPanel.start()
 		local card = Kit.button(panel.body, {
 			text = "",
 			color = C.card,
-			height = 16,
-			size = UDim2.fromOffset(132, 84),
-			pos = UDim2.fromOffset(4 + (slot - 1) * 142, 384),
+			height = 15,
+			size = UDim2.fromOffset(100, 84),
+			pos = UDim2.fromOffset(4 + (slot - 1) * 108, 384),
 			onClick = function()
 				State.fire("ClaimGift", slot)
 			end,

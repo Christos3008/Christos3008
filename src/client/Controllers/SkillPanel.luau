@@ -1,6 +1,8 @@
--- The skill tree: six branches around a centre. Drag to move, scroll or use the buttons to zoom.
+-- The skill tree: three pages, one per world, each with six branches around a centre. Drag to move, scroll or use the
+-- buttons to zoom.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local Config = require(ReplicatedStorage.Shared.Config)
 local Skills = require(ReplicatedStorage.Shared.Skills)
 local Kit = require(script.Parent.Kit)
 local State = require(script.Parent.State)
@@ -14,7 +16,7 @@ local CANVAS = 2000
 local HALF = CANVAS / 2
 
 local function place(skill)
-	local angle = math.rad(-90 + (skill.branch - 1) * 60)
+	local angle = math.rad(-90 + (skill.branch - 1) % Skills.PER_PAGE * 60)
 	local out = Vector2.new(math.cos(angle), math.sin(angle))
 	local side = Vector2.new(-out.Y, out.X)
 	return Vector2.new(HALF, HALF) + out * (FIRST + skill.y * STEP) + side * skill.x * SPREAD
@@ -43,14 +45,20 @@ function SkillPanel.start()
 	end
 
 	local selected = nil
+	local page = 1
+	-- each page is its own layer of the canvas
+	local layers = {}
+	for i in Skills.Pages do
+		layers[i] = make("Frame", { Name = `Page{i}`, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = i == 1 }, canvas)
+	end
 	local dragged = false
 	local refresh
 	local lines, nodes = {}, {}
 	for index, branch in Skills.Branches do
-		local angle = math.rad(-90 + (index - 1) * 60)
+		local angle = math.rad(-90 + (index - 1) % Skills.PER_PAGE * 60)
 		local at = Vector2.new(HALF, HALF) + Vector2.new(math.cos(angle), math.sin(angle)) * (FIRST + 10 * STEP - 12)
 		Kit.label(
-			canvas,
+			layers[(index - 1) // Skills.PER_PAGE + 1],
 			{ text = string.upper(branch.name), height = 34, stroke = 3, color = branch.color, size = UDim2.fromOffset(240, 44), anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromOffset(at.X, at.Y) }
 		)
 	end
@@ -64,7 +72,7 @@ function SkillPanel.start()
 			Position = UDim2.fromOffset((at.X + from.X) / 2, (at.Y + from.Y) / 2),
 			Size = UDim2.fromOffset(gap.Magnitude, 8),
 			Rotation = math.deg(math.atan2(gap.Y, gap.X)),
-		}, canvas)
+		}, layers[skill.page])
 		Kit.corner(line, 4)
 		lines[skill.id] = line
 	end
@@ -81,7 +89,7 @@ function SkillPanel.start()
 		local node = make(
 			"TextButton",
 			{ Name = skill.id, Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(at.X, at.Y), Size = UDim2.fromOffset(size, size), ZIndex = 2 },
-			canvas
+			layers[skill.page]
 		)
 		Kit.corner(node, if skill.big then 22 else size / 2)
 		local ring = Kit.stroke(node, 4)
@@ -151,6 +159,24 @@ function SkillPanel.start()
 			end,
 		})
 	end
+	local tabs = {}
+	for i, def in Skills.Pages do
+		tabs[i] = Kit.button(view, {
+			name = `Page{i}`,
+			text = def.name,
+			height = 17,
+			size = UDim2.fromOffset(150, 42),
+			pos = UDim2.fromOffset(12 + (i - 1) * 158, 12),
+			z = 5,
+			onClick = function()
+				page = i
+				for k, layer in layers do
+					layer.Visible = k == i
+				end
+				refresh()
+			end,
+		})
+	end
 	Kit.label(view, { text = "Drag to explore", height = 15, color = C.soft, size = UDim2.fromOffset(160, 24), pos = UDim2.new(0, 14, 1, -32), align = LEFT, z = 5 })
 
 	-- the side card
@@ -182,10 +208,14 @@ function SkillPanel.start()
 		if not panel.isOpen then
 			return
 		end
-		local owned, tokens = State.profile.skills, State.profile.tokens
+		local owned, tokens, best = State.profile.skills, State.profile.tokens, State.profile.bestZone
+		for i, tab in tabs do
+			local open = best >= Skills.Pages[i].zone
+			tab.set(if open then Skills.Pages[i].name else `Island {Skills.Pages[i].zone}`, true, if i == page then C.purple elseif open then C.blue else C.grey)
+		end
 		local count = 0
 		for id, node in nodes do
-			local has, open = owned[id] ~= nil, Skills.canBuy(owned, id)
+			local has, open = owned[id] ~= nil, Skills.canBuy(owned, id, best)
 			local tone = node.branch.color
 			if has then
 				count += 1
@@ -216,8 +246,8 @@ function SkillPanel.start()
 			if owned[skill.id] then
 				note.Text = "Learned. This stays with you through every rebirth."
 				learn.set("Learned", false)
-			elseif not Skills.canBuy(owned, skill.id) then
-				note.Text = `Learn {Skills.ById[skill.req].name} first.`
+			elseif not Skills.canBuy(owned, skill.id, best) then
+				note.Text = if best < Skills.Pages[skill.page].zone then `Reach {Config.Zones[Skills.Pages[skill.page].zone].name} to open this page.` else `Learn {Skills.ById[skill.req].name} first.`
 				learn.set(`{skill.cost} tokens`, false)
 			else
 				note.Text = if tokens >= skill.cost then "Ready to learn!" else "Get Star Tokens from rebirths, meteors and the Pet Index."
@@ -225,7 +255,7 @@ function SkillPanel.start()
 			end
 		else
 			name.Text = "Pick a skill"
-			effect.Text = "78 skills, 6 paths"
+			effect.Text = `{#Skills.List} skills, {#Skills.Branches} paths`
 			note.Text = "Get Star Tokens from rebirths, meteors and the Pet Index."
 		end
 		Kit.clear(bonuses)
@@ -233,7 +263,7 @@ function SkillPanel.start()
 		for stat, text in Skills.Stats do
 			if totals[stat] > 0 then
 				order += 1
-				local sale = stat == "eggSale" or stat == "machineSale"
+				local sale = stat == "machineSale"
 				Kit.label(bonuses, {
 					text = if sale then `{math.round(totals[stat] * 100)}% {text[1]}` elseif text[2] then `+{math.round(totals[stat] * 100)}% {text[1]}` else `+{totals[stat]} {text[1]}`,
 					height = 15,
@@ -250,7 +280,7 @@ function SkillPanel.start()
 	panel.onOpen = function()
 		refresh()
 	end
-	State.watch({ "skills", "tokens" }, function()
+	State.watch({ "skills", "tokens", "bestZone" }, function()
 		refresh()
 	end)
 end

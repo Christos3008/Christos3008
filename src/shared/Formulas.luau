@@ -244,6 +244,22 @@ local function pick(list: any, special: number, rng: () -> number): string?
 	end
 	return best
 end
+-- The exact chance of every entry: a roll that is good enough for two of them gets the rarer one.
+function Formulas.finishOdds(list: any, special: number): { { id: string, chance: number } }
+	local out = {}
+	for id, def in list do
+		if def.chance then
+			table.insert(out, { id = id, chance = math.min(0.5, def.chance * special) })
+		end
+	end
+	table.sort(out, function(a, b)
+		return a.chance > b.chance
+	end)
+	for i = 1, #out - 1 do
+		out[i].chance -= out[i + 1].chance
+	end
+	return out
+end
 function Formulas.rollVariant(rng: () -> number, special: number): string?
 	return pick(Config.Variants, special, rng)
 end
