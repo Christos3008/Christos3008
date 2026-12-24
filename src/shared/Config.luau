@@ -2,7 +2,7 @@
 -- Every balance number in the game lives here. Tune freely, then run `lune run tools/simulate`.
 local Config = {}
 
-Config.VERSION = 4
+Config.VERSION = 5
 Config.MAX_PLAYERS = 12
 
 export type Zone = {
@@ -21,6 +21,16 @@ export type Zone = {
 }
 local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
+end
+
+-- Each island of worlds 2 and 3 is this many times richer and tougher than the one before it.
+Config.LATE = { hp = 5.4, coins = 5, egg = 5.6 }
+local lateHp, lateCoins, lateEgg = 120e9, 2.15e9, 800e9
+local function late(name: string, color: Color3, accent: Color3, rock: Color3, material: Enum.Material, egg: string, blurb: string, water: Color3?): Zone
+	lateHp *= Config.LATE.hp
+	lateCoins *= Config.LATE.coins
+	lateEgg *= Config.LATE.egg
+	return { name = name, color = color, accent = accent, rock = rock, material = material, cost = 0, hp = lateHp, coins = lateCoins, egg = egg, eggCost = lateEgg, blurb = blurb, water = water }
 end
 
 -- hp / coins are for a SMALL crystal; other crystal kinds multiply them.
@@ -185,6 +195,31 @@ Config.Zones = {
 		eggCost = 800_000_000_000,
 		blurb = "The edge of the sky.",
 	},
+	-- Worlds 2 and 3. Their hp, coins and egg prices grow by the numbers in Config.LATE; `cost` comes from `lune run tools/tune`.
+	late("Blossom Court", rgb(255, 196, 216), rgb(255, 111, 159), rgb(140, 90, 94), Enum.Material.Grass, "Blossom Egg", "Petals fall here all year round.", nil),
+	late("Primal Jungle", rgb(95, 158, 74), rgb(255, 176, 46), rgb(107, 90, 68), Enum.Material.LeafyGrass, "Fossil Egg", "Mind the footprints. They are fresh.", nil),
+	late("Plunder Bay", rgb(232, 210, 154), rgb(255, 77, 77), rgb(122, 92, 72), Enum.Material.Sand, "Pirate Egg", "X marks several spots.", rgb(47, 168, 184)),
+	late("Toybox Town", rgb(111, 195, 255), rgb(255, 210, 63), rgb(224, 87, 79), Enum.Material.SmoothPlastic, "Toy Egg", "Wind it up and stand back.", rgb(255, 154, 208)),
+	late("Clockwork Keep", rgb(166, 124, 82), rgb(255, 179, 71), rgb(90, 70, 54), Enum.Material.Metal, "Brass Egg", "Every hour, on the hour.", rgb(255, 217, 160)),
+	late("Harvest Hills", rgb(217, 184, 74), rgb(232, 85, 47), rgb(138, 101, 64), Enum.Material.Ground, "Barnyard Egg", "Fresh air and very large vegetables.", nil),
+	late("Midnight Carnival", rgb(74, 47, 110), rgb(255, 79, 139), rgb(51, 33, 77), Enum.Material.Pavement, "Carnival Egg", "The show never closes.", rgb(255, 211, 92)),
+	late("Jade Temple", rgb(79, 163, 122), rgb(255, 210, 74), rgb(74, 94, 88), Enum.Material.Cobblestone, "Jade Egg", "The idols moved. You are sure of it.", rgb(111, 255, 196)),
+	late("Olympus Heights", rgb(238, 240, 246), rgb(111, 183, 255), rgb(185, 178, 160), Enum.Material.Marble, "Marble Egg", "Please wipe your sandals.", nil),
+	late("Storybook Wood", rgb(123, 191, 106), rgb(176, 107, 255), rgb(110, 79, 58), Enum.Material.LeafyGrass, "Storybook Egg", "Once upon a time, you arrived.", rgb(90, 74, 140)),
+	late("Toxic Works", rgb(92, 102, 80), rgb(180, 255, 46), rgb(60, 66, 56), Enum.Material.Concrete, "Toxic Egg", "The glowing puddles are not a drink.", rgb(157, 255, 58)),
+	late("Dragonkeep", rgb(109, 116, 136), rgb(255, 90, 60), rgb(72, 76, 92), Enum.Material.Cobblestone, "Royal Egg", "Long live whoever is in charge.", nil),
+	late("Lunar Base", rgb(201, 204, 216), rgb(127, 216, 255), rgb(139, 143, 158), Enum.Material.Concrete, "Lunar Egg", "One small step for your pets.", rgb(184, 228, 255)),
+	late("Rust Planet", rgb(194, 96, 58), rgb(125, 255, 176), rgb(125, 61, 40), Enum.Material.Sandstone, "Martian Egg", "The locals come in peace. Mostly.", rgb(125, 255, 176)),
+	late("Melody Meadows", rgb(143, 214, 192), rgb(255, 95, 168), rgb(90, 74, 134), Enum.Material.Grass, "Melody Egg", "Everything here is in tune.", rgb(255, 159, 208)),
+	late("Origami Vale", rgb(246, 239, 226), rgb(255, 107, 94), rgb(200, 183, 156), Enum.Material.Limestone, "Paper Egg", "Fold along the dotted line.", rgb(159, 216, 255)),
+	late("Feast Street", rgb(255, 179, 92), rgb(255, 77, 61), rgb(140, 82, 54), Enum.Material.Brick, "Bento Egg", "Come hungry.", rgb(255, 207, 106)),
+	late("Viking Fjord", rgb(159, 184, 200), rgb(255, 184, 74), rgb(94, 110, 124), Enum.Material.Snow, "Rune Egg", "Sing loudly. The mountains like it.", rgb(168, 220, 255)),
+	late("Golden Savanna", rgb(224, 184, 88), rgb(255, 138, 60), rgb(147, 112, 63), Enum.Material.Grass, "Savanna Egg", "Best seen at sunrise.", nil),
+	late("Void Abyss", rgb(44, 33, 68), rgb(180, 92, 255), rgb(26, 18, 48), Enum.Material.Basalt, "Void Egg", "It looks back.", rgb(154, 77, 255)),
+	late("Chrono Ruins", rgb(184, 168, 120), rgb(92, 224, 216), rgb(110, 100, 80), Enum.Material.Sandstone, "Hourglass Egg", "You were here tomorrow.", rgb(143, 244, 236)),
+	late("Heavenly Gates", rgb(255, 244, 216), rgb(255, 212, 92), rgb(216, 200, 160), Enum.Material.Marble, "Halo Egg", "Speak softly, sing sweetly.", rgb(255, 242, 176)),
+	late("Glitch Zone", rgb(42, 42, 60), rgb(0, 255, 156), rgb(28, 28, 42), Enum.Material.Neon, "G1itch Egg", "H?ve a n1ce d@y.", rgb(255, 46, 230)),
+	late("Genesis Core", rgb(253, 246, 255), rgb(255, 159, 74), rgb(91, 74, 138), Enum.Material.Glacier, "Genesis Egg", "Where everything started.", rgb(255, 233, 160)),
 } :: { Zone }
 
 -- World layout shared by the map baker, server and client.
@@ -194,8 +229,36 @@ Config.PLOT_RING = 205
 Config.PLOT_SIZE = 56
 Config.METEOR_POS = Vector3.new(0, 0, -62)
 Config.SPAWN_POS = Vector3.new(0, 4, 40)
+-- Three worlds of twelve islands. Each world is its own chain, far from the others.
+Config.PER_WORLD = 12
+Config.WORLD_GAP = 4000
+Config.Worlds = {
+	{ name = "Starfall Isles", color = rgb(255, 224, 110), blurb = "Meadows, volcanoes and the edge of the sky" },
+	{ name = "Dreamtide", color = rgb(255, 130, 190), blurb = "Pirates, dinosaurs, toys and old legends" },
+	{ name = "The Beyond", color = rgb(150, 120, 255), blurb = "Past the moon, where nothing is ordinary" },
+}
+Config.ARRIVAL_RADIUS = 56
+function Config.worldOf(zone: number): number
+	return math.max(0, zone - 1) // Config.PER_WORLD + 1
+end
 function Config.zoneCenter(index: number): Vector3
-	return Vector3.new(0, 0, 290 + 240 * (index - 1))
+	return Vector3.new((Config.worldOf(index) - 1) * Config.WORLD_GAP, 0, 290 + 240 * ((index - 1) % Config.PER_WORLD))
+end
+-- Where a portal drops you in worlds 2 and 3.
+function Config.arrivalCenter(world: number): Vector3
+	return Vector3.new((world - 1) * Config.WORLD_GAP, 0, 120)
+end
+-- Portals stand on the hub, either side of the path to the islands.
+function Config.portalCFrame(world: number): CFrame
+	local position = Vector3.new(if world == 2 then -40 else 40, 0, 82)
+	return CFrame.lookAt(position, Vector3.new(0, 0, 40))
+end
+-- The world a point is in, and the island there (0 between islands and on the hub).
+function Config.locate(position: Vector3): (number, number)
+	local world = math.clamp(math.floor(position.X / Config.WORLD_GAP + 0.5) + 1, 1, #Config.Worlds)
+	local row = math.floor((position.Z - 170) / 240) + 1
+	local inside = row >= 1 and row <= Config.PER_WORLD and math.abs(position.X - (world - 1) * Config.WORLD_GAP) < 150
+	return world, if inside then (world - 1) * Config.PER_WORLD + row else 0
 end
 -- One big egg per island: egg n stands on island n.
 function Config.eggPosition(egg: number): Vector3
@@ -205,6 +268,11 @@ end
 Config.POND_RADIUS = 15
 function Config.pondPosition(zone: number): Vector3
 	return Config.zoneCenter(zone) + Vector3.new(50, 0, 34)
+end
+-- Every island hides one chest somewhere on its hills.
+function Config.chestPosition(zone: number): Vector3
+	local angle = math.rad(({ 70, 250, 110, 290, 215, 330 })[zone % 6 + 1] + (zone * 37) % 19)
+	return Config.zoneCenter(zone) + Vector3.new(math.sin(angle), 0, math.cos(angle)) * (Config.ZONE_RADIUS - 9)
 end
 function Config.plotCFrame(index: number): CFrame
 	local angle = math.rad(42.5 + (index - 1) * 25) -- leaves the +Z side free for the island chain

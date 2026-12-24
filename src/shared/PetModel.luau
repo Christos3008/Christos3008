@@ -1,7 +1,12 @@
 --!strict
 -- Turns the drawings in PetLooks into models made of smooth primitives, so the game needs no uploaded meshes.
 local Config = require(script.Parent.Config)
-local PetLooks = require(script.Parent.PetLooks)
+local PetLooks = table.clone(require(script.Parent.PetLooks))
+for _, more in { require(script.Parent.PetLooksDream), require(script.Parent.PetLooksBeyond) } do
+	for name, draw in more do
+		PetLooks[name] = draw
+	end
+end
 local Pets = require(script.Parent.Pets)
 local PetModel = {}
 
