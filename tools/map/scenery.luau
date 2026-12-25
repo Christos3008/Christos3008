@@ -317,12 +317,12 @@ function D.rock(g, at, s, _, _, rock)
 	part(g, "Round", v(4.2, 0.9, 3.6) * s, at * CFrame.new(-0.1 * s, 2.9 * s, 0) * CFrame.Angles(0.2, 0, 0.12), rgb(120, 176, 96), LEAF, GHOST)
 end
 function D.tuft(g, at, s, a)
-	for i = 0, 3 do
+	for i = 0, 2 do
 		part(
 			g,
 			"Round",
-			v(0.35, 1.9, 0.5) * s,
-			at * CFrame.new(math.cos(i * 1.6) * 0.4, 0.6 * s, math.sin(i * 1.6) * 0.4) * CFrame.Angles(math.sin(i * 1.6) * 0.4, 0, -math.cos(i * 1.6) * 0.4),
+			v(0.5, 2, 0.6) * s,
+			at * CFrame.new(math.cos(i * 2.1) * 0.4, 0.6 * s, math.sin(i * 2.1) * 0.4) * CFrame.Angles(math.sin(i * 2.1) * 0.45, 0, -math.cos(i * 2.1) * 0.45),
 			a,
 			LEAF,
 			GHOST
@@ -331,11 +331,10 @@ function D.tuft(g, at, s, a)
 end
 function D.flower(g, at, s, a)
 	part(g, "Block", v(0.15, 1.6, 0.15) * s, at * CFrame.new(0, 0.7 * s, 0), rgb(84, 170, 84), nil, GHOST)
-	for i = 0, 4 do
-		local t = i / 5 * math.pi * 2
-		part(g, "Round", v(0.55, 0.22, 0.55) * s, at * CFrame.new(math.cos(t) * 0.42 * s, 1.55 * s, math.sin(t) * 0.42 * s), a, nil, GHOST)
+	for i = 0, 1 do -- four petals
+		part(g, "Round", v(0.6, 0.24, 1.6) * s, at * CFrame.new(0, (1.55 + i * 0.03) * s, 0) * CFrame.Angles(0, i * math.pi / 2, 0), a, nil, GHOST)
 	end
-	part(g, "Round", v(0.42, 0.34, 0.42) * s, at * CFrame.new(0, 1.62 * s, 0), rgb(255, 214, 80), nil, GHOST)
+	part(g, "Ball", v(0.46, 0.46, 0.46) * s, at * CFrame.new(0, 1.62 * s, 0), rgb(255, 214, 80), nil, GHOST)
 end
 function D.lily(g, at, s)
 	part(g, "Round", v(3, 0.2, 2.8) * s, at, rgb(86, 184, 96), nil, GHOST)

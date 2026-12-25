@@ -2,6 +2,7 @@
 local roblox = require("@lune/roblox")
 local Kit = require("./kit")
 local Scenery = require("./scenery")
+local Dressing = require("./dressing")
 local Instance, CFrame, Vector3, Color3, Enum, UDim2 = roblox.Instance, roblox.CFrame, roblox.Vector3, roblox.Color3, roblox.Enum, roblox.UDim2
 local v, rgb = Vector3.new, Color3.fromRGB
 local M = Enum.Material
@@ -363,18 +364,7 @@ local function stage(g, i, zone)
 	disc(stand, e, 7.6, 2.75, 0.6, built[4], M.SmoothPlastic, GHOST)
 	disc(stand, e, 6.8, 2.9, 0.6, zone.accent:Lerp(WHITE, 0.2), M.Neon, GHOST)
 	local home = CFrame.lookAt(e, v(Config.zoneCenter(i).X, 0, Config.zoneCenter(i).Z))
-	for k = 0, 17 do -- the halo
-		local t = k / 18 * math.pi * 2
-		part(
-			stand,
-			"Block",
-			v(4.1, 1.7, 1.7),
-			home * CFrame.new(math.sin(t) * 10.6, 12.2 + math.cos(t) * 10.6, 6.6) * CFrame.Angles(0, 0, -t),
-			if k % 3 == 0 then built[4] else rock,
-			if k % 3 == 0 then M.Neon else M.Marble,
-			GHOST
-		)
-	end
+	Dressing.back(stand, home * CFrame.new(0, 1.4, 7.4), built, pale)
 	for k = 0, 3 do -- fire bowls
 		local side, front = if k % 2 == 0 then 1 else -1, if k < 2 then 1 else -1
 		local at = home * CFrame.new(side * (if front > 0 then 11.4 else 11.2), 1.6, if front > 0 then -5.6 else 4.4)
@@ -426,7 +416,7 @@ local function islands(map)
 			local wave = 6 * math.sin((z - c.Z) * 0.05)
 			for side = -1, 1, 2 do
 				if (k + (side + 1) / 2) % 2 == 0 and math.abs(k) > 0 then
-					Isles.lamp(detail, v(X + wave + side * 9.4, 0, z), pale, built[3]:Lerp(BLACK, 0.25), 7, k == 1 or k == -1)
+					Dressing.lamp(detail, v(X + wave + side * 9.4, 0, z), pale, built, k == 1 or k == -1)
 				end
 			end
 		end
@@ -548,8 +538,17 @@ local function islands(map)
 				end
 			end
 		end
+		-- the paved path, and patches of colour on the open ground
+		Dressing.path(detail, c, built, zone, function(z)
+			return 6 * math.sin(z * 0.05)
+		end)
+		Dressing.patches(detail, c, zone, function(at, gap)
+			return clear(at, gap) and (Kit.grounded(at) or Vector3.zero).Y > -0.6 and Kit.steep(at) < 0.8
+		end, function(k, cf)
+			Isles.trinket(detail, i, k, cf, rand(0.9, 1.4), zone, pale)
+		end)
 		-- small things to look at in the middle
-		for k = 1, 40 do
+		for k = 1, 26 do
 			local t, r = rand(0, 6.28), rand(18, R - 14)
 			local at = c + v(math.sin(t) * r, 0, math.cos(t) * r)
 			local ground = clear(at, 11) and Kit.grounded(at)
