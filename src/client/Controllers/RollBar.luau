@@ -14,6 +14,7 @@ local PoolPanel = require(script.Parent.PoolPanel)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
 
+local localPlayer = game:GetService("Players").LocalPlayer
 local RollBar = {}
 local C = Kit.Colors
 local make = Kit.make
@@ -174,7 +175,7 @@ local scenes, playing, sceneRoot = {}, false, nil
 
 local function wantsScene(pet)
 	local limit = State.profile.settings.cutscene
-	if limit <= 0 then
+	if limit <= 0 or localPlayer:GetAttribute("Race") or localPlayer:GetAttribute("RaidHearts") then -- never in the middle of a race or a fight
 		return false
 	end
 	local order = rarityOf(pet).order

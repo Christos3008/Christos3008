@@ -2,7 +2,7 @@
 -- Every balance number in the game lives here. Tune freely, then run `lune run tools/simulate`.
 local Config = {}
 
-Config.VERSION = 5
+Config.VERSION = 6
 Config.MAX_PLAYERS = 12
 
 export type Zone = {
@@ -318,6 +318,7 @@ Config.PORTAL_REACH = 7
 Config.RAID_POS = Vector3.new(-4000, 0, 0)
 Config.RIFT_POS = Vector3.new(61, 0, 57) -- the way in, in the hub
 Config.FORGE_POS = Vector3.new(-58, 0, 60) -- where charms are made
+Config.RACE_POS = Vector3.new(-96, 0, 103) -- the race club
 function Config.inRaid(position: Vector3): boolean
 	return position.X < -3000
 end
@@ -571,7 +572,7 @@ Config.Potions = {
 -- kind: which tracked action advances it. Kinds in TOTAL compare against an all-time value instead of counting from zero.
 Config.MainQuests = {} :: { { text: string, kind: string, goal: number, total: boolean?, gems: number, potion: string?, hint: string?, since: number? } }
 do
-	local TOTAL = { equipped = true, machines = true, zone = true, index = true, rebirth = true, mastery = true, chest = true }
+	local TOTAL = { equipped = true, machines = true, zone = true, index = true, rebirth = true, mastery = true, chest = true, stars = true, fishkinds = true, charms = true, medals = true }
 	local since: number? = nil
 	local function q(text: string, kind: string, goal: number, gems: number, potion: string?, hint: string?)
 		table.insert(Config.MainQuests, { text = text, kind = kind, goal = goal, total = TOTAL[kind], gems = gems, potion = potion, hint = hint, since = since })
@@ -591,9 +592,15 @@ do
 	new()
 	q("Roll 20 pets", "hatch", 20, 15, nil, "Pets keep coming even while you explore.")
 	q("Equip 3 pets", "equipped", 3, 15, nil, "Open Pets and press Equip Best.")
+	new(6)
+	q("Ride your hover board", "ride", 1, 15, nil, "Press Q, or the board button. It glides over water too!")
+	new()
 	q("Build a Pebble Press", "machines", 1, 15, nil, "Go to your Foundry from the menu. It earns coins while you're away!")
 	island(2, 25, nil, "Walk to the next gate or open Islands.")
 	q("Buy 2 gem upgrades", "upgrade", 2, 20, "coins")
+	new(6)
+	q("Find a lost star", "stars", 1, 30, nil, "Three hide on every island. Follow the beams of light.")
+	new()
 	q("Roll 100 pets", "hatch", 100, 30, "luck")
 	q("Fuse a Shiny pet", "fuse", 1, 40, nil, "5 identical pets make 1 Shiny. Open Pets, then Fuse All.")
 	new(5)
@@ -601,6 +608,9 @@ do
 	new()
 	island(3, 50, "power")
 	q("Beat 250 monsters", "break", 250, 50)
+	new(6)
+	q("Catch 3 fish", "fish", 3, 50, nil, "Stand by the sea and press the fishing rod.")
+	new()
 	new(5)
 	q("Help beat a giant", "boss", 1, 60, nil, "Giants visit every few minutes. They drop Boss Shards for enchants.")
 	new()
@@ -610,13 +620,23 @@ do
 	q("Enchant a pet", "enchant", 1, 60, nil, "Open Pets, pick a pet and press Enchant. It costs 5 Boss Shards.")
 	new()
 	island(4, 80, "luck")
+	new(6)
+	q("Win a Rift Raid", "raid", 1, 80, nil, "The rift on the hub opens every 7 minutes. Bring friends!")
+	q("Forge a charm", "charm", 1, 80, nil, "Open Charms. Fish, raids, stars and giants give the parts.")
+	new()
 	q("Discover 15 pets", "index", 15, 100)
 	q("Rebirth for the first time", "rebirth", 1, 150, nil, "Rebirthing takes your coins, foundry and newest islands, but multiplies everything.")
 	q("Learn 3 skills", "talent", 3, 100)
+	new(6)
+	q("Finish a board race", "race", 1, 120, nil, "Open Races. Ride through all rings, and grab the orbs for a boost!")
+	new()
 	new(5)
 	q("Earn 2 mastery stars", "mastery", 2, 100, nil, "Beat 1,000 monsters on one island for its first star. Stars add coins and luck forever.")
 	new()
 	island(5, 150, "power")
+	new(6)
+	q("Find 12 lost stars", "stars", 12, 150)
+	new()
 	new(4)
 	q("Upgrade machines 60 times", "machineLevel", 60, 150)
 	new()
@@ -634,6 +654,9 @@ do
 	q("Learn 12 skills", "talent", 12, 300)
 	new()
 	q("Discover 30 pets", "index", 30, 400)
+	new(6)
+	q("Catch 8 kinds of fish", "fishkinds", 8, 300, nil, "Every world has its own fish. Better rods reach rarer ones.")
+	new()
 	new(5)
 	q("Find 5 hidden chests", "chest", 5, 300)
 	new()
@@ -641,8 +664,13 @@ do
 	new(4)
 	q("Rebirth 6 times", "rebirth", 6, 600)
 	q("Beat 5,000 monsters", "break", 5000, 600)
+	new(6)
+	q("Win 6 race medals", "medals", 6, 600, nil, "A gold counts as three. Every world has three courses.")
 	new()
 	q("Fuse 100 times", "fuse", 100, 500)
+	new(6)
+	q("Win 3 Rift Raids", "raid", 3, 500)
+	new()
 	new(5)
 	q("Beat 10 giants", "boss", 10, 600)
 	new()
@@ -653,6 +681,9 @@ do
 	new()
 	q("Rebirth 10 times", "rebirth", 10, 2500)
 	island(9, 1500)
+	new(6)
+	q("Own 10 charm levels", "charms", 10, 1000)
+	new()
 	new(4)
 	q("Damage 20 Titan Meteors", "meteor", 20, 1200)
 	q("Roll 10,000 pets", "hatch", 10000, 1500)
@@ -663,6 +694,9 @@ do
 	q("Beat 30,000 monsters", "break", 30000, 2500)
 	new()
 	q("Discover 45 pets", "index", 45, 2500)
+	new(6)
+	q("Find 45 lost stars", "stars", 45, 2000, nil, "Small islands far out at sea hide one each.")
+	new()
 	island(11, 3000)
 	new(4)
 	q("Damage 40 Titan Meteors", "meteor", 40, 3000)
@@ -677,14 +711,23 @@ do
 	q("Enchant pets 10 times", "enchant", 10, 2500)
 	q("Learn 10 more skills", "talent", 10, 3000, nil, "The skill tree has a second page now.")
 	island(14, 4000)
+	new(6)
+	q("Win 5 more Rift Raids", "raid", 5, 3000)
+	new(5)
 	q("Own 12 foundry machines", "machines", 12, 3000, nil, "The foundry grows a second deck.")
 	q("Beat 12 giants", "boss", 12, 3500)
 	q("Roll 3 Golden pets", "golden", 3, 3500, nil, "1 in 200 pets are Golden. Fused ones don't count!")
 	island(15, 4500, "power")
 	q("Discover 75 pets", "index", 75, 4000)
+	new(6)
+	q("Catch 24 kinds of fish", "fishkinds", 24, 3500)
+	new(5)
 	q("Earn 15 mastery stars", "mastery", 15, 4000)
 	q("Upgrade machines 600 times", "machineLevel", 600, 3500)
 	island(16, 5000)
+	new(6)
+	q("Finish 5 board races", "race", 5, 4000)
+	new(5)
 	q("Rebirth 19 times", "rebirth", 19, 5000)
 	q("Damage 8 more Titan Meteors", "meteor", 8, 4000)
 	q("Roll 40,000 pets", "hatch", 40000, 5000)
@@ -693,6 +736,9 @@ do
 	q("Fuse 400 times", "fuse", 400, 5000)
 	q("Find 18 hidden chests", "chest", 18, 5000)
 	island(18, 6000)
+	new(6)
+	q("Own 30 charm levels", "charms", 30, 5000)
+	new(5)
 	q("Enchant pets 20 times", "enchant", 20, 5000)
 	q("Beat 15 giants", "boss", 15, 6000)
 	q("Discover 100 pets", "index", 100, 6000)
@@ -705,6 +751,9 @@ do
 	q("Earn 30 mastery stars", "mastery", 30, 7000)
 	q("Learn 12 more skills", "talent", 12, 6500)
 	island(21, 7500, "power")
+	new(6)
+	q("Find 80 lost stars", "stars", 80, 6000)
+	new(5)
 	q("Upgrade machines 900 times", "machineLevel", 900, 7000)
 	q("Damage 10 more Titan Meteors", "meteor", 10, 7000)
 	q("Discover 130 pets", "index", 130, 8000)
@@ -723,6 +772,9 @@ do
 	q("Enchant pets 30 times", "enchant", 30, 9000)
 	q("Learn 8 more skills", "talent", 8, 9500, nil, "Page three of the skill tree is open.")
 	island(26, 10000)
+	new(6)
+	q("Win 10 more Rift Raids", "raid", 10, 8000)
+	new(5)
 	q("Beat 600 more Golden monsters", "vault", 600, 10000)
 	q("Rebirth 27 times", "rebirth", 27, 11000)
 	island(27, 10500, "power")
@@ -732,18 +784,27 @@ do
 	q("Discover 185 pets", "index", 185, 12000)
 	q("Earn 50 mastery stars", "mastery", 50, 11500)
 	island(29, 11500, "coins")
+	new(6)
+	q("Own 60 charm levels", "charms", 60, 10000)
+	new(5)
 	q("Roll 100 Golden pets", "golden", 100, 11000)
 	q("Damage 12 more Titan Meteors", "meteor", 12, 11500)
 	island(30, 12000)
 	q("Beat 40,000 more monsters", "break", 40000, 12500)
 	q("Rebirth 29 times", "rebirth", 29, 13000)
 	island(31, 12500, "luck")
+	new(6)
+	q("Finish 10 board races", "race", 10, 11000)
+	new(5)
 	q("Upgrade machines 1,200 times", "machineLevel", 1200, 12500)
 	q("Roll 20 Rainbow pets", "rainbow", 20, 13000)
 	island(32, 13000)
 	q("Discover 215 pets", "index", 215, 14000)
 	q("Find 33 hidden chests", "chest", 33, 13500)
 	island(33, 14000, "power")
+	new(6)
+	q("Find 120 lost stars", "stars", 120, 12000)
+	new(5)
 	q("Own 28 foundry machines", "machines", 28, 14000)
 	q("Beat 25 giants", "boss", 25, 14500)
 	island(34, 15000)
@@ -779,6 +840,11 @@ Config.DailyQuests = {
 	{ text = "Tap monsters %d times", kind = "tap", goal = 150, gems = 40 },
 	{ text = "Beat %d Captains", kind = "captain", goal = 20, gems = 50 },
 	{ text = "Get %d Rainbow Rolls", kind = "rainbowroll", goal = 3, gems = 60 },
+	{ text = "Catch %d fish", kind = "fish", goal = 6, gems = 50 },
+	{ text = "Catch %d big fish", kind = "bigfish", goal = 1, gems = 60 },
+	{ text = "Win %d Rift Raid", kind = "raid", goal = 1, gems = 70 },
+	{ text = "Finish %d board races", kind = "race", goal = 2, gems = 60 },
+	{ text = "Forge %d charm level", kind = "charm", goal = 1, gems = 50 },
 }
 Config.DailyRewards = {
 	{ gems = 25 },

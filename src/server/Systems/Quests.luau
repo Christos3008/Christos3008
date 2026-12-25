@@ -3,9 +3,12 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Awards = require(ReplicatedStorage.Shared.Awards)
+local Charms = require(ReplicatedStorage.Shared.Charms)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Fish = require(ReplicatedStorage.Shared.Fish)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local LostStars = require(ReplicatedStorage.Shared.LostStars)
+local Race = require(ReplicatedStorage.Shared.Race)
 local Data = require(script.Parent.Data)
 local Economy = require(script.Parent.Economy)
 local Net = require(script.Parent.Net)
@@ -47,6 +50,12 @@ local function total(profile: any, kind: string): number
 		return Formulas.totalStars(profile.mastery)
 	elseif kind == "fishkinds" then
 		return Fish.found(profile.fish)
+	elseif kind == "stars" then
+		return LostStars.found(profile.lost)
+	elseif kind == "medals" then
+		return Race.total(profile.races)
+	elseif kind == "charms" then
+		return Charms.levels(profile)
 	elseif kind == "chest" then
 		local n = 0
 		for _ in profile.chests do

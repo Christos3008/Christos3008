@@ -28,6 +28,18 @@ local function flask(color: Color3): (Add) -> ()
 		add("Cylinder", v(0.5, 0.65, 0.65), at(0, 1.25, 0) * turn(0, 0, math.pi / 2), WOOD)
 	end
 end
+local function medal(color: Color3): (Add) -> ()
+	return function(add)
+		for _, side in { -1, 1 } do
+			add("Block", v(0.56, 1.5, 0.14), at(side * 0.42, 0.85, 0.2) * turn(0, 0, side * 0.42), if side == 1 then rgb(255, 84, 110) else rgb(90, 130, 255))
+		end
+		add("Cylinder", v(0.34, 1.9, 1.9), at(0, -0.45, 0) * turn(0, math.pi / 2, 0), color:Lerp(rgb(60, 30, 40), 0.25))
+		add("Cylinder", v(0.42, 1.55, 1.55), at(0, -0.45, 0) * turn(0, math.pi / 2, 0), color)
+		star(function(shape, size, cf, tone)
+			return add(shape, size, at(0, -0.45, -0.24) * cf, tone)
+		end, color:Lerp(rgb(255, 255, 255), 0.55), 0.46)
+	end
+end
 -- Charms: a jewel in a golden ring with a loop to hang it on.
 local function jewel(ring: Color3, fn: (Add) -> ()): (Add) -> ()
 	return function(add)
@@ -186,6 +198,19 @@ local BUILD: { [string]: (Add) -> () } = {
 		add("Block", v(1.4, 1.4, 0.7), at(0, -0.1, 0) * turn(0, 0, math.pi / 4), rgb(255, 64, 104))
 		add("Round", v(0.45, 0.3, 0.3), at(-0.6, 0.72, -0.42) * turn(0, 0, 0.5), rgb(255, 214, 224), true)
 	end,
+	flag = function(add) -- a chequered flag
+		add("Cylinder", v(2.9, 0.24, 0.24), at(-0.95, -0.15, 0) * turn(0, 0, math.pi / 2), WOOD)
+		add("Round", v(0.42, 0.42, 0.42), at(-0.95, 1.35, 0), GOLD)
+		for x = 0, 3 do
+			for y = 0, 2 do
+				add("Block", v(0.52, 0.52, 0.14), at(-0.55 + x * 0.51, 1 - y * 0.51 + math.sin(x * 1.2) * 0.1, 0), if (x + y) % 2 == 0 then rgb(38, 34, 56) else rgb(255, 255, 255))
+			end
+		end
+	end,
+	medal1 = medal(rgb(222, 140, 84)),
+	medal2 = medal(rgb(206, 218, 240)),
+	medal3 = medal(rgb(255, 204, 64)),
+	medal4 = medal(rgb(110, 236, 255)),
 	glass = function(add) -- sea glass: smooth pebbles
 		add("Round", v(1.9, 1.3, 1), at(-0.3, -0.45, 0) * turn(0, 0, 0.3), rgb(92, 220, 196))
 		add("Round", v(1.4, 1.1, 0.9), at(0.65, 0.05, 0.3) * turn(0, 0, -0.5), rgb(90, 180, 255))

@@ -3,6 +3,7 @@ local roblox = require("@lune/roblox")
 local Kit = require("./kit")
 local Scenery = require("./scenery")
 local Isles = require("./isles")
+local Races = require("./races")
 local Instance, CFrame, Vector3, Color3, Enum, UDim2 = roblox.Instance, roblox.CFrame, roblox.Vector3, roblox.Color3, roblox.Enum, roblox.UDim2
 local v, rgb = Vector3.new, Color3.fromRGB
 local M = Enum.Material
@@ -590,6 +591,7 @@ function Hub.build(map)
 	harbour(hub)
 	forge(hub)
 	baitShop(hub)
+	Races.club(hub)
 	Isles.portal(hub, CFrame.lookAt(Config.RIFT_POS, Vector3.zero), "Rift", rgb(190, 80, 255), "THE RIFT")
 	for world = 2, #Config.Worlds do
 		Isles.portal(hub, Config.portalCFrame(world), `Portal{world}`, Config.Worlds[world].color, string.upper(Config.Worlds[world].name))

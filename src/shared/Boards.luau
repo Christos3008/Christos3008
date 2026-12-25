@@ -24,6 +24,7 @@ local List: { Board } = {
 	{ id = "koi", name = "Golden Koi", speed = 1.96, glow = rgb(255, 200, 80), feat = "fish", text = "Catch 60 kinds of fish" },
 	{ id = "moon", name = "Crescent", speed = 2.02, glow = rgb(255, 240, 150), feat = "stars", text = "Find 90 lost stars" },
 	{ id = "rift", name = "Rift Blade", speed = 2.1, glow = rgb(190, 90, 255), feat = "raids", text = "Win 25 raids" },
+	{ id = "tide", name = "Tidebreaker", speed = 2.12, glow = rgb(90, 230, 255), feat = "races", text = "Win 6 gold race medals" },
 	{ id = "rocket", name = "Rocket Surfer", speed = 2, glow = rgb(255, 140, 60), product = "board1", text = "Goes whoosh" },
 	{ id = "carpet", name = "Royal Carpet", speed = 2.05, glow = rgb(255, 80, 110), product = "board2", text = "Woven for kings" },
 }
@@ -112,6 +113,26 @@ local BUILD: { [string]: (Add) -> () } = {
 			add("Block", v(0.12, 0.4, 4.2), at(x * 0.82, -0.2, 0.2), hot, M.Neon)
 		end
 		add("Block", v(0.7, 0.44, 0.7), at(0, -0.2, 0.2) * turn(0, math.pi / 4, 0), hot, M.Neon)
+	end,
+	tide = function(add)
+		local deep, foam = rgb(28, 120, 196), rgb(150, 244, 255)
+		add("Round", v(2.3, 0.6, 7.6), at(0, -0.3, 0), deep)
+		add("Round", v(1.7, 0.4, 6.4), at(0, -0.12, -0.2), rgb(244, 250, 255))
+		for i = 0, 2 do
+			add("Block", v(1.7 - i * 0.3, 0.14, 0.36), at(0, 0.02, -1.6 + i * 1.3) * turn(0, 0, 0), if i == 1 then rgb(255, 196, 70) else foam, M.Neon)
+		end
+		for _, x in { -1, 1 } do -- two curling waves at the nose
+			for i = 0, 3 do
+				add(
+					"Round",
+					v(0.7 - i * 0.12, 0.7 - i * 0.12, 1.5),
+					at(x * (0.9 + i * 0.24), 0.1 + i * 0.26, -2.5 + i * 0.7) * turn(0.3, x * 0.3, 0),
+					if i % 2 == 0 then foam else deep,
+					if i % 2 == 0 then M.Neon else nil
+				)
+			end
+			add("Wedge", v(0.2, 1.2, 1.4), at(x * 0.8, -0.8, 2.6) * turn(math.pi, 0, x * 0.2), rgb(255, 196, 70))
+		end
 	end,
 	rocket = function(add)
 		local red = rgb(240, 70, 70)

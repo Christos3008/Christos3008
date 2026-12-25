@@ -10,8 +10,10 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Landscape = require(ReplicatedStorage.Shared.Landscape)
+local LostStars = require(ReplicatedStorage.Shared.LostStars)
 local MachineModel = require(ReplicatedStorage.Shared.MachineModel)
 local PetModel = require(ReplicatedStorage.Shared.PetModel)
+local Race = require(ReplicatedStorage.Shared.Race)
 local FishPanel = require(script.Parent.FishPanel)
 local Kit = require(script.Parent.Kit)
 local PoolPanel = require(script.Parent.PoolPanel)
@@ -253,6 +255,7 @@ local function worldParts(map)
 	local parts = {}
 	for world = 1, #Config.Worlds do
 		parts[world] = { { map.Skies:WaitForChild(`Sky{world}`), map.Skies }, { map.Skies:WaitForChild(`Sea{world}`), map.Skies } }
+		table.insert(parts[world], { map.Skies:WaitForChild(`Races{world}`), map.Skies })
 		if world == 1 then
 			table.insert(parts[world], { map.Hub, map })
 			table.insert(parts[world], { map.Plots, map })
@@ -359,6 +362,21 @@ local function questGoal()
 		return Config.chestPosition(here.zone)
 	elseif kind == "meteor" and world == 1 and (workspace:GetAttribute("MeteorEnds") or 0) > State.now() then
 		return Config.METEOR_POS
+	elseif kind == "stars" and here.zone > 0 then
+		local best, distance = nil, math.huge
+		local root = rootPart()
+		for index = 1, 3 do
+			local star = LostStars.ById[`{here.zone}_{index}`]
+			local far = if star and root and not profile.lost[star.id] then (star.position - root.Position).Magnitude else math.huge
+			if far < distance then
+				best, distance = star.position, far
+			end
+		end
+		return best
+	elseif kind == "raid" and world == 1 and workspace:GetAttribute("RaidPhase") == "open" then
+		return Config.RIFT_POS
+	elseif kind == "charm" and world == 1 and here.zone == 0 then
+		return Config.FORGE_POS
 	end
 	return nil
 end
@@ -440,6 +458,15 @@ function WorldFx.start()
 	prompt(map.Hub:WaitForChild("BaitShop"):WaitForChild("Spot"), "Look at rods", "Bait & Rods", 14, function()
 		FishPanel.open(1)
 	end)
+	prompt(map.Hub:WaitForChild("RaceClub"):WaitForChild("Spot"), "See the courses", "Race Club", 14, function()
+		Kit.panels.Races.open()
+	end)
+	for _, def in Race.Courses do
+		local gate = map.Skies:WaitForChild(`Races{def.world}`):WaitForChild(`Start_{def.id}`)
+		prompt(gate:WaitForChild("Spot"), "Start race", def.name, 26, function()
+			State.fire("StartRace", def.id)
+		end)
+	end
 	local star = {}
 	for _, part in map.Hub:GetChildren() do
 		if part.Name == "HubStar" then

@@ -58,6 +58,7 @@ function Raids.join(player: Player)
 	if not profile or crew[player] or phase ~= "open" or not rootOf(player) then
 		return
 	end
+	World.leaving(player) -- ends a race
 	Boards.stop(player)
 	crew[player] = { hearts = Raid.HEARTS, safe = 0, down = nil, hits = 0 }
 	player:SetAttribute("RaidHearts", Raid.HEARTS)

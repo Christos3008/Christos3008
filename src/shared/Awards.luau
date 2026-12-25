@@ -51,6 +51,7 @@ Awards.List = {
 	},
 	{ id = "giants", name = "Giant Slayer", icon = "crown", text = "Help beat %s giants", goals = { 1, 10, 50, 150, 400 }, title = "Giant Slayer", color = rgb(255, 130, 60), tally = "boss" },
 	{ id = "raids", name = "Rift Walker", icon = "swirl", text = "Win %s Rift Raids", goals = { 1, 5, 25, 75, 200 }, title = "Rift Walker", color = rgb(180, 90, 255), tally = "raid" },
+	{ id = "races", name = "Speed Demon", icon = "flag", text = "Finish %s board races", goals = { 1, 10, 40, 120, 300 }, title = "Speed Demon", color = rgb(255, 214, 70), tally = "race" },
 	{ id = "golden", name = "Gold Digger", icon = "coin", text = "Beat %s Golden monsters", goals = { 5, 50, 500, 2_500, 8_000 }, title = "Golden Touch", color = rgb(255, 214, 80), tally = "vault" },
 	{ id = "meteor", name = "Stargazer", icon = "star", text = "Damage %s Titan Meteors", goals = { 1, 10, 50, 150, 400 }, title = "Meteor Breaker", color = rgb(255, 160, 90), tally = "meteor" },
 	{

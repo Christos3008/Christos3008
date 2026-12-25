@@ -3,6 +3,7 @@ local roblox = require("@lune/roblox")
 local Kit = require("./kit")
 local Scenery = require("./scenery")
 local Dressing = require("./dressing")
+local Races = require("./races")
 local Instance, CFrame, Vector3, Color3, Enum, UDim2 = roblox.Instance, roblox.CFrame, roblox.Vector3, roblox.Color3, roblox.Enum, roblox.UDim2
 local v, rgb = Vector3.new, Color3.fromRGB
 local M = Enum.Material
@@ -380,6 +381,9 @@ local function stage(g, i, zone)
 end
 
 local function searock(g, at, s, tone) -- a rock with its feet in the water
+	if Races.crosses(at, 16 + 9 * s) then
+		return
+	end
 	part(g, "Round", v(9, 11, 8) * s, CFrame.new(at.X, -5, at.Z) * CFrame.Angles(0.2, rand(0, 6), 0.15), tone, M.Slate)
 	part(g, "Round", v(6, 6.4, 6) * s, CFrame.new(at.X + 4.6 * s, -4.6, at.Z + 1.6 * s) * CFrame.Angles(0.1, 1, 0.3), tone:Lerp(WHITE, 0.1), M.Slate)
 	disc(g, v(at.X + 1.4 * s, 0, at.Z), 7.4 * s, -3.86, 0.12, rgb(255, 255, 255), nil, { CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Transparency = 0.62 })
@@ -779,7 +783,7 @@ local function horizon(map)
 			for k = 1, 13 do -- sails on the water
 				local side = if k % 2 == 0 then 1 else -1
 				local at = v(x + side * rand(255, 330), 0, 40 + k * 232 + rand(-40, 40))
-				if Landscape.land(world, at.X, at.Z) < -14 then
+				if Landscape.land(world, at.X, at.Z) < -14 and not Races.crosses(at, 30) then
 					Isles.boat(g, at, rand(0, 6), ({ rgb(232, 74, 74), rgb(255, 196, 70), rgb(76, 160, 255), rgb(190, 120, 255) })[k % 4 + 1])
 				end
 			end
@@ -814,5 +818,6 @@ function Isles.build(map)
 	islands(map)
 	landings(map)
 	horizon(map)
+	Races.build(map)
 end
 return Isles

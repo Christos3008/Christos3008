@@ -6,6 +6,7 @@ local Boards = require(ReplicatedStorage.Shared.Boards)
 local Data = require(script.Parent.Data)
 local Economy = require(script.Parent.Economy)
 local Net = require(script.Parent.Net)
+local Quests = require(script.Parent.Quests)
 
 local BoardService = {}
 
@@ -34,6 +35,13 @@ end
 function BoardService.stop(player: Player)
 	if player:GetAttribute("Riding") then
 		setRiding(player, nil)
+	end
+end
+
+function BoardService.ride(player: Player)
+	local profile = Data.get(player)
+	if profile and not player:GetAttribute("Riding") then
+		setRiding(player, profile.board)
 	end
 end
 
@@ -66,14 +74,18 @@ function BoardService.init()
 	end)
 	Net.on("Ride", function(player)
 		local profile = Data.get(player)
-		if profile and not player:GetAttribute("RaidHearts") then -- raids are fought on foot
-			setRiding(player, if player:GetAttribute("Riding") then nil else profile.board)
+		if profile and not player:GetAttribute("RaidHearts") and not player:GetAttribute("Race") then -- raids are fought on foot, and nobody steps off in a race
+			local riding = player:GetAttribute("Riding") ~= nil
+			setRiding(player, if riding then nil else profile.board)
+			if not riding then
+				Quests.track(player, "ride")
+			end
 		end
 	end)
 	Net.on("PickBoard", function(player, rawId)
 		local id = Net.str(rawId, 16)
 		local profile = Data.get(player)
-		if profile and id and Boards.ById[id] and profile.boards[id] then
+		if profile and id and Boards.ById[id] and profile.boards[id] and not player:GetAttribute("Race") then
 			profile.board = id
 			Data.mark(player, "board")
 			if player:GetAttribute("Riding") then

@@ -132,12 +132,36 @@ local MENU = {
 	{ "Index", "book", C.green, "Pet Index", "Every pet you found" },
 	{ "Fishing", "fish", C.blue, "Fishing", "Rods and the fish log" },
 	{ "Charms", "charm", C.purple, "Charms", "Forge and wear jewels" },
+	{ "Races", "flag", C.blue, "Races", "Rings, medals, records" },
 	{ "Awards", "trophy", C.gold, "Awards", "Achievements and titles" },
 	{ "Star", "star", C.gold, "Star Pass", "A reward each level" },
 	{ "Trade", "trade", C.teal, "Trade", "Swap pets with others" },
 	{ "Style", "crown", C.pink, "Style", "Boards, trails, auras" },
 	{ "Rolls", "dice", C.purple, "Odds", "What this island holds" },
 	{ "Settings", "gear", C.grey, "Settings", "Sound, codes and more" },
+}
+
+-- the window that helps with a quest of this kind; the arrow on the ground does the rest
+local HELP = {
+	upgrade = "Upgrades",
+	equipped = "Pets",
+	fuse = "Pets",
+	enchant = "Pets",
+	machines = "Foundry",
+	machineLevel = "Foundry",
+	zone = "Islands",
+	mastery = "Islands",
+	stars = "Islands",
+	chest = "Islands",
+	rebirth = "Rebirth",
+	talent = "Skills",
+	index = "Index",
+	charm = "Charms",
+	charms = "Charms",
+	race = "Races",
+	medals = "Races",
+	fish = "Fishing",
+	fishkinds = "Fishing",
 }
 
 local function canClaimSomething()
@@ -200,9 +224,9 @@ function Hud.start()
 	local menu = make("Frame", { Name = "Menu", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.45, 0), Size = UDim2.fromOffset(178, 384) }, root)
 	make("UIGridLayout", { CellSize = UDim2.fromOffset(84, 88), CellPadding = UDim2.fromOffset(8, 10), SortOrder = Enum.SortOrder.LayoutOrder }, menu)
 	local dots = {}
-	local more = Kit.panel("Menu", { title = "Menu", icon = "bag", color = C.purple, size = UDim2.fromOffset(968, 470) })
+	local more = Kit.panel("Menu", { title = "Menu", icon = "bag", color = C.purple, size = UDim2.fromOffset(1110, 454) })
 	local shelf = make("Frame", { Name = "Shelf", BackgroundTransparency = 1, Size = UDim2.new(1, -12, 1, -6), Position = UDim2.fromOffset(6, 8) }, more.body)
-	make("UIGridLayout", { CellSize = UDim2.fromOffset(172, 172), CellPadding = UDim2.fromOffset(14, 14), SortOrder = Enum.SortOrder.LayoutOrder }, shelf)
+	make("UIGridLayout", { CellSize = UDim2.fromOffset(164, 168), CellPadding = UDim2.fromOffset(13, 13), SortOrder = Enum.SortOrder.LayoutOrder }, shelf)
 	local hidden = {} -- windows whose dot also lights up the menu button
 	for index, entry in MENU do
 		local name = entry[1]
@@ -282,9 +306,29 @@ function Hud.start()
 		align = Enum.TextXAlignment.Left,
 		valign = Enum.TextYAlignment.Top,
 	})
-	local questBar = Kit.bar(quest, { size = UDim2.new(1, -28, 0, 24), pos = UDim2.new(0, 14, 1, -33), color = C.green })
+	local questBar = Kit.bar(quest, { size = UDim2.new(1, -66, 0, 24), pos = UDim2.new(0, 14, 1, -33), color = C.green })
+	local go = make("Frame", { Name = "Go", BackgroundColor3 = C.green, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -6), Size = UDim2.fromOffset(32, 32), ZIndex = 3 }, quest)
+	Kit.corner(go, 16)
+	Kit.stroke(go, 2.6, Kit.deep(C.green, 0.8))
+	Kit.shade(go)
+	Kit.icon(go, "arrow", { size = UDim2.fromOffset(24, 24), anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromScale(0.5, 0.5), rotation = 90, z = 4 })
 	local questScale = make("UIScale", {}, quest)
 	quest.Activated:Connect(function()
+		local def = Config.MainQuests[State.profile.main]
+		if def and State.profile.mainProgress < def.goal then
+			local panel = Kit.panels[HELP[def.kind] :: any]
+			if panel then
+				panel.open()
+			elseif def.kind == "ride" then
+				State.fire("Ride")
+			elseif def.kind == "meteor" and (workspace:GetAttribute("MeteorEnds") or 0) > State.now() then
+				State.fire("Teleport", "meteor")
+			else
+				Kit.tween(questScale, { Scale = 1.06 }, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 1, true))
+				Sound.play("tab")
+			end
+			return
+		end
 		State.fire("ClaimMain")
 	end)
 	local wasDone = false

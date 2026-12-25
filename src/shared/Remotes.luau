@@ -49,6 +49,8 @@ return {
 		Reel = { rate = 2, burst = 4 }, -- won
 		ForgeCharm = { rate = 5, burst = 12 }, -- id
 		WearCharm = { rate = 5, burst = 12 }, -- id
+		StartRace = { rate = 1, burst = 3 }, -- course
+		LeaveRace = { rate = 1, burst = 3 },
 		JoinRaid = { rate = 1, burst = 3 },
 		LeaveRaid = { rate = 1, burst = 3 },
 		TakeStar = { rate = 3, burst = 8 }, -- id of a lost star
@@ -78,5 +80,6 @@ return {
 		"RaidHurt",
 		"RaidOver",
 		"Forged",
+		"RaceOver",
 	},
 }

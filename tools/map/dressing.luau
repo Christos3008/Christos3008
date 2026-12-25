@@ -91,7 +91,15 @@ function BACKS.log(g, cf, b, tone)
 		rod(g, cf * v(side * 9, -1, 0), cf * v(side * 7.4, 17, 0), 2.2, b[3], b[2], GHOST)
 		for i = 0, 5 do
 			local t = i / 5
-			part(g, "Round", v(6.4 - i * 0.3, 4.6, 5), cf * CFrame.new(side * (8.6 - t * 8), 15 + math.sin(t * 1.5) * 5.4, 0.4), b[4]:Lerp(if i % 2 == 0 then WHITE else BLACK, 0.1), M.LeafyGrass, GHOST)
+			part(
+				g,
+				"Round",
+				v(6.4 - i * 0.3, 4.6, 5),
+				cf * CFrame.new(side * (8.6 - t * 8), 15 + math.sin(t * 1.5) * 5.4, 0.4),
+				b[4]:Lerp(if i % 2 == 0 then WHITE else BLACK, 0.1),
+				M.LeafyGrass,
+				GHOST
+			)
 			part(g, "Ball", v(1.1, 1.1, 1.1), cf * CFrame.new(side * (7.6 - t * 7.4), 13 + math.sin(t * 1.5) * 5, -2.2), tone, M.Neon, GHOST)
 		end
 	end
@@ -244,11 +252,27 @@ function Dressing.path(g, c, b, zone, bend)
 					part(g, "Block", v(rand(4.2, 5), 0.5, 2.7), cf * CFrame.new(rand(-0.3, 0.3), 0.08, side * 1.55) * CFrame.Angles(0, rand(-0.05, 0.05), 0), tone, mat, GHOST)
 				end
 			elseif style == "toy" or style == "candy" then
-				part(g, "Block", v(4.6, 0.5, 4.6), cf * CFrame.new(0, 0.08, 0) * CFrame.Angles(0, if k % 2 == 0 then 0.785 else 0, 0), (if style == "toy" then Scenery.TOY else Scenery.SWEETS)[k % 5 + 1]:Lerp(WHITE, 0.3), mat, GHOST)
+				part(
+					g,
+					"Block",
+					v(4.6, 0.5, 4.6),
+					cf * CFrame.new(0, 0.08, 0) * CFrame.Angles(0, if k % 2 == 0 then 0.785 else 0, 0),
+					(if style == "toy" then Scenery.TOY else Scenery.SWEETS)[k % 5 + 1]:Lerp(WHITE, 0.3),
+					mat,
+					GHOST
+				)
 			else
 				for side = -1, 1, 2 do
 					local wide = rand(2.6, 4)
-					part(g, "Block", v(wide, 0.5, rand(4.6, 5.8)), cf * CFrame.new(side * (wide / 2 + 0.2), 0.08, rand(-0.4, 0.4)) * CFrame.Angles(0, rand(-0.06, 0.06), 0), tone:Lerp(WHITE, side * 0.05 + 0.05), mat, GHOST)
+					part(
+						g,
+						"Block",
+						v(wide, 0.5, rand(4.6, 5.8)),
+						cf * CFrame.new(side * (wide / 2 + 0.2), 0.08, rand(-0.4, 0.4)) * CFrame.Angles(0, rand(-0.06, 0.06), 0),
+						tone:Lerp(WHITE, side * 0.05 + 0.05),
+						mat,
+						GHOST
+					)
 				end
 			end
 		end

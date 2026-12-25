@@ -17,6 +17,9 @@ Economy.serverCoinsUntil = 0
 Economy.rideSpeed = function(_player: Player): number -- replaced by Boards
 	return 1
 end
+Economy.raceSpeed = function(_player: Player): number? -- replaced by Races
+	return nil
+end
 Economy.onPotion = function(_player: Player) end -- replaced by Progression
 
 local cache: { [Player]: { stats: Formulas.Stats, power: number } } = {}
@@ -54,7 +57,7 @@ function Economy.refresh(player: Player)
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if humanoid then
-			humanoid.WalkSpeed = stats.speed * Economy.rideSpeed(player)
+			humanoid.WalkSpeed = Economy.raceSpeed(player) or stats.speed * Economy.rideSpeed(player)
 		end
 	end
 end

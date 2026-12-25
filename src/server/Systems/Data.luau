@@ -61,6 +61,7 @@ local DEFAULT = {
 	pearls = 0, -- from fishing
 	mats = {}, -- what charms are forged from: { [id] = amount }
 	worn = {}, -- charms
+	races = {}, -- [course] = { t = best seconds, m = best medal }
 	raidDepth = 1,
 	raidWins = 0,
 	rod = 1,
@@ -142,6 +143,9 @@ local MIGRATIONS: { [number]: (any) -> () } = {
 				profile.passes[old], profile.passes[new] = nil, true
 			end
 		end
+	end,
+	[5] = function(profile) -- boards, fishing, lost stars, raids and charms got quests of their own
+		profile.main = moveQuest(profile.main, 5)
 	end,
 }
 

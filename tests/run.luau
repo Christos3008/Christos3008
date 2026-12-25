@@ -25,7 +25,7 @@ check("profile loads", profile ~= nil, table.concat(H.errors, "\n", 1, math.min(
 check("starter pet is equipped", #profile.equipped == 1 and PetService.count(profile) == 1)
 check("terrain is being sculpted", H.voxels > 10000 and H.tiles >= 40, `{H.voxels} {H.tiles}`)
 check("the editing ground is gone", H.service("Workspace").Map:FindFirstChild("GroundPreview") == nil)
-check("client received state", H.module("State", alice).profile.coins == 0 and profile.version == 5)
+check("client received state", H.module("State", alice).profile.coins == 0 and profile.version == 6)
 check("a plot was assigned", alice:GetAttribute("Plot") == 1)
 
 local function place(player, position)
@@ -1037,7 +1037,7 @@ do -- a save from version 3: the quest line grew, but everyone stays at their qu
 	H.advance(8)
 	local moved = Data.get(vera)
 	check("version 3 saves keep their quest", moved ~= nil and Config.MainQuests[moved.main].text == "Unlock Prism Hollow" or moved.main > 26, tostring(moved and moved.main))
-	check("version 3 saves get the new fields", moved.star.level >= 0 and moved.styles ~= nil and moved.version == 5)
+	check("version 3 saves get the new fields", moved.star.level >= 0 and moved.styles ~= nil and moved.version == 6)
 	H.leave(vera)
 	H.advance(3)
 end
