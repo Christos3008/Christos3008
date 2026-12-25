@@ -2,7 +2,7 @@
 -- Every balance number in the game lives here. Tune freely, then run `lune run tools/simulate`.
 local Config = {}
 
-Config.VERSION = 6
+Config.VERSION = 7
 Config.MAX_PLAYERS = 12
 
 export type Zone = {
@@ -319,6 +319,19 @@ Config.RAID_POS = Vector3.new(-4000, 0, 0)
 Config.RIFT_POS = Vector3.new(61, 0, 57) -- the way in, in the hub
 Config.FORGE_POS = Vector3.new(-58, 0, 60) -- where charms are made
 Config.RACE_POS = Vector3.new(-96, 0, 103) -- the race club
+Config.TRIP_POS = Vector3.new(-60, 0, 114) -- where expeditions are planned
+Config.PIER_LENGTH = 44
+-- The two piers of the hub's bay; side is -1 (expeditions) or 1 (fishing). Looks out over the water.
+function Config.pierCFrame(side: number): CFrame
+	local from = Vector3.new(side * 38, 0, 126)
+	return CFrame.lookAt(from, from + Vector3.new(side * 0.07, 0, 1))
+end
+-- Where the boat of each expedition lies, along the western pier.
+function Config.dockCFrame(dock: number): CFrame
+	local side = if dock % 2 == 1 then -1 else 1
+	local far = dock > 2
+	return Config.pierCFrame(-1) * CFrame.new(side * (if far then 17.5 else 11), 0, if far then -46 else -24)
+end
 function Config.inRaid(position: Vector3): boolean
 	return position.X < -3000
 end
@@ -572,7 +585,8 @@ Config.Potions = {
 -- kind: which tracked action advances it. Kinds in TOTAL compare against an all-time value instead of counting from zero.
 Config.MainQuests = {} :: { { text: string, kind: string, goal: number, total: boolean?, gems: number, potion: string?, hint: string?, since: number? } }
 do
-	local TOTAL = { equipped = true, machines = true, zone = true, index = true, rebirth = true, mastery = true, chest = true, stars = true, fishkinds = true, charms = true, medals = true }
+	local TOTAL =
+		{ equipped = true, machines = true, zone = true, index = true, rebirth = true, mastery = true, chest = true, stars = true, fishkinds = true, charms = true, medals = true, cards = true }
 	local since: number? = nil
 	local function q(text: string, kind: string, goal: number, gems: number, potion: string?, hint: string?)
 		table.insert(Config.MainQuests, { text = text, kind = kind, goal = goal, total = TOTAL[kind], gems = gems, potion = potion, hint = hint, since = since })
@@ -622,6 +636,9 @@ do
 	island(4, 80, "luck")
 	new(6)
 	q("Win a Rift Raid", "raid", 1, 80, nil, "The rift on the hub opens every 7 minutes. Bring friends!")
+	new(7)
+	q("Send pets on an expedition", "sail", 1, 80, nil, "Open Expeditions. Spare pets sail out and bring parts for charms.")
+	new(6)
 	q("Forge a charm", "charm", 1, 80, nil, "Open Charms. Fish, raids, stars and giants give the parts.")
 	new()
 	q("Discover 15 pets", "index", 15, 100)
@@ -656,6 +673,8 @@ do
 	q("Discover 30 pets", "index", 30, 400)
 	new(6)
 	q("Catch 8 kinds of fish", "fishkinds", 8, 300, nil, "Every world has its own fish. Better rods reach rarer ones.")
+	new(7)
+	q("Collect 4 postcards", "cards", 4, 300, nil, "Every new place that your boats visit sends one.")
 	new()
 	new(5)
 	q("Find 5 hidden chests", "chest", 5, 300)
@@ -670,6 +689,8 @@ do
 	q("Fuse 100 times", "fuse", 100, 500)
 	new(6)
 	q("Win 3 Rift Raids", "raid", 3, 500)
+	new(7)
+	q("Welcome 5 expeditions back", "trip", 5, 600)
 	new()
 	new(5)
 	q("Beat 10 giants", "boss", 10, 600)
@@ -683,6 +704,8 @@ do
 	island(9, 1500)
 	new(6)
 	q("Own 10 charm levels", "charms", 10, 1000)
+	new(7)
+	q("Collect 8 postcards", "cards", 8, 1200)
 	new()
 	new(4)
 	q("Damage 20 Titan Meteors", "meteor", 20, 1200)
@@ -738,6 +761,8 @@ do
 	island(18, 6000)
 	new(6)
 	q("Own 30 charm levels", "charms", 30, 5000)
+	new(7)
+	q("Collect 13 postcards", "cards", 13, 5000)
 	new(5)
 	q("Enchant pets 20 times", "enchant", 20, 5000)
 	q("Beat 15 giants", "boss", 15, 6000)
@@ -753,6 +778,8 @@ do
 	island(21, 7500, "power")
 	new(6)
 	q("Find 80 lost stars", "stars", 80, 6000)
+	new(7)
+	q("Welcome 12 expeditions back", "trip", 12, 6000)
 	new(5)
 	q("Upgrade machines 900 times", "machineLevel", 900, 7000)
 	q("Damage 10 more Titan Meteors", "meteor", 10, 7000)
@@ -774,6 +801,8 @@ do
 	island(26, 10000)
 	new(6)
 	q("Win 10 more Rift Raids", "raid", 10, 8000)
+	new(7)
+	q("Collect 18 postcards", "cards", 18, 8000)
 	new(5)
 	q("Beat 600 more Golden monsters", "vault", 600, 10000)
 	q("Rebirth 27 times", "rebirth", 27, 11000)
@@ -804,6 +833,8 @@ do
 	island(33, 14000, "power")
 	new(6)
 	q("Find 120 lost stars", "stars", 120, 12000)
+	new(7)
+	q("Collect 22 postcards", "cards", 22, 12000)
 	new(5)
 	q("Own 28 foundry machines", "machines", 28, 14000)
 	q("Beat 25 giants", "boss", 25, 14500)
@@ -845,6 +876,7 @@ Config.DailyQuests = {
 	{ text = "Win %d Rift Raid", kind = "raid", goal = 1, gems = 70 },
 	{ text = "Finish %d board races", kind = "race", goal = 2, gems = 60 },
 	{ text = "Forge %d charm level", kind = "charm", goal = 1, gems = 50 },
+	{ text = "Welcome %d expeditions back", kind = "trip", goal = 2, gems = 60 },
 }
 Config.DailyRewards = {
 	{ gems = 25 },

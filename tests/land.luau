@@ -62,5 +62,35 @@ for r = 0, 128, 8 do
 	expect(math.abs(height(V3.new(0, 0, r))) < 0.6 or r > 118, `hub path {r}: {height(V3.new(0, 0, r))}`)
 end
 check("islands, plots and paths are where the game expects them", #bad == 0, `{#bad} problems: {table.concat(bad, "; ", 1, math.min(6, #bad))}`)
+-- Grass would grow through any floor that lies flat on it.
+local grassy, floors = {}, 0
+for _, part in workspace.Map:GetDescendants() do
+	if part:IsA("BasePart") and part.Transparency < 1 and not part:FindFirstChildOfClass("SpecialMesh") and part.ClassName == "Part" and part.Shape.Name ~= "Ball" then
+		local cf, size = part.CFrame, part.Size
+		local lying = math.abs(cf.RightVector.Y) > 0.97
+		local tall, wide, deep = if lying then size.X else size.Y, if lying then size.Y else size.X, size.Z
+		local top = cf.Position.Y + tall / 2
+		if (lying or math.abs(cf.UpVector.Y) > 0.97) and wide * deep > 20 and top < 1.05 and top > -1 and cf.Position.X > -3000 then
+			local across = if lying then cf.UpVector else cf.RightVector
+			local bad, all = 0, 0
+			for a = -wide / 2 + 1, wide / 2 - 1, 2.5 do
+				for b = -deep / 2 + 0.7, deep / 2 - 0.7, 2.5 do
+					local at = cf.Position + across * a + cf.LookVector * b
+					local world = math.clamp(math.floor(at.X / Config.WORLD_GAP + 0.5) + 1, 1, #Config.Worlds)
+					local ground, shore, wet, island, isle = Land.land(world, at.X, at.Z)
+					all += 1
+					if (part.Shape.Name ~= "Cylinder" or a * a + b * b < (wide / 2 - 1) ^ 2) and top - ground < 1.05 and top - ground > -0.8 then
+						bad += if Land.paint(at.X, at.Z, ground, shore, wet, 0, island, isle) == H.roblox.Enum.Material.Grass then 1 else 0
+					end
+				end
+			end
+			floors += 1
+			if all > 0 and bad / all > 0.3 then
+				table.insert(grassy, `{part:GetFullName()} at {cf.Position}`)
+			end
+		end
+	end
+end
+check("no grass grows through floors", floors > 500 and #grassy == 0, `{#grassy} of {floors}: {table.concat(grassy, "; ", 1, math.min(4, #grassy))}`)
 print(`{passed} passed, {failed} failed. {H.tiles} tiles, {H.voxels} voxels sampled`)
 process.exit(if failed > 0 then 1 else 0)

@@ -422,22 +422,20 @@ local function boulevard(hub) -- from the plaza to the first bridge
 	end
 end
 
-local function harbour(hub) -- piers either side of the bay, with boats, crates and nets
+local function harbour(hub) -- two piers in the bay, with boats, crates and nets
 	for side = -1, 1, 2 do
-		local from = polar(side * 33, 150)
-		local dir = polar(side * 14, 1)
-		local cf = CFrame.lookAt(from, from + dir)
-		for i = 0, 25 do
+		local cf = Config.pierCFrame(side)
+		for i = -1, 12 do
 			part(hub, "Block", v(11, 0.7, 2.9), cf * CFrame.new(rand(-0.3, 0.3), 0.1, -i * 3.1), rgb(178, 130, 86):Lerp(if i % 2 == 0 then BLACK else WHITE, rand(0.02, 0.1)), M.WoodPlanks)
 		end
-		for i = 0, 5 do
+		for i = 0, 3 do
 			for x = -1, 1, 2 do
-				local at = (cf * CFrame.new(x * 5.6, 0, -4 - i * 14.4)).Position
+				local at = (cf * CFrame.new(x * 5.6, 0, -1 - i * 10.4)).Position
 				rod(hub, at - v(0, 22, 0), at + v(0, 2.6, 0), 1.5, rgb(116, 82, 60), M.Wood, SOFT)
 				part(hub, "Cylinder", v(0.8, 1.9, 1.9), CFrame.new(at + v(0, 1.6, 0)) * UP, rgb(236, 214, 168), M.Fabric, GHOST)
 			end
 		end
-		local tip = cf * CFrame.new(0, 0, -78)
+		local tip = cf * CFrame.new(0, 0, -Config.PIER_LENGTH + 4)
 		part(hub, "Block", v(24, 0.8, 16), tip * CFrame.new(0, 0.1, -4), rgb(172, 124, 82), M.WoodPlanks)
 		for x = -1, 1, 2 do
 			for z = -1, 1, 2 do
@@ -450,8 +448,78 @@ local function harbour(hub) -- piers either side of the bay, with boats, crates 
 			part(hub, "Block", v(3, 3, 3), tip * CFrame.new(-8 + i % 2 * 3.4, 2 + i // 2 * 3, 1.4 - i * 0.2) * CFrame.Angles(0, i * 0.4, 0), rgb(176, 126, 82), M.WoodPlanks)
 		end
 		part(hub, "Cylinder", v(3.6, 3, 3), tip * CFrame.new(8, 2.2, 1) * UP, rgb(142, 98, 66), M.Wood)
-		Isles.boat(hub, (tip * CFrame.new(side * 20, 0, 12)).Position, math.rad(side * 14), if side > 0 then rgb(232, 74, 74) else rgb(76, 160, 255))
+		if side > 0 then -- the boats at the other pier belong to the expeditions
+			Isles.boat(hub, (tip * CFrame.new(11, 0, 19)).Position, 0.06, rgb(232, 74, 74))
+			Isles.boat(hub, (tip * CFrame.new(17.5, 0, -4)).Position, 3.2, rgb(255, 196, 70))
+		end
 	end
+end
+
+-- where expeditions are planned: a lookout with a big telescope, and a table with the map of the world
+local function tripOffice(hub)
+	local g = group("TripOffice", hub)
+	local cf = CFrame.lookAt(Config.TRIP_POS, Config.pierCFrame(-1).Position + v(4, 0, -6))
+	local navy, brass, wood = rgb(44, 84, 150), rgb(236, 178, 84), rgb(176, 126, 82)
+	disc(g, cf.Position, 11, 0.5, 2.2, rgb(150, 138, 186), M.Slate)
+	disc(g, cf.Position, 10, 0.75, 1.6, rgb(232, 224, 210), M.Pavement)
+	-- the round tower, white with blue bands
+	local tower = cf * CFrame.new(0, 0, 5)
+	for i = 0, 3 do
+		part(g, "Cylinder", v(3.4, 9.6 - i * 0.7, 9.6 - i * 0.7), tower * CFrame.new(0, 2.2 + i * 3.4, 0) * UP, if i % 2 == 0 then PLASTER else navy, M.SmoothPlastic)
+	end
+	part(g, "Block", v(3.2, 5.4, 0.8), tower * CFrame.new(0, 3.2, -4.6), rgb(112, 78, 56), M.WoodPlanks, GHOST)
+	part(g, "Round", v(3.2, 2.4, 0.8), tower * CFrame.new(0, 5.9, -4.56), rgb(112, 78, 56), M.WoodPlanks, GHOST)
+	part(g, "Ball", v(0.6, 0.6, 0.6), tower * CFrame.new(1, 3.2, -5.1), brass, M.Metal, GHOST)
+	for side = -1, 1, 2 do
+		part(g, "Cylinder", v(0.7, 2.2, 2.2), tower * CFrame.Angles(0, side * 0.75, 0) * CFrame.new(0, 8.6, -4.3) * Kit.FACING, brass, M.Metal, GHOST)
+		part(g, "Cylinder", v(0.8, 1.6, 1.6), tower * CFrame.Angles(0, side * 0.75, 0) * CFrame.new(0, 8.6, -4.34) * Kit.FACING, rgb(255, 226, 140), M.Neon, GHOST)
+	end
+	disc(g, tower.Position, 6, 15.2, 0.9, wood, M.WoodPlanks) -- the balcony
+	for i = 0, 11 do
+		local at = tower * CFrame.Angles(0, i * math.pi / 6, 0) * CFrame.new(0, 0, 5.4)
+		rod(g, (at * CFrame.new(0, 15, 0)).Position, (at * CFrame.new(0, 17.2, 0)).Position, 0.4, WHITE, nil, GHOST)
+		part(g, "Block", v(3, 0.4, 0.4), at * CFrame.new(0, 17.2, 0), WHITE, nil, GHOST)
+	end
+	-- a brass telescope looks out over the bay
+	local eye = tower * CFrame.new(0, 18.4, 0) * CFrame.Angles(0.32, 0, 0)
+	rod(g, (tower * CFrame.new(0, 15, 0)).Position, (tower * CFrame.new(0, 18.4, 0)).Position, 0.9, rgb(84, 74, 118), M.Metal, GHOST)
+	for i, def in { { 2.6, 1.7, 2.4 }, { 3, 2.2, -0.3 }, { 3, 2.8, -3.2 } } do
+		part(g, "Cylinder", v(def[1], def[2], def[2]), eye * CFrame.new(0, 0, def[3]) * Kit.FACING, if i == 2 then navy else brass, M.Metal, GHOST)
+	end
+	part(g, "Cylinder", v(0.5, 3.3, 3.3), eye * CFrame.new(0, 0, -4.8) * Kit.FACING, brass, M.Metal, GHOST)
+	part(g, "Cylinder", v(0.3, 2.6, 2.6), eye * CFrame.new(0, 0, -5) * Kit.FACING, rgb(150, 230, 255), M.Neon, GHOST)
+	-- the map: sea, isles, a dotted route and pins
+	local map = cf * CFrame.new(-6.4, 3.3, -3) * CFrame.Angles(0, -0.5, 0) * CFrame.Angles(0.5, 0, 0)
+	for x = -1, 1, 2 do
+		rod(g, (map * CFrame.new(x * 3, 0, 0)).Position, (map * CFrame.new(x * 3, 0, 0)).Position - v(0, 3.4, 0), 0.6, rgb(112, 78, 56), M.Wood, GHOST)
+	end
+	part(g, "Block", v(8.6, 0.5, 5.8), map, rgb(112, 78, 56), M.WoodPlanks, SOFT)
+	part(g, "Block", v(8, 0.5, 5.2), map * CFrame.new(0, 0.1, 0), rgb(240, 220, 172), M.Fabric, GHOST)
+	part(g, "Block", v(7.4, 0.5, 4.6), map * CFrame.new(0, 0.14, 0), rgb(92, 186, 214), nil, GHOST)
+	for i, isle in { { -2.4, -1, 1.7 }, { 0.6, 0.9, 1.4 }, { 2.4, -0.9, 1.9 }, { -1.6, 1.4, 1 } } do
+		part(g, "Round", v(isle[3], 0.4, isle[3] * 0.8), map * CFrame.new(isle[1], 0.4, isle[2]), Scenery.TOY[i % 5 + 1]:Lerp(rgb(120, 200, 100), 0.6), nil, GHOST)
+	end
+	for i = 0, 6 do
+		part(g, "Block", v(0.44, 0.1, 0.16), map * CFrame.new(-2.2 + i * 0.7, 0.45, math.sin(i * 0.9) * 0.9) * CFrame.Angles(0, math.cos(i * 0.9), 0), rgb(232, 74, 74), nil, GHOST)
+	end
+	for i, pin in { { -2.4, -1 }, { 2.4, -0.9 } } do
+		rod(g, (map * CFrame.new(pin[1], 0.4, pin[2])).Position, (map * CFrame.new(pin[1], 1.5, pin[2])).Position, 0.14, WHITE, nil, GHOST)
+		part(g, "Ball", v(0.6, 0.6, 0.6), map * CFrame.new(pin[1], 1.6, pin[2]), if i == 1 then rgb(74, 218, 86) else rgb(232, 74, 74), nil, GHOST)
+	end
+	-- luggage that is ready to go
+	for i, def in { { 5.4, 1.6, -3.4, 2.6, wood }, { 7.6, 1.6, -1.6, 2.4, rgb(196, 92, 84) }, { 6.2, 3.7, -2.8, 1.8, rgb(84, 150, 170) } } do
+		part(g, "Block", v(def[4] * 1.3, def[4] * 0.9, def[4]), cf * CFrame.new(def[1], def[2], def[3]) * CFrame.Angles(0, i * 0.7, 0), def[5], M.Fabric, SOFT)
+		part(g, "Block", v(def[4] * 0.3, def[4] * 0.94, def[4] * 1.04), cf * CFrame.new(def[1], def[2], def[3]) * CFrame.Angles(0, i * 0.7, 0), rgb(96, 66, 52), M.Fabric, GHOST)
+	end
+	-- a mast with signal flags
+	local top = (tower * CFrame.new(0, 27, 0)).Position
+	rod(g, (tower * CFrame.new(3.4, 15, 0)).Position, (tower * CFrame.new(3.4, 27, 0)).Position, 0.5, WHITE, nil, GHOST)
+	part(g, "Ball", v(1.1, 1.1, 1.1), tower * CFrame.new(3.4, 27.2, 0), brass, M.Metal, GHOST)
+	for i = 0, 3 do
+		Kit.triangle(g, tower * CFrame.new(3.4 - 1.6, 25.8 - i * 2.2, 0) * CFrame.Angles(0, 0, math.pi / 2), 1.9, 3, 0.16, Scenery.TOY[i + 1], M.Fabric, GHOST)
+	end
+	local spot = Kit.anchor(g, (cf * CFrame.new(0, 3.6, -5)).Position, "Spot")
+	Kit.text(Kit.billboard(spot, v(16, 4.4, 0), v(0, top.Y - 0.6, 0), 170), { Name = "Label", Size = UDim2.fromScale(1, 1), Text = "EXPEDITIONS", TextColor3 = rgb(150, 224, 255) })
 end
 
 -- an open workshop where charms are made: anvil, kiln and a cloth roof, on a round stone floor
@@ -502,7 +570,7 @@ local function forge(hub)
 end
 local function baitShop(hub) -- where the eastern pier begins
 	local g = group("BaitShop", hub)
-	local cf = CFrame.lookAt(polar(43, 141), polar(33, 150))
+	local cf = CFrame.lookAt(v(58, 0, 116), v(36, 0, 124))
 	Hub.stall(g, cf, rgb(48, 168, 196), "fruit")
 	for i = 0, 2 do -- rods in a rack
 		rod(
@@ -589,6 +657,7 @@ function Hub.build(map)
 	boulevard(hub)
 	town(hub)
 	harbour(hub)
+	tripOffice(hub)
 	forge(hub)
 	baitShop(hub)
 	Races.club(hub)

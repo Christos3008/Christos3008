@@ -34,6 +34,7 @@ Catalog.Passes = { -- bought once, kept forever
 	{ key = "storage2", id = 0, giftId = 0, price = 299, name = "+500 Storage", icon = "bag", text = "Room for 500 more pets" },
 	{ key = "foundry", id = 0, giftId = 0, price = 299, name = "2x Foundry", icon = "factory", text = "Double foundry income, online and offline" },
 	{ key = "courier", id = 0, giftId = 0, price = 249, name = "Foundry Courier", icon = "factory", text = "Your foundry is collected for you, wherever you are" },
+	{ key = "fleet", id = 0, giftId = 0, price = 299, name = "Captain's Fleet", icon = "boat", text = "One more expedition boat, and every trip is 25% faster with 25% more cargo" },
 	{ key = "offline", id = 0, giftId = 0, price = 199, name = "Night Shift", icon = "home", text = "The foundry keeps working 8 hours longer while you're away" },
 }
 Catalog.Products = { -- can be bought again and again, unless once = true

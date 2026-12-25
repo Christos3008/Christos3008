@@ -1,7 +1,7 @@
 --!strict
 -- Eight pets per island, one for every tier, plus the exclusives.
 -- The three PetLooks modules have the model of each pet, under the same name.
-export type PetDef = { zone: number, rarity: string, source: string, colors: { Color3 } }
+export type PetDef = { zone: number, rarity: string, source: string, colors: { Color3 }, trait: string }
 
 local TIERS = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret", "Divine" }
 -- { name, colours used by its model }, from Common to Divine
@@ -367,69 +367,112 @@ local ISLANDS = {
 		{ "Genesis", "fff6e8 ffcf6a c88fff 8ff0ff" },
 	},
 }
+-- What every pet is good at, for expeditions, from Common to Divine: Flyer, Swimmer, Digger, Quick, Heavy (strong), Clever
+local TRAITS = {
+	"QFDQFHCS",
+	"DSSQSCHS",
+	"QHFDDCCF",
+	"SHSHHFCF",
+	"QDDHFHHF",
+	"CSFQCFHC",
+	"QDCHFQFF",
+	"HQSHQHCD",
+	"FSFHCFHC",
+	"FDDHQFCH",
+	"QFCSQHQH",
+	"QFHSSCFC",
+	"QFCSQHDF",
+	"DQHQHFSH",
+	"QFDCSSFC",
+	"QSHCHQDC",
+	"QSDFHFQC",
+	"DQHFCDSQ",
+	"QFSHCCQH",
+	"SFDQHFCH",
+	"CQHCFHDF",
+	"DSHQQCHC",
+	"SCSDFHCH",
+	"QDCSFHHF",
+	"QDFHFQCS",
+	"QFHDHCFD",
+	"FHSHSCQC",
+	"DFSCQQFF",
+	"SHDFQSHC",
+	"SHCHFQSC",
+	"DQCSQQHH",
+	"FQFSQCHD",
+	"QDCFQHSC",
+	"FHCQFHDF",
+	"CSDFHQFC",
+	"QDSQFCHC",
+}
+-- { name, colours, where it comes from, trait }
 -- shop, starter, pack and star (the Star Pass) only come from Robux purchases, and can't be traded.
 local EXCLUSIVES = {
-	{ "Samurai Panda", "ffffff 2b2b38 d62839 ffc93c", "shop" },
-	{ "Royal Corgi", "f4a259 ffffff 7b2cbf ffc93c", "shop" },
-	{ "Sakura Kitsune", "ffd0e2 ffffff ff6fa3 ffe08a", "shop" },
-	{ "Thunder Tiger", "ffc21a fffbe6 1d2b52 6ff0ff", "shop" },
-	{ "Galaxy Axolotl", "6a4be0 ffb3f0 ff6fd0 9df6ff", "shop" },
-	{ "Midnight Unicorn", "26243f c77dff 7df0ff ffffff", "shop" },
-	{ "Cyber Rex", "2a2f45 9aa6c8 00ffc6 ff2e88", "shop" },
-	{ "Emperor Dragon", "c1121f ffd24a 6a040f fff1b8", "shop" },
-	{ "Founder's Fox", "5e60ce f0fbff 80ffdb ffd24a", "starter" },
-	{ "Compass Toucan", "26304a ffffff ff9a2b ffd24a", "pack" },
-	{ "Marble Minotaur", "f1efe9 d8b04a 8a5cff 3a3448", "pack" },
-	{ "Stargazer Raccoon", "8a90a6 f2f4fb 33385c ffe066", "star" },
-	{ "Steam Walrus", "9a6b52 f4e3cf c98b3c 3a2c2a", "star" },
-	{ "Cosmic Koi", "f7f4ff ff6a4d 5b2bd9 6ff0ff", "star" },
-	{ "Lucky Cat", "ffffff ffc93c e63946 ffb3c7", "streak" },
-	{ "Birthday Bear", "ffb3d1 fff3e0 7cc8ff ffe066", "streak" },
-	{ "Meteor Mite", "505064 78f0ff 34344a ff8a3f", "meteor" },
-	{ "Stardust Fox", "5a6edc fff0aa 2f3a8c ffffff", "meteor" },
-	{ "Asteroid Turtle", "7d7c84 7df9ff 5a5964 ffb347", "meteor" },
-	{ "Shooting Star", "ffe66d fffbe0 4ecdc4 ff9f5a", "meteor" },
-	{ "Titan Whelp", "323c5a 50fff0 1e2438 b8c4e8", "meteor" },
-	{ "Extinction Rex", "3b3148 ff4d3d 221b2c ffb347", "meteor" },
-	{ "Ninja Otter", "7a5a48 f0dcc4 2a2a3c e8433c", "shop" },
-	{ "Disco Sloth", "a08a70 f0e0c8 ff5fd0 5fe8ff", "shop" },
-	{ "Vampire Bunny", "e8e0f0 2a1f33 c8203f ff9fc0", "shop" },
-	{ "Bubble Dragon", "8fe0ff ffffff ff9fe0 b8a0ff", "shop" },
-	{ "Volcano Gorilla", "3a3038 ff6a2a 5a4a50 ffcf4a", "shop" },
-	{ "Ice Queen Swan", "f0faff bfe8ff 6fb8f0 ffffff", "shop" },
-	{ "Diamond Panther", "bff4ff ffffff 5fd0f0 9f8fff", "shop" },
-	{ "Celestial Hydra", "3a2a7a ffd6ff ff8fe0 ffe28a", "shop" },
-	{ "Rubble Pup", "a89a88 e0d6c4 6f6458 ffc94a", "boss" },
-	{ "Colossus Cub", "7fae6a e8f0c0 4f7a48 ffd45c", "boss" },
-	{ "Kaiju", "3f6f5a c8f0a0 1f3a34 7fffd0", "boss" },
-	{ "Curio Mole", "6a5a68 f8c8c0 ffb84a 8fe0ff", "chest" },
-	{ "Relic Armadillo", "c09a68 f0dcb8 5fb8a8 ffd24a", "chest" },
-	{ "Atlas Tapir", "4a4668 f6f0e0 ff8a5c ffd24a", "chest" },
+	{ "Samurai Panda", "ffffff 2b2b38 d62839 ffc93c", "shop", "H" },
+	{ "Royal Corgi", "f4a259 ffffff 7b2cbf ffc93c", "shop", "Q" },
+	{ "Sakura Kitsune", "ffd0e2 ffffff ff6fa3 ffe08a", "shop", "C" },
+	{ "Thunder Tiger", "ffc21a fffbe6 1d2b52 6ff0ff", "shop", "Q" },
+	{ "Galaxy Axolotl", "6a4be0 ffb3f0 ff6fd0 9df6ff", "shop", "S" },
+	{ "Midnight Unicorn", "26243f c77dff 7df0ff ffffff", "shop", "F" },
+	{ "Cyber Rex", "2a2f45 9aa6c8 00ffc6 ff2e88", "shop", "H" },
+	{ "Emperor Dragon", "c1121f ffd24a 6a040f fff1b8", "shop", "F" },
+	{ "Founder's Fox", "5e60ce f0fbff 80ffdb ffd24a", "starter", "C" },
+	{ "Compass Toucan", "26304a ffffff ff9a2b ffd24a", "pack", "F" },
+	{ "Marble Minotaur", "f1efe9 d8b04a 8a5cff 3a3448", "pack", "H" },
+	{ "Stargazer Raccoon", "8a90a6 f2f4fb 33385c ffe066", "star", "C" },
+	{ "Steam Walrus", "9a6b52 f4e3cf c98b3c 3a2c2a", "star", "S" },
+	{ "Cosmic Koi", "f7f4ff ff6a4d 5b2bd9 6ff0ff", "star", "S" },
+	{ "Lucky Cat", "ffffff ffc93c e63946 ffb3c7", "streak", "C" },
+	{ "Birthday Bear", "ffb3d1 fff3e0 7cc8ff ffe066", "streak", "H" },
+	{ "Meteor Mite", "505064 78f0ff 34344a ff8a3f", "meteor", "D" },
+	{ "Stardust Fox", "5a6edc fff0aa 2f3a8c ffffff", "meteor", "Q" },
+	{ "Asteroid Turtle", "7d7c84 7df9ff 5a5964 ffb347", "meteor", "S" },
+	{ "Shooting Star", "ffe66d fffbe0 4ecdc4 ff9f5a", "meteor", "F" },
+	{ "Titan Whelp", "323c5a 50fff0 1e2438 b8c4e8", "meteor", "H" },
+	{ "Extinction Rex", "3b3148 ff4d3d 221b2c ffb347", "meteor", "H" },
+	{ "Ninja Otter", "7a5a48 f0dcc4 2a2a3c e8433c", "shop", "S" },
+	{ "Disco Sloth", "a08a70 f0e0c8 ff5fd0 5fe8ff", "shop", "C" },
+	{ "Vampire Bunny", "e8e0f0 2a1f33 c8203f ff9fc0", "shop", "Q" },
+	{ "Bubble Dragon", "8fe0ff ffffff ff9fe0 b8a0ff", "shop", "F" },
+	{ "Volcano Gorilla", "3a3038 ff6a2a 5a4a50 ffcf4a", "shop", "H" },
+	{ "Ice Queen Swan", "f0faff bfe8ff 6fb8f0 ffffff", "shop", "S" },
+	{ "Diamond Panther", "bff4ff ffffff 5fd0f0 9f8fff", "shop", "Q" },
+	{ "Celestial Hydra", "3a2a7a ffd6ff ff8fe0 ffe28a", "shop", "C" },
+	{ "Rubble Pup", "a89a88 e0d6c4 6f6458 ffc94a", "boss", "D" },
+	{ "Colossus Cub", "7fae6a e8f0c0 4f7a48 ffd45c", "boss", "H" },
+	{ "Kaiju", "3f6f5a c8f0a0 1f3a34 7fffd0", "boss", "S" },
+	{ "Curio Mole", "6a5a68 f8c8c0 ffb84a 8fe0ff", "chest", "D" },
+	{ "Relic Armadillo", "c09a68 f0dcb8 5fb8a8 ffd24a", "chest", "D" },
+	{ "Atlas Tapir", "4a4668 f6f0e0 ff8a5c ffd24a", "chest", "C" },
+	{ "Postal Pelican", "ffffff 3f7fd0 ff9a3a ffd9a0", "voyage", "F" },
+	{ "Lighthouse Snail", "ffd7a8 f6f2ec e24a4a ffe27a", "voyage", "C" },
+	{ "Captain Whale", "3f6fb8 eaf4ff 2a2f52 ffc93c", "voyage", "S" },
 }
 
 local Defs: { [string]: PetDef } = {}
 local Order: { string } = {} -- islands first, then exclusives
 local ByIsland: { { string } } = {} -- index = tier
-local BySource: { [string]: { string } } = { shop = {}, starter = {}, streak = {}, meteor = {}, pack = {}, star = {}, boss = {}, chest = {} }
+local BySource: { [string]: { string } } = { shop = {}, starter = {}, streak = {}, meteor = {}, pack = {}, star = {}, boss = {}, chest = {}, voyage = {} }
 
-local function define(entry: { string }, zone: number, rarity: string, source: string)
+local function define(entry: { string }, zone: number, rarity: string, source: string, trait: string)
 	local colors = {}
 	for _, hex in string.split(entry[2], " ") do
 		table.insert(colors, Color3.fromHex(hex))
 	end
 	assert(not Defs[entry[1]], entry[1])
-	Defs[entry[1]] = { zone = zone, rarity = rarity, source = source, colors = colors }
+	Defs[entry[1]] = { zone = zone, rarity = rarity, source = source, colors = colors, trait = trait }
 	table.insert(Order, entry[1])
 end
 for zone, list in ISLANDS do
 	ByIsland[zone] = {}
 	for tier, entry in list do
-		define(entry, zone, TIERS[tier], "roll")
+		define(entry, zone, TIERS[tier], "roll", string.sub(TRAITS[zone], tier, tier))
 		ByIsland[zone][tier] = entry[1]
 	end
 end
 for _, entry in EXCLUSIVES do
-	define(entry, 0, "Exclusive", entry[3])
+	define(entry, 0, "Exclusive", entry[3], entry[4])
 	table.insert(BySource[entry[3]], entry[1])
 end
 -- Bought with Robux: impossible to get any other way.

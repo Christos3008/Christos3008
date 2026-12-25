@@ -9,6 +9,7 @@ local Landscape = require(ReplicatedStorage.Shared.Landscape)
 local Race = require(ReplicatedStorage.Shared.Race)
 local Hud = require(script.Parent.Hud)
 local Kit = require(script.Parent.Kit)
+local Piece = require(script.Parent.Piece)
 local Shake = require(script.Parent.Shake)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
@@ -43,28 +44,6 @@ local function ghostPart(shape, size, color, transparency, material)
 		CastShadow = false,
 	}, folder)
 end
--- a group of parts that moves as one
-local function piece(list)
-	local parts, offsets = {}, {}
-	for i, entry in list do
-		parts[i], offsets[i] = entry[1], entry[2]
-	end
-	return {
-		parts = parts,
-		move = function(cf)
-			local frames = {}
-			for i, offset in offsets do
-				frames[i] = cf * offset
-			end
-			workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
-		end,
-		paint = function(color, transparency)
-			for _, part in parts do
-				part.Color, part.Transparency = color, transparency
-			end
-		end,
-	}
-end
 local function newRing()
 	local list, count = {}, 18
 	for i = 0, count - 1 do
@@ -72,17 +51,17 @@ local function newRing()
 		local wide = 2 * math.pi * Race.RING / count + 0.6
 		table.insert(list, { ghostPart(Enum.PartType.Block, Vector3.new(wide, 1.5, 1.5), NEXT), CFrame.Angles(0, 0, a) * CFrame.new(0, Race.RING, 0) })
 	end
-	return piece(list)
+	return Piece.new(list)
 end
 local function newArrow()
 	local list = {}
 	for side = -1, 1, 2 do
 		table.insert(list, { ghostPart(Enum.PartType.Block, Vector3.new(1.1, 0.16, 4), NEXT, 0.35), CFrame.Angles(0, side * 0.72, 0) * CFrame.new(0, 0, 1.6) })
 	end
-	return piece(list)
+	return Piece.new(list)
 end
 local function newOrb()
-	return piece({
+	return Piece.new({
 		{ ghostPart(Enum.PartType.Ball, Vector3.one * 2.6, ORB), CFrame.new() },
 		{ ghostPart(Enum.PartType.Ball, Vector3.one * 4.6, ORB, 0.72), CFrame.new() },
 		{ ghostPart(Enum.PartType.Cylinder, Vector3.new(0.3, 7, 7), C.white, 0.5), CFrame.Angles(0, 0, 1.2) },
@@ -108,7 +87,7 @@ local function newGhost(name, color)
 	model:Destroy()
 	local tag = make("BillboardGui", { Name = "Tag", Size = UDim2.fromOffset(180, 34), StudsOffsetWorldSpace = Vector3.new(0, 4.4, 0), LightInfluence = 0, MaxDistance = 500 }, body)
 	Kit.label(tag, { text = name, height = 20, color = color, stroke = 3 })
-	return piece(list)
+	return Piece.new(list)
 end
 
 local function flash(cf, color) -- a ring that was passed opens up and fades

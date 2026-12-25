@@ -126,6 +126,19 @@ Awards.List = {
 			return LostStars.found(p.lost)
 		end,
 	},
+	{ id = "trips", name = "Navigator", icon = "boat", text = "Welcome %s expeditions back", goals = { 1, 10, 50, 200, 600 }, title = "Admiral", color = rgb(90, 180, 255), tally = "trip" },
+	{
+		id = "cards",
+		name = "Globetrotter",
+		icon = "mail",
+		text = "Collect %s postcards",
+		goals = { 1, 6, 12, 18, 24 },
+		title = "Globetrotter",
+		color = rgb(255, 170, 120),
+		value = function(p)
+			return count(p.cards)
+		end,
+	},
 	{
 		id = "chests",
 		name = "Treasure Hunter",

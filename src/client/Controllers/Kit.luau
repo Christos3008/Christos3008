@@ -15,6 +15,7 @@ local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Icons = require(ReplicatedStorage.Shared.Icons)
 local PetModel = require(ReplicatedStorage.Shared.PetModel)
 local Pets = require(ReplicatedStorage.Shared.Pets)
+local Trips = require(ReplicatedStorage.Shared.Trips)
 local Sound = require(script.Parent.Sound)
 
 local Kit = {}
@@ -876,7 +877,7 @@ function Kit.islandPicker(parent, opts)
 	return draw
 end
 
--- A clickable pet tile. opts: name, size, order, equipped, text, sub, tag, onClick, hidden, selected
+-- A clickable pet tile. opts: name, size, order, equipped, text, sub, tag, trait, onClick, hidden, selected
 function Kit.petCard(parent, pet, opts)
 	local rarity = Config.Rarities[Pets.Defs[pet.id].rarity]
 	local tone = if opts.hidden then rarity.color:Lerp(C.ink, 0.72) else rarity.color
@@ -959,6 +960,20 @@ function Kit.petCard(parent, pet, opts)
 	end
 	if pet.lock then
 		badge(C.ink, "lock")
+	end
+	if pet.out then
+		badge(C.blue, "boat")
+	end
+	if opts.trait then -- what it is good at on expeditions
+		local trait = Trips.Traits[Pets.Defs[pet.id].trait]
+		local dot = make(
+			"Frame",
+			{ Name = "Trait", BackgroundColor3 = deep(trait.color, 0.55), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -28), Size = UDim2.fromOffset(28, 28), ZIndex = 4 },
+			card
+		)
+		Kit.corner(dot, 14)
+		Kit.stroke(dot, 2, trait.color)
+		Kit.icon(dot, trait.icon, { size = UDim2.fromOffset(28, 28), z = 5 })
 	end
 	if pet.s then
 		Kit.label(card, {

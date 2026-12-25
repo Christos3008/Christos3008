@@ -51,6 +51,9 @@ return {
 		WearCharm = { rate = 5, burst = 12 }, -- id
 		StartRace = { rate = 1, burst = 3 }, -- course
 		LeaveRace = { rate = 1, burst = 3 },
+		SendTrip = { rate = 2, burst = 5 }, -- card, place, { uid }
+		OpenTrip = { rate = 3, burst = 6 }, -- dock
+		NewTrips = { rate = 0.5, burst = 2 },
 		JoinRaid = { rate = 1, burst = 3 },
 		LeaveRaid = { rate = 1, burst = 3 },
 		TakeStar = { rate = 3, burst = 8 }, -- id of a lost star
@@ -81,5 +84,6 @@ return {
 		"RaidOver",
 		"Forged",
 		"RaceOver",
+		"TripBack",
 	},
 }

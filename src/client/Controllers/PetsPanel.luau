@@ -4,6 +4,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Pets = require(ReplicatedStorage.Shared.Pets)
+local Trips = require(ReplicatedStorage.Shared.Trips)
 local Kit = require(script.Parent.Kit)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
@@ -82,6 +83,8 @@ function PetsPanel.start()
 			Kit.rays(detail, rarity.color, { pos = UDim2.fromOffset(128, 72), size = UDim2.fromOffset(200, 200) }).SizeConstraint = Enum.SizeConstraint.RelativeXY
 		end
 		Kit.petView(detail, pet, { size = UDim2.new(1, -20, 0, 138), pos = UDim2.fromOffset(10, 2), z = 2 })
+		local trait = Trips.Traits[def.trait]
+		Kit.chip(detail, { name = "Trait", icon = trait.icon, text = trait.name, tall = 26, height = 13, edge = trait.color, pos = UDim2.fromOffset(12, 10), z = 4 })
 		Kit.label(detail, { text = Kit.petText(pet), height = 19, wrap = true, size = UDim2.new(1, -16, 0, 42), pos = UDim2.fromOffset(8, 138), z = 3 })
 		Kit.label(detail, {
 			text = if Pets.isPaid(pet.id) then "Exclusive, can't be traded" else `{def.rarity}   {Kit.oddsText(pet)}`,
@@ -107,6 +110,19 @@ function PetsPanel.start()
 		local function row(y, opts)
 			opts.size, opts.pos = UDim2.new(1, -28, 0, 42), UDim2.fromOffset(14, y)
 			return Kit.button(detail, opts)
+		end
+		if pet.out then -- nothing can be done with it until the boat is back
+			Kit.icon(detail, "boat", { size = UDim2.fromOffset(110, 110), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, 290) })
+			Kit.label(detail, { name = "Away", text = "Out on an expedition", height = 18, color = C.soft, size = UDim2.new(1, 0, 0, 26), pos = UDim2.fromOffset(0, 400) })
+			row(436, {
+				text = "See the boats",
+				color = C.blue,
+				height = 17,
+				onClick = function()
+					Kit.panels.Trips.open()
+				end,
+			})
+			return
 		end
 		row(276, {
 			text = if equipped then "Unequip" else "Equip",
@@ -215,6 +231,11 @@ function PetsPanel.start()
 				table.insert(sorted, uid)
 			end
 		end
+		for uid, pet in profile.pets do -- and the ones at sea last
+			if pet.out then
+				table.insert(sorted, uid)
+			end
+		end
 		local pages = math.max(1, math.ceil(#sorted / PAGE))
 		page = math.clamp(page, 1, pages)
 		pageLabel.Text = `{page} / {pages}`
@@ -227,7 +248,7 @@ function PetsPanel.start()
 				order = i,
 				selected = uid == selected,
 				equipped = table.find(profile.equipped, uid) ~= nil,
-				text = Format.number(Formulas.petPower(pet)),
+				text = if pet.out then "At sea" else Format.number(Formulas.petPower(pet)),
 				onClick = function()
 					selected = uid
 					refresh()

@@ -312,8 +312,20 @@ local function placeTitle()
 	end
 	title.TextTransparency, line.TextTransparency = 1, 1
 	title.UIStroke.Transparency, line.UIStroke.Transparency = 1, 1
+	local function racing()
+		return player:GetAttribute("Race") ~= nil
+	end
+	player:GetAttributeChangedSignal("Race"):Connect(function() -- the countdown needs the room
+		if racing() then
+			run += 1
+			fade(1, 0.15)
+		end
+	end)
 	return function()
 		run += 1
+		if racing() then
+			return
+		end
 		local mine = run
 		local world = Config.Worlds[here.world]
 		if here.world == 0 then
@@ -457,6 +469,9 @@ function WorldFx.start()
 	end)
 	prompt(map.Hub:WaitForChild("BaitShop"):WaitForChild("Spot"), "Look at rods", "Bait & Rods", 14, function()
 		FishPanel.open(1)
+	end)
+	prompt(map.Hub:WaitForChild("TripOffice"):WaitForChild("Spot"), "Plan a trip", "Expeditions", 14, function()
+		Kit.panels.Trips.open()
 	end)
 	prompt(map.Hub:WaitForChild("RaceClub"):WaitForChild("Spot"), "See the courses", "Race Club", 14, function()
 		Kit.panels.Races.open()

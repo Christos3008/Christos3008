@@ -10,8 +10,8 @@ local Skills = require(script.Parent.Skills)
 
 local Formulas = {}
 
--- z: which island an exclusive pet is as strong as. v: finish, s: size, m: mutation, e/el: enchant and its level
-export type Pet = { id: string, z: number?, v: string?, s: string?, m: string?, e: string?, el: number?, lv: number?, xp: number?, lock: boolean? }
+-- out: away on an expedition. z: which island an exclusive pet is as strong as. v: finish, s: size, m: mutation, e/el: enchant and its level
+export type Pet = { id: string, z: number?, v: string?, s: string?, m: string?, e: string?, el: number?, lv: number?, xp: number?, lock: boolean?, out: boolean? }
 export type Context = { passes: { [string]: boolean }, weather: any?, now: number, serverLuck: boolean?, serverCoins: boolean?, premium: boolean?, club: boolean?, friends: number? }
 export type Stats = {
 	power: number,
@@ -380,8 +380,10 @@ end
 function Formulas.bestPets(pets: { [string]: Pet }): { string }
 	local uids, power = {}, {}
 	for uid, pet in pets do
-		table.insert(uids, uid)
-		power[uid] = Formulas.petPower(pet)
+		if not pet.out then
+			table.insert(uids, uid)
+			power[uid] = Formulas.petPower(pet)
+		end
 	end
 	table.sort(uids, function(a, b)
 		if power[a] == power[b] then

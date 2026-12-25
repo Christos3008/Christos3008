@@ -62,6 +62,11 @@ local DEFAULT = {
 	mats = {}, -- what charms are forged from: { [id] = amount }
 	worn = {}, -- charms
 	races = {}, -- [course] = { t = best seconds, m = best medal }
+	trips = {}, -- boats at sea, by dock: see shared Trips
+	offers = {}, -- where they could go next
+	offersAt = 0,
+	sailed = 0, -- hours that boats were out
+	cards = {}, -- postcards: [place] = most stars
 	raidDepth = 1,
 	raidWins = 0,
 	rod = 1,
@@ -146,6 +151,9 @@ local MIGRATIONS: { [number]: (any) -> () } = {
 	end,
 	[5] = function(profile) -- boards, fishing, lost stars, raids and charms got quests of their own
 		profile.main = moveQuest(profile.main, 5)
+	end,
+	[6] = function(profile) -- expeditions
+		profile.main = moveQuest(profile.main, 6)
 	end,
 }
 

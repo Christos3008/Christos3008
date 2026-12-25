@@ -429,6 +429,54 @@ local function segment(px: number, pz: number, bx: number, bz: number): number -
 	local t = math.clamp((px * bx + pz * bz) / (bx * bx + bz * bz), 0, 1)
 	return math.sqrt((px - bx * t) ^ 2 + (pz - bz * t) ^ 2)
 end
+-- Floors of the hub and the landings, where no grass may grow through: { x, z, radius } or { x, z, x, z, half the width }
+local Floors: { [number]: { { number } } } = {}
+local function floorsOf(island: Island): { { number } }
+	local key = island.world * 100
+	local list = Floors[key]
+	if not list then
+		list = {}
+		local function round(at: Vector3, radius: number)
+			table.insert(list, { at.X, at.Z, radius })
+		end
+		if island.world == 1 then
+			round(Vector3.new(0, 0, -62), 32) -- the crater
+			round(Config.RIFT_POS, 13)
+			round(Config.RACE_POS, 13)
+			round(Config.FORGE_POS, 13)
+			for world = 2, #Config.Worlds do
+				round(Config.portalCFrame(world).Position, 13)
+			end
+			round(Config.TRIP_POS, 12)
+			for side = -1, 1, 2 do -- the piers, and the walks that lead to them
+				local pier = Config.pierCFrame(side)
+				local from, to = pier.Position, (pier * CFrame.new(0, 0, -20)).Position
+				table.insert(list, { from.X, from.Z - 4, to.X, to.Z, 8.5 })
+				table.insert(list, { from.X, from.Z - 3, side * 9, 108, 4 })
+				table.insert(list, { from.X, from.Z - 3, side * 90, 110, 4 })
+			end
+		else
+			round(island.center, 28)
+			table.insert(list, { island.center.X, island.center.Z, island.center.X, island.center.Z + 70, 10 }) -- to the first bridge
+			round(Config.returnPortal(island.world).Position, 13)
+		end
+		Floors[key] = list
+	end
+	return list
+end
+local function onFloor(island: Island, x: number, z: number, rough: number): boolean
+	for _, floor in floorsOf(island) do
+		if #floor == 3 then
+			if (x - floor[1]) ^ 2 + (z - floor[2]) ^ 2 < (floor[3] + rough) ^ 2 then
+				return true
+			end
+		elseif segment(x - floor[1], z - floor[2], floor[3] - floor[1], floor[4] - floor[2]) < floor[5] + rough then
+			return true
+		end
+	end
+	return false
+end
+
 -- What the ground is made of. cliff is the zone whose cliff colour to use instead of the material.
 function Landscape.paint(x: number, z: number, height: number, s: number, wet: boolean, steep: number, island: Island, isle: Isle?): (Enum.Material, number?)
 	local theme = if isle then isle.theme else island.theme
@@ -454,9 +502,13 @@ function Landscape.paint(x: number, z: number, height: number, s: number, wet: b
 		local wave = 6 * math.sin(dz * 0.05) * smooth(88, 60, math.abs(dz))
 		local rough = 1.6 * noise(x * 0.16, z * 0.16, 6.6)
 		local stage = Config.stagePosition(island.zone) - island.center
-		if math.abs(dx - wave) < 6 + rough or math.sqrt(dx * dx + dz * dz) < 17 + rough or segment(dx, dz, stage.X, stage.Z) < 4 + rough then
+		local r = math.sqrt(dx * dx + dz * dz)
+		local toStage = math.sqrt((dx - stage.X) ^ 2 + (dz - stage.Z) ^ 2)
+		if math.abs(dx - wave) < 6 + rough or r < 17 + rough or toStage < 17.5 + rough or segment(dx, dz, stage.X, stage.Z) < 4 + rough or math.abs(dz) > 72 and math.abs(dx) < 11 + rough then
 			return island.track, nil
 		end
+	elseif island.zone == 0 and height < 1.5 and onFloor(island, x, z, noise(x * 0.16, z * 0.16, 6.6)) then
+		return if island.world == 1 then M.Ground else island.track, nil
 	end
 	if island.zone == 0 and island.world == 1 and height < 0.6 then -- the streets of the town
 		local r = math.sqrt(dx * dx + dz * dz)

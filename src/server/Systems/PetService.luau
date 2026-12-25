@@ -95,7 +95,7 @@ local function spare(player: Player, profile: any): string?
 		while list and #list > 0 do
 			local uid = list[#list]
 			local pet = profile.pets[uid]
-			if pet and not pet.lock and not table.find(profile.equipped, uid) then
+			if pet and not pet.lock and not pet.out and not table.find(profile.equipped, uid) then
 				return uid
 			end
 			table.remove(list)
@@ -176,6 +176,20 @@ function PetService.equipBest(player: Player)
 	teamChanged(player, profile)
 end
 
+-- Gives one pet experience; true if it went up a level.
+function PetService.grow(pet: Formulas.Pet, amount: number): boolean
+	local level = pet.lv or 1
+	local before = level
+	pet.xp = (pet.xp or 0) + amount
+	while level < Config.PET_MAX_LEVEL and pet.xp :: number >= Formulas.petXpNeeded(level) do
+		pet.xp = pet.xp :: number - Formulas.petXpNeeded(level)
+		level += 1
+	end
+	if level > before then
+		pet.lv = level
+	end
+	return level > before
+end
 function PetService.addXp(player: Player, amount: number)
 	local profile = Data.get(player)
 	if not profile then
@@ -184,15 +198,9 @@ function PetService.addXp(player: Player, amount: number)
 	local levelled = false
 	for _, uid in profile.equipped do
 		local pet = profile.pets[uid]
-		local level = pet.lv or 1
-		if level < Config.PET_MAX_LEVEL then
-			pet.xp = (pet.xp or 0) + amount * Economy.stats(player).xp
-			if pet.xp >= Formulas.petXpNeeded(level) then
-				pet.xp -= Formulas.petXpNeeded(level)
-				pet.lv = level + 1
-				levelled = true
-				Data.markPet(player, uid)
-			end
+		if (pet.lv or 1) < Config.PET_MAX_LEVEL and PetService.grow(pet, amount * Economy.stats(player).xp) then
+			levelled = true
+			Data.markPet(player, uid)
 		end
 	end
 	if levelled then
@@ -224,10 +232,17 @@ local function near(player: Player, position: Vector3, range: number): boolean
 end
 PetService.near = near
 
+local function away(player: Player, pet: Formulas.Pet): boolean -- and says so
+	if pet.out then
+		Net.notify(player, `{pet.id} is away on an expedition.`, "bad")
+	end
+	return pet.out == true
+end
+
 local function matching(profile: any, target: Formulas.Pet, exceptUid: string): { string }
 	local list = {}
 	for uid, pet in profile.pets do
-		if uid ~= exceptUid and pet.id == target.id and pet.v == target.v and not pet.lock and not pet.s then
+		if uid ~= exceptUid and pet.id == target.id and pet.v == target.v and not pet.lock and not pet.out and not pet.s then
 			table.insert(list, uid)
 		end
 	end
@@ -247,7 +262,7 @@ local function fuse(player: Player, rawUid: unknown)
 	local profile = Data.get(player)
 	local pet = profile and uid and profile.pets[uid]
 	local into = pet and (Config.FUSE_INTO :: any)[pet.v or "Normal"]
-	if not into or PetService.isTrading(player) then
+	if not into or PetService.isTrading(player) or away(player, pet) then
 		return
 	end
 	local copies = matching(profile, pet, uid :: string)
@@ -277,7 +292,7 @@ local function fuseAll(player: Player)
 	local total = 0
 	local groups: { [string]: { string } } = {}
 	for uid, pet in profile.pets do
-		if (Config.FUSE_INTO :: any)[pet.v or "Normal"] and not pet.lock and not pet.s and not pet.e and not table.find(profile.equipped, uid) then
+		if (Config.FUSE_INTO :: any)[pet.v or "Normal"] and not pet.lock and not pet.out and not pet.s and not pet.e and not table.find(profile.equipped, uid) then
 			local key = `{pet.id}/{pet.v or "Normal"}`
 			groups[key] = groups[key] or {}
 			table.insert(groups[key], uid)
@@ -334,7 +349,7 @@ local function enchant(player: Player, rawUid: unknown)
 	local uid = Net.str(rawUid, 16)
 	local profile = Data.get(player)
 	local pet = profile and uid and profile.pets[uid]
-	if not pet or PetService.isTrading(player) or not Economy.spend(player, "shards", Config.ENCHANT_COST) then
+	if not pet or PetService.isTrading(player) or away(player, pet) or not Economy.spend(player, "shards", Config.ENCHANT_COST) then
 		return
 	end
 	pet.e, pet.el = Formulas.rollEnchant(roll)
@@ -387,7 +402,7 @@ function PetService.init()
 	Net.on("Equip", function(player, rawUid)
 		local uid = Net.str(rawUid, 16)
 		local profile = Data.get(player)
-		if not uid or not profile or not profile.pets[uid] then
+		if not uid or not profile or not profile.pets[uid] or away(player, profile.pets[uid]) then
 			return
 		end
 		local at = table.find(profile.equipped, uid)
@@ -419,7 +434,7 @@ function PetService.init()
 		for i = 1, math.min(#(rawList :: any), 400) do
 			local uid = Net.str((rawList :: any)[i], 16)
 			local pet = uid and profile.pets[uid]
-			if pet and not pet.lock and not table.find(profile.equipped, uid) then
+			if pet and not pet.lock and not pet.out and not table.find(profile.equipped, uid) then
 				PetService.take(player, profile, uid :: string)
 				coins += release(player, pet)
 				removed += 1

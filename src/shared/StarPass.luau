@@ -12,7 +12,7 @@ StarPass.Volumes = {
 }
 StarPass.MAX = StarPass.PER_VOLUME * #StarPass.Volumes
 -- Stars per action. Every minute of playing also counts.
-StarPass.Stars = { minute = 10, rainbowroll = 3, boss = 15, meteor = 40, zone = 40, rebirth = 100, main = 60, daily = 100, streak = 100 }
+StarPass.Stars = { minute = 10, rainbowroll = 3, boss = 15, meteor = 40, raid = 25, race = 15, trip = 15, zone = 40, rebirth = 100, main = 60, daily = 100, streak = 100 }
 
 function StarPass.needed(level: number): number -- stars to go from level to level + 1
 	return 122 + 22 * level

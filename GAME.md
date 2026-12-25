@@ -83,7 +83,7 @@ Every 10th roll has 2x luck and every 100th has 5x. A Legendary or better is gua
 | System | What it does |
 | --- | --- |
 | Rolling | Free, every 3 seconds at first and faster with upgrades. Auto Roll costs 20 gems. Rare pulls get a cutscene, and the rarest are announced to the whole server |
-| Pets | 324 pets, each with its own shape: 36 islands with 8 each, one per tier, and 36 exclusives. Levels, fusing (Shiny, Golden, Rainbow), 8 enchants, 9 weather mutations |
+| Pets | 327 pets, each with its own shape: 36 islands with 8 each, one per tier, and 39 exclusives. Levels, fusing (Shiny, Golden, Rainbow), 8 enchants, 9 weather mutations |
 | Monsters | Pets fight by themselves; tapping adds damage and picks the target. Each island has its own monster in 4 kinds, plus a giant that visits every 5 minutes and drops Boss Shards for enchanting |
 | Islands | 36 islands in 3 worlds joined by portals. Each has mastery stars and a hidden chest that opens once a day |
 | Foundry | A personal plot with 30 machines on 3 decks that earn while you play and while you're offline |

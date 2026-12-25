@@ -11,8 +11,14 @@ return function(model: Model, colors: { Color3 }): any
 	local function add(shape: string, cf: CFrame, x: number, y: number, z: number, color: Color3, material: Enum.Material?, clear: number?): BasePart
 		local part: BasePart = if shape == "Wedge" then Instance.new("WedgePart") else Instance.new("Part")
 		part.Name = "Part"
-		part.Size = Vector3.new(x, y, z)
-		part.CFrame = cf
+		if shape == "Cylinder" then -- standing upright
+			(part :: Part).Shape = Enum.PartType.Cylinder
+			part.Size = Vector3.new(y, x, z)
+			part.CFrame = cf * CFrame.Angles(0, 0, math.pi / 2)
+		else
+			part.Size = Vector3.new(x, y, z)
+			part.CFrame = cf
+		end
 		part.Color = color
 		part.Material = material or SMOOTH
 		part.Transparency = clear or 0
@@ -58,6 +64,8 @@ return function(model: Model, colors: { Color3 }): any
 		oo = maker("Round", true), -- a mirrored pair of them
 		box = maker("Block", false),
 		boxes = maker("Block", true),
+		cyl = maker("Cylinder", false),
+		cyls = maker("Cylinder", true),
 		wedge = maker("Wedge", false),
 		wedges = maker("Wedge", true),
 	}

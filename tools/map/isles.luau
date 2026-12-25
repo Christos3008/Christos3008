@@ -566,7 +566,8 @@ local function islands(map)
 			local t = rand(0, 6.28)
 			local at = c + v(math.sin(t) * rand(100, 225), 0, math.cos(t) * rand(84, 116))
 			local height, s = Landscape.land(world, at.X, at.Z)
-			if rocks < 9 and s < -5 and s > -24 and height < -5 and math.abs(at.X - X) > 26 then
+			local bay = i == 1 and at.Z < 245 and math.abs(at.X) < 175 -- boats come and go there
+			if rocks < 9 and s < -5 and s > -24 and height < -5 and math.abs(at.X - X) > 26 and not bay then
 				rocks += 1
 				searock(g, at, rand(0.6, 1.5), Landscape.Cliffs[i]:Lerp(WHITE, 0.1))
 			end

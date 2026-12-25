@@ -339,6 +339,7 @@ local function index()
 		meteor = "Titan Meteor",
 		boss = "Giants",
 		chest = "Hidden chests",
+		voyage = "Postcards",
 	}
 	function refresh(jump)
 		local profile = State.profile
@@ -484,7 +485,7 @@ local function dev()
 		VerticalAlignment = Enum.VerticalAlignment.Bottom,
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, bar)
-	for order, name in { "Coins", "Gems", "Tokens", "Shards", "Pets", "Island", "Giant", "Weather", "Meteor", "Reset" } do
+	for order, name in { "Coins", "Gems", "Tokens", "Shards", "Pets", "Island", "Giant", "Weather", "Meteor", "Trips", "Reset" } do
 		Kit.button(bar, {
 			text = name,
 			height = 14,

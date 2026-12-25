@@ -49,6 +49,13 @@ local COMMANDS: { [string]: (Player, any) -> () } = {
 	Weather = function()
 		Events.setWeather(math.random(#Config.Weather))
 	end,
+	Trips = function(player, profile) -- every boat is back right now
+		for _, trip in profile.trips do
+			trip.t = os.time()
+		end
+		profile.offersAt = 0
+		Data.mark(player, "trips", "offersAt")
+	end,
 	Meteor = function()
 		Events.spawnMeteor()
 	end,

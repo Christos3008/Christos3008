@@ -9,6 +9,7 @@ local Fish = require(ReplicatedStorage.Shared.Fish)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local LostStars = require(ReplicatedStorage.Shared.LostStars)
 local Race = require(ReplicatedStorage.Shared.Race)
+local Trips = require(ReplicatedStorage.Shared.Trips)
 local Data = require(script.Parent.Data)
 local Economy = require(script.Parent.Economy)
 local Net = require(script.Parent.Net)
@@ -54,6 +55,8 @@ local function total(profile: any, kind: string): number
 		return LostStars.found(profile.lost)
 	elseif kind == "medals" then
 		return Race.total(profile.races)
+	elseif kind == "cards" then
+		return Trips.cards(profile.cards)
 	elseif kind == "charms" then
 		return Charms.levels(profile)
 	elseif kind == "chest" then

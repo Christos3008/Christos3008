@@ -10,6 +10,7 @@ local Skills = require(ReplicatedStorage.Shared.Skills)
 local StarPass = require(ReplicatedStorage.Shared.StarPass)
 local AwardsPanel = require(script.Parent.AwardsPanel)
 local CharmPanel = require(script.Parent.CharmPanel)
+local Expeditions = require(script.Parent.Expeditions)
 local Kit = require(script.Parent.Kit)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
@@ -132,6 +133,7 @@ local MENU = {
 	{ "Index", "book", C.green, "Pet Index", "Every pet you found" },
 	{ "Fishing", "fish", C.blue, "Fishing", "Rods and the fish log" },
 	{ "Charms", "charm", C.purple, "Charms", "Forge and wear jewels" },
+	{ "Trips", "boat", C.teal, "Expeditions", "Spare pets bring loot" },
 	{ "Races", "flag", C.blue, "Races", "Rings, medals, records" },
 	{ "Awards", "trophy", C.gold, "Awards", "Achievements and titles" },
 	{ "Star", "star", C.gold, "Star Pass", "A reward each level" },
@@ -162,6 +164,9 @@ local HELP = {
 	medals = "Races",
 	fish = "Fishing",
 	fishkinds = "Fishing",
+	sail = "Trips",
+	trip = "Trips",
+	cards = "Trips",
 }
 
 local function canClaimSomething()
@@ -365,10 +370,14 @@ function Hud.start()
 	local meteorRow, _, meteorText = eventRow("Meteor", 2, "meteor", function()
 		State.fire("Teleport", "meteor")
 	end)
-	local weatherRow, _, weatherText = eventRow("Weather", 3, "island")
-	local luckRow, _, luckText = eventRow("Luck", 4, "clover")
-	local coinsRow, _, coinsText = eventRow("Coins", 5, "coin")
-	local _, _, friendText = eventRow("Friends", 6, "paw", function()
+	local boatRow, _, boatText = eventRow("Boat", 3, "boat", function()
+		Kit.panels.Trips.open()
+	end)
+	boatRow.BackgroundColor3 = Kit.deep(C.green, 0.45)
+	local weatherRow, _, weatherText = eventRow("Weather", 4, "island")
+	local luckRow, _, luckText = eventRow("Luck", 5, "clover")
+	local coinsRow, _, coinsText = eventRow("Coins", 6, "coin")
+	local _, _, friendText = eventRow("Friends", 7, "paw", function()
 		pcall(function()
 			if SocialService:CanSendGameInviteAsync(player) then
 				SocialService:PromptGameInvite(player)
@@ -376,7 +385,7 @@ function Hud.start()
 		end)
 	end)
 
-	local potionRow = make("Frame", { Name = "Potions", BackgroundTransparency = 1, Size = UDim2.fromOffset(290, 66), LayoutOrder = 7 }, right)
+	local potionRow = make("Frame", { Name = "Potions", BackgroundTransparency = 1, Size = UDim2.fromOffset(290, 66), LayoutOrder = 8 }, right)
 	make(
 		"UIListLayout",
 		{ FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder },
@@ -469,6 +478,12 @@ function Hud.start()
 			meteorText(`Titan Meteor {Format.time((workspace:GetAttribute("NextMeteor") or now) - now)}`)
 			meteorRow.BackgroundColor3 = C.ink
 		end
+		local boats = Expeditions.ready()
+		if boats > 0 and not boatRow.Visible then
+			Sound.play("good")
+		end
+		boatRow.Visible = boats > 0
+		boatText(if boats == 1 then "A boat is back!" else `{boats} boats are back!`)
 		local weather = State.weather()
 		weatherRow.Visible = weather ~= nil
 		if weather then
@@ -488,6 +503,7 @@ function Hud.start()
 		mark("Rewards", canClaimSomething())
 		mark("Awards", AwardsPanel.ready())
 		mark("Charms", CharmPanel.ready())
+		mark("Trips", boats > 0)
 		mark("Star", StarPass.waiting(profile) > 0)
 		mark("Store", StorePanel.freeReady())
 		mark("Rebirth", profile.coins >= Formulas.rebirthCost(profile.rebirths))

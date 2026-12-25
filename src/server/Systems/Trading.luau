@@ -70,7 +70,7 @@ local function problemWith(giver: Side, receiver: Side): string?
 	end
 	for _, uid in giver.pets do
 		local pet = from.pets[uid]
-		if not pet or pet.lock or Pets.isPaid(pet.id) then
+		if not pet or pet.lock or pet.out or Pets.isPaid(pet.id) then
 			return "A traded pet is no longer available."
 		end
 	end
@@ -189,7 +189,7 @@ function Trading.init()
 				Net.notify(player, "Pets from the store can't be traded.", "bad")
 				return
 			end
-			if not pet or pet.lock or #side.pets >= MAX_PETS then
+			if not pet or pet.lock or pet.out or #side.pets >= MAX_PETS then
 				return
 			end
 			table.insert(side.pets, uid)

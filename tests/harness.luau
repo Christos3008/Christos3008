@@ -1046,13 +1046,18 @@ local function environment(script_, client)
 		end,
 	})
 end
+-- a system or controller; a shared module only when nothing else has that name
 function Harness.module(name, client)
+	local found = nil
 	for module, result in moduleCaches[client or "server"] do
 		if module.Name == name then
-			return result
+			found = result
+			if module.Parent.Name ~= "Shared" then
+				break
+			end
 		end
 	end
-	error(`module {name} not loaded`)
+	return found or error(`module {name} not loaded`)
 end
 -- the shared module of that name, when the server has a system with the same name
 function Harness.shared(name)

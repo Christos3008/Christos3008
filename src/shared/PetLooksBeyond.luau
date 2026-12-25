@@ -2261,4 +2261,70 @@ L["Atlas Tapir"] = function(k)
 	k.o(0.7, 1.7, 0.05, 0.36, 0.3, 0.15, rgb(110, 200, 110))
 	k.hoop(0.62, 1.55, 0.36, 0.46, 0.07, "front", k.d, METAL, nil, 10)
 end
+-- from expeditions
+L["Postal Pelican"] = function(k)
+	local h = R.bird(k, { size = 1.7, lift = 0.5, pale = k.white, wing = { k.a, k.light(k.b, 0.6), k.a }, legs = k.c, head = 1.25, neck = 0.5, snout = "none", tail = 3 })
+	k.o(0, h.y - 0.02, h.front - 0.62, 0.42, 0.2, 1.7, k.c) -- a long bill with a full pouch, and a letter in it
+	k.o(0, h.y - 0.34, h.front - 0.5, 0.62, 0.62, 1.35, k.d)
+	k.box(0.02, h.y - 0.12, h.front - 1.2, 0.1, 0.62, 0.9, k.white, 18, 0, 8)
+	k.o(0.1, h.y - 0.08, h.front - 1.2, 0.08, 0.24, 0.24, rgb(230, 60, 70))
+	k.o(0, h.top + 0.04, h.z, 1.22, 0.5, 1.16, k.b) -- the cap
+	k.o(0, h.top - 0.08, h.front + 0.1, 0.9, 0.12, 0.6, k.dark(k.b, 0.35))
+	k.o(0, h.top + 0.1, h.front + 0.16, 0.3, 0.3, 0.14, k.gold, 0, 0, 0, METAL)
+	k.box(-0.95, 0.05, 0.35, 0.5, 0.85, 1.05, rgb(166, 104, 62)) -- the bag
+	k.box(-1.2, 0.22, 0.35, 0.08, 0.5, 1.08, rgb(126, 76, 46))
+	k.o(-1.26, 0.05, 0.35, 0.1, 0.18, 0.18, k.gold, 0, 0, 0, METAL)
+	R.rod(k, v(-0.85, 0.4, 0.3), v(0.6, 1.15, 0.1), 0.14, rgb(126, 76, 46))
+	for i = 0, 1 do
+		k.box(-0.95, 0.62 + i * 0.1, 0.1 + i * 0.4, 0.08, 0.5, 0.4, k.white, 0, 0, 12 - i * 20)
+	end
+end
+L["Lighthouse Snail"] = function(k)
+	k.o(0, -0.72, 0.3, 1.25, 0.56, 3.4, k.a) -- the foot
+	k.o(0, -0.86, 0.3, 1.5, 0.26, 3.6, k.light(k.a, 0.35))
+	k.chain(4, v(0, -0.6, -1), v(0, -0.3, -1.6), v(0, 0.5, -1.5), 0.95, 0.85, k.a)
+	k.o(0, 0.75, -1.5, 1.35, 1.2, 1.15, k.a)
+	k.face(0, 0.75, -1.5, 1.35, 1.2, 1.15)
+	k.chains(3, v(0.3, 1.2, -1.5), v(0.42, 1.7, -1.6), v(0.55, 2, -1.75), 0.16, 0.13, k.a)
+	k.oo(0.56, 2.08, -1.78, 0.3, 0.3, 0.3, k.d, 0, 0, 0, k.neon)
+	k.cyl(0, -0.1, 0.7, 2.2, 0.8, 2.2, rgb(150, 144, 156), 0, 0, 0, STONE)
+	for i = 0, 3 do -- a lighthouse for a shell
+		local w = 1.85 - i * 0.2
+		k.cyl(0, 0.62 + i * 0.68, 0.7, w, 0.7, w, if i % 2 == 0 then k.b else k.c)
+	end
+	k.box(0, 0.62, -0.26, 0.42, 0.66, 0.1, rgb(112, 78, 56), 0, 0, 0, WOOD)
+	k.o(0, 1.98, -0.05, 0.3, 0.34, 0.1, k.d, 0, 0, 0, k.neon)
+	k.cyl(0, 3.08, 0.7, 1.75, 0.16, 1.75, rgb(62, 56, 80), 0, 0, 0, METAL)
+	k.cyl(0, 3.48, 0.7, 0.85, 0.7, 0.85, k.d, 0, 0, 0, k.neon)
+	k.o(0, 3.95, 0.7, 1.4, 0.95, 1.4, k.c)
+	k.o(0, 4.45, 0.7, 0.24, 0.3, 0.24, k.gold, 0, 0, 0, METAL)
+	for side = -1, 1, 2 do -- its beam
+		k.o(side * 1.5, 3.48, 0.7, 2.2, 0.5, 0.5, k.d, 0, 0, side * 4, k.neon, 0.72)
+	end
+end
+L["Captain Whale"] = function(k)
+	local h = R.fish(k, { size = 2.4, len = 3, y = 0.7, tall = 0.86, fluke = "flat", fins = { k.a, k.light(k.a, 0.2) }, face = { eye = 1.15, wide = 0.7, up = 0 } })
+	local wood, pale = rgb(150, 98, 62), rgb(222, 176, 120)
+	k.o(0, h.top - 0.02, 0.35, 1.9, 0.62, 2.3, wood, 0, 0, 0, WOOD) -- a deck on its back
+	k.o(0, h.top + 0.18, 0.35, 1.66, 0.4, 2.05, pale, 0, 0, 0, WOOD)
+	for i = 0, 5 do
+		local t = i / 6 * math.pi * 2 + 0.5
+		k.cyl(math.cos(t) * 0.88, h.top + 0.42, 0.35 + math.sin(t) * 1.08, 0.12, 0.5, 0.12, k.white)
+	end
+	R.rod(k, v(0, h.top, 0.45), v(0, h.top + 2.4, 0.45), 0.16, wood, WOOD)
+	k.o(0, h.top + 1.35, 0.28, 1.75, 1.25, 0.3, k.b, 8)
+	k.box(0, h.top + 2, 0.4, 1.8, 0.12, 0.12, wood, 0, 0, 0, WOOD)
+	k.box(0, h.top + 0.78, 0.4, 1.5, 0.1, 0.1, wood, 0, 0, 0, WOOD)
+	R.star(k, 0, h.top + 1.38, 0.1, 0.66, k.d)
+	k.box(0.3, h.top + 2.5, 0.5, 0.62, 0.32, 0.06, rgb(232, 74, 74))
+	k.o(0, h.top + 0.1, -0.95, 1.2, 0.5, 0.95, k.c, -14) -- the hat
+	k.o(0, h.top + 0.32, -0.88, 1.42, 0.42, 0.9, k.white, -14)
+	k.o(0, h.top + 0.04, -1.36, 0.9, 0.12, 0.5, k.c, 6)
+	k.o(0, h.top + 0.26, -1.34, 0.3, 0.3, 0.14, k.gold, 0, 0, 0, METAL)
+	k.o(0.55, 0.42, h.front - 0.16, 0.16, 0.16, 0.7, rgb(110, 74, 48), 14, -14) -- a pipe that blows bubbles
+	k.o(0.68, 0.62, h.front - 0.5, 0.3, 0.4, 0.3, rgb(110, 74, 48))
+	for i = 0, 2 do
+		k.o(0.72 + i * 0.16, 1.02 + i * 0.42, h.front - 0.52 - i * 0.08, 0.24 + i * 0.1, 0.24 + i * 0.1, 0.24 + i * 0.1, rgb(190, 240, 255), 0, 0, 0, GLASS, 0.25)
+	end
+end
 return L

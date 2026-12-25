@@ -394,6 +394,84 @@ local BUILD: { [string]: (Add) -> () } = {
 		end
 		add("Block", v(0.5, 0.85, 0.1), at(0, -0.85, -0.72), WOOD)
 	end,
+	boat = function(add)
+		add("Round", v(2.7, 1.5, 1.2), at(0, -0.75, 0), rgb(196, 92, 62))
+		add("Block", v(2.5, 0.36, 1.1), at(0, -0.42, 0), rgb(244, 192, 124))
+		add("Block", v(2.7, 0.22, 1.24), at(0, -0.3, 0), rgb(160, 72, 52))
+		add("Cylinder", v(2.5, 0.18, 0.18), at(0, 0.6, 0) * turn(0, 0, math.pi / 2), WOOD)
+		add("Wedge", v(0.14, 1.75, 1.2), at(-0.7, 0.75, 0) * turn(0, math.pi / 2, 0), rgb(255, 255, 255))
+		add("Wedge", v(0.14, 1.35, 0.85), at(0.52, 0.55, 0) * turn(0, -math.pi / 2, 0), rgb(255, 92, 92))
+		add("Round", v(0.5, 0.5, 0.2), at(-0.44, 0.42, -0.12), GOLD)
+	end,
+	mail = function(add) -- a postcard
+		local t = turn(0, 0, 0.14)
+		add("Block", v(2.8, 2, 0.16), t, rgb(255, 250, 238))
+		add("Block", v(1.5, 1.6, 0.1), t * at(0.48, 0, -0.08), rgb(104, 196, 255))
+		add("Round", v(1.3, 0.8, 0.1), t * at(0.5, -0.5, -0.12), rgb(92, 206, 104))
+		add("Round", v(0.42, 0.42, 0.1), t * at(0.85, 0.42, -0.12), rgb(255, 214, 70), true)
+		add("Block", v(0.62, 0.7, 0.1), t * at(-0.88, 0.46, -0.08), rgb(255, 92, 110))
+		add("Round", v(0.34, 0.34, 0.1), t * at(-0.88, 0.46, -0.14), rgb(255, 255, 255))
+		for i = 0, 2 do
+			add("Block", v(0.72, 0.13, 0.06), t * at(-0.86, -0.18 - i * 0.27, -0.09), rgb(150, 144, 176))
+		end
+	end,
+	clock = function(add)
+		local face = turn(0, math.pi / 2, 0)
+		add("Cylinder", v(0.5, 2.5, 2.5), face, rgb(90, 96, 190))
+		add("Cylinder", v(0.6, 2, 2), face, rgb(255, 252, 244))
+		add("Block", v(0.2, 0.85, 0.1), at(0, 0.34, -0.33), rgb(44, 38, 70))
+		add("Block", v(0.18, 0.62, 0.1), at(-0.26, -0.05, -0.33) * turn(0, 0, 1.25), rgb(255, 92, 92))
+		add("Round", v(0.3, 0.3, 0.14), at(0, 0, -0.35), rgb(44, 38, 70))
+		for _, side in { -1, 1 } do
+			add("Round", v(0.7, 0.5, 0.5), at(side * 0.85, 1.2, 0) * turn(0, 0, side * -0.7), GOLD)
+		end
+	end,
+	t_fly = function(add) -- what pets are good at: a wing
+		for i = 0, 3 do
+			add("Round", v(2.5 - i * 0.44, 0.66, 0.4), at(0.24 - i * 0.16, 0.62 - i * 0.44, -i * 0.08) * turn(0, 0, 0.62 - i * 0.2), if i % 2 == 0 then rgb(255, 255, 255) else rgb(150, 220, 255))
+		end
+		add("Round", v(0.8, 1.5, 0.5), at(-0.85, -0.42, 0) * turn(0, 0, -0.3), rgb(150, 220, 255))
+	end,
+	t_swim = function(add) -- a drop and a wave
+		local blue = rgb(52, 150, 255)
+		add("Round", v(1.7, 1.7, 1.2), at(0, 0.05, 0), blue)
+		add("Block", v(0.86, 0.86, 0.7), at(0, 0.66, 0) * turn(0, 0, math.pi / 4), blue)
+		add("Round", v(0.42, 0.7, 0.2), at(0.4, 0.1, -0.56) * turn(0, 0, 0.3), rgb(200, 236, 255), true)
+		for i = -1, 1 do
+			add("Round", v(1.05, 0.62, 0.8), at(i * 0.85, -1, -0.2), if i == 0 then rgb(236, 250, 255) else rgb(120, 206, 255))
+		end
+	end,
+	t_dig = function(add) -- a shovel
+		local t = turn(0, 0, -0.7)
+		add("Cylinder", v(2, 0.28, 0.28), t * at(0, 0.45, 0) * turn(0, 0, math.pi / 2), WOOD)
+		add("Block", v(1, 0.3, 0.34), t * at(0, 1.45, 0), rgb(214, 96, 70))
+		add("Block", v(1.15, 0.9, 0.24), t * at(0, -0.75, 0), rgb(196, 206, 226))
+		add("Round", v(1.15, 1.3, 0.24), t * at(0, -1.15, 0), rgb(196, 206, 226))
+		add("Block", v(0.2, 1.1, 0.3), t * at(0, -0.8, -0.03), rgb(236, 242, 252))
+	end,
+	t_run = function(add) -- a bolt
+		local c = rgb(255, 204, 46)
+		add("Block", v(0.85, 1.7, 0.5), at(-0.16, 0.7, 0) * turn(0, 0, -0.42), c)
+		add("Block", v(1.7, 0.6, 0.5), at(0, 0, 0) * turn(0, 0, 0.12), c)
+		add("Wedge", v(0.5, 1.7, 0.95), at(0.3, -0.85, 0) * turn(0, 0, -0.42) * turn(math.pi, math.pi / 2, 0), c)
+		add("Block", v(0.24, 1.2, 0.1), at(0, 0.85, -0.28) * turn(0, 0, -0.42), rgb(255, 244, 170), true)
+	end,
+	t_lift = function(add) -- a dumbbell
+		local t = turn(0, 0, 0.35)
+		add("Cylinder", v(2.4, 0.34, 0.34), t, rgb(196, 206, 226))
+		for _, side in { -1, 1 } do
+			add("Cylinder", v(0.5, 1.7, 1.7), t * at(side * 0.75, 0, 0), rgb(255, 92, 84))
+			add("Cylinder", v(0.42, 1.2, 1.2), t * at(side * 1.2, 0, 0), rgb(206, 58, 66))
+		end
+	end,
+	t_think = function(add) -- a bulb
+		add("Round", v(2, 2, 1.8), at(0, 0.45, 0), rgb(255, 224, 96), true)
+		add("Round", v(0.6, 0.8, 0.3), at(0.45, 0.75, -0.8) * turn(0, 0, 0.4), rgb(255, 255, 236), true)
+		add("Cylinder", v(0.5, 1, 1), at(0, -0.6, 0) * turn(0, 0, math.pi / 2), rgb(255, 196, 76))
+		for i = 0, 1 do
+			add("Cylinder", v(0.26, 1.04 - i * 0.2, 1.04 - i * 0.2), at(0, -0.92 - i * 0.3, 0) * turn(0, 0, math.pi / 2), if i == 0 then rgb(170, 176, 206) else rgb(126, 130, 166))
+		end
+	end,
 	potionCoins = flask(rgb(255, 196, 40)),
 	potionLuck = flask(rgb(80, 220, 110)),
 	potionPower = flask(rgb(255, 80, 90)),
