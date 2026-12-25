@@ -108,6 +108,63 @@ add('rays', 512, 512, null, (c) => { fan(c, 256, 256, 256, 14, white, 0.95); c.g
 add('spark', 96, 96, null, (c) => spark(c, 48, 48, 46));
 add('halo', 256, 256, null, (c) => { const q = c.createRadialGradient(128, 128, 0, 128, 128, 128); [[0, 0], [0.62, 0], [0.76, 0.35], [0.84, 1], [0.9, 0.5], [1, 0]].forEach(([t, a]) => q.addColorStop(t, white(a))); c.fillStyle = q; c.fillRect(0, 0, 256, 256); });
 add('sheen', 256, 128, null, (c) => { const l = c.createLinearGradient(70, 0, 186, 30); [[0, 0], [0.3, 0.75], [0.52, 0.75], [0.56, 0.1], [0.68, 0.1], [0.72, 0.5], [0.84, 0.5], [0.9, 0]].forEach(([t, a]) => l.addColorStop(t, white(a))); c.fillStyle = l; c.fillRect(0, 0, 256, 128); });
+// pieces of the big reveals (src/client/Controllers/Reveal.luau), white so that the game can tint them ------------------
+const rnd = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const soft = (c, x, y, r, a) => { const q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, white(a)); q.addColorStop(0.5, white(a * 0.42)); q.addColorStop(1, white(0)); c.fillStyle = q; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+add('fx_beam', 128, 256, null, (c) => { // light from above, wider at the bottom
+	for (let y = 0; y < 256; y++) { const w = 26 + 34 * (y / 256), a = 0.95 * Math.min(1, (256 - y) / 50) * Math.min(1, 0.4 + y / 160); const l = c.createLinearGradient(64 - w, 0, 64 + w, 0); [[0, 0], [0.25, 0.28 * a], [0.42, 0.9 * a], [0.5, a], [0.58, 0.9 * a], [0.75, 0.28 * a], [1, 0]].forEach(([k, v]) => l.addColorStop(k, white(v))); c.fillStyle = l; c.fillRect(0, y, 128, 1); }
+});
+add('fx_flare', 384, 384, null, (c) => { // a star that dazzles
+	soft(c, 192, 192, 120, 0.9);
+	for (const [n, L, w, turn, a] of [[4, 190, 11, 0, 1], [4, 104, 8, Math.PI / 4, 0.85], [8, 70, 5, Math.PI / 8, 0.6]]) for (let i = 0; i < n; i++) { c.save(); c.translate(192, 192); c.rotate(turn + i * Math.PI * 2 / n); const l = c.createLinearGradient(0, 0, L, 0); l.addColorStop(0, white(a)); l.addColorStop(0.35, white(a * 0.8)); l.addColorStop(1, white(0)); c.fillStyle = l; c.beginPath(); c.moveTo(0, -w); c.quadraticCurveTo(L * 0.16, -w * 0.2, L, 0); c.quadraticCurveTo(L * 0.16, w * 0.2, 0, w); c.fill(); c.restore(); }
+	soft(c, 192, 192, 44, 1); soft(c, 192, 192, 30, 1);
+});
+add('fx_ring', 384, 384, null, (c) => { // a wave of light
+	const q = c.createRadialGradient(192, 192, 0, 192, 192, 190); [[0, 0], [0.55, 0], [0.74, 0.12], [0.86, 0.45], [0.915, 1], [0.94, 0.95], [0.97, 0.25], [1, 0]].forEach(([k, a]) => q.addColorStop(k, white(a))); c.fillStyle = q; c.fillRect(0, 0, 384, 384);
+	const r = rnd(77); for (let i = 0; i < 46; i++) { const a = r() * 6.283, l = 14 + r() * 40, o = 186 - r() * 14; c.strokeStyle = white(0.2 + r() * 0.5); c.lineWidth = 1 + r() * 2; c.beginPath(); c.moveTo(192 + Math.cos(a) * o, 192 + Math.sin(a) * o); c.lineTo(192 + Math.cos(a) * (o - l), 192 + Math.sin(a) * (o - l)); c.stroke(); }
+});
+add('fx_seal', 512, 512, null, (c) => { // a circle of old signs
+	const r = rnd(4242), P = (a, R) => [256 + Math.cos(a) * R, 256 + Math.sin(a) * R], circle = (R, w, a = 1) => { c.strokeStyle = white(a); c.lineWidth = w; c.beginPath(); c.arc(256, 256, R, 0, 7); c.stroke(); };
+	c.shadowColor = white(0.9); c.shadowBlur = 14; c.lineCap = c.lineJoin = 'round';
+	circle(238, 7); circle(222, 2.5, 0.8); circle(176, 3.5); circle(166, 1.6, 0.7); circle(74, 4); circle(64, 1.6, 0.7);
+	for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; c.save(); c.translate(...P(a, 199)); c.rotate(a + Math.PI / 2); c.strokeStyle = white(1); c.lineWidth = 3.6; const k = Math.floor(r() * 6); c.beginPath(); if (k === 0) { c.moveTo(-9, 11); c.lineTo(0, -12); c.lineTo(9, 11); c.moveTo(-5, 3); c.lineTo(5, 3); } else if (k === 1) { c.arc(0, 0, 9, 0.5, 5.6); c.moveTo(0, -3); c.lineTo(0, 3); } else if (k === 2) { c.moveTo(-8, -10); c.lineTo(8, -10); c.lineTo(-6, 11); c.lineTo(9, 11); } else if (k === 3) { c.moveTo(0, -12); c.lineTo(0, 12); c.moveTo(-9, -4); c.lineTo(9, 4); c.moveTo(-9, 4); c.lineTo(9, -4); } else if (k === 4) { c.moveTo(-8, 11); c.lineTo(-8, -11); c.lineTo(8, 0); c.lineTo(-8, 4); } else { c.moveTo(0, -12); c.lineTo(9, 0); c.lineTo(0, 12); c.lineTo(-9, 0); c.closePath(); } c.stroke(); c.restore(); }
+	for (let s = 0; s < 2; s++) { c.strokeStyle = white(s ? 0.55 : 1); c.lineWidth = s ? 2 : 4.5; c.beginPath(); for (let i = 0; i <= 8; i++) { const [x, y] = P(i * 3 / 8 * Math.PI * 2 - Math.PI / 2 + s * Math.PI / 8, 166); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+	for (let i = 0; i < 8; i++) { const [x, y] = P(i / 8 * Math.PI * 2 - Math.PI / 2, 120); c.fillStyle = white(1); starPath(c, x, y, 9, 3.6, 4); c.fill(); }
+});
+add('fx_crack', 512, 512, null, (c) => { // glass that was hit in the middle
+	const r = rnd(991); c.lineCap = 'round'; c.lineJoin = 'round'; const lines = [];
+	const run = (x, y, a, len, w) => { const p = [[x, y]]; let left = len; while (left > 0) { const s = 12 + r() * 26; a += (r() - 0.5) * 0.85; x += Math.cos(a) * s; y += Math.sin(a) * s; left -= s; p.push([x, y]); if (w > 2 && r() < 0.36) run(x, y, a + (r() < 0.5 ? -1 : 1) * (0.5 + r() * 0.6), left * (0.35 + r() * 0.3), w * 0.55); } lines.push([p, w]); };
+	for (let i = 0; i < 9; i++) run(256, 256, i / 9 * 6.283 + r() * 0.4, 205 + r() * 40, 6);
+	const taper = (blur, k, a) => { c.shadowColor = white(1); c.shadowBlur = blur; for (const [p, w] of lines) for (let i = 1; i < p.length; i++) { const t = 1 - i / p.length; c.strokeStyle = white(a); c.lineWidth = Math.max(0.8, w * k * (0.25 + t)); c.beginPath(); c.moveTo(...p[i - 1]); c.lineTo(...p[i]); c.stroke(); } };
+	taper(22, 1.1, 0.55); taper(6, 0.8, 1); soft(c, 256, 256, 70, 0.95);
+});
+add('fx_shard', 128, 160, null, (c) => { // a splinter of glass
+	const p = [[20, 34], [74, 6], [116, 62], [92, 128], [48, 152], [10, 96]], path = () => { c.beginPath(); p.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.closePath(); };
+	path(); c.fillStyle = ramp(c, 6, 152, [0, white(0.85)], [0.45, white(0.38)], [1, white(0.6)]); c.fill(); c.save(); path(); c.clip(); c.fillStyle = white(0.4); c.beginPath(); c.moveTo(0, 90); c.lineTo(128, 10); c.lineTo(128, 44); c.lineTo(0, 132); c.fill(); c.restore(); path(); c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = white(1); c.stroke();
+});
+add('fx_feather', 96, 192, null, (c) => {
+	const side = (s) => { c.beginPath(); c.moveTo(48, 10); c.bezierCurveTo(48 + s * 44, 34, 48 + s * 40, 110, 48 + s * 8, 156); c.lineTo(48, 156); c.closePath(); }; c.shadowColor = white(0.8); c.shadowBlur = 10;
+	side(1); c.fillStyle = ramp(c, 10, 156, [0, white(1)], [1, white(0.8)]); c.fill(); c.shadowBlur = 0; side(-1); c.fillStyle = ramp(c, 10, 156, [0, white(0.95)], [1, white(0.62)]); c.fill();
+	c.globalCompositeOperation = 'destination-out'; c.lineWidth = 3; for (const [y, s] of [[60, 1], [92, 1], [74, -1], [116, -1]]) { c.beginPath(); c.moveTo(48 + s * 40, y - 16); c.lineTo(48 + s * 14, y + 6); c.stroke(); } c.globalCompositeOperation = 'source-over';
+	c.strokeStyle = 'rgba(210,205,235,.95)'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(48, 20); c.quadraticCurveTo(51, 110, 46, 186); c.stroke();
+});
+add('fx_cloud', 512, 224, null, (c) => { // a bank of clouds to stand on
+	const r = rnd(5), puffs = []; for (let i = 0; i < 26; i++) { const x = 40 + i / 25 * 432, k = Math.sin((x - 40) / 432 * Math.PI); puffs.push([x + (r() - 0.5) * 24, 168 - k * 64 * (0.5 + r() * 0.6), 26 + k * 30 * (0.6 + r() * 0.5)]); }
+	for (const [x, y, q] of puffs) { const l = c.createRadialGradient(x - q * 0.2, y - q * 0.4, q * 0.1, x, y, q); l.addColorStop(0, white(1)); l.addColorStop(0.6, 'rgba(250,246,255,.96)'); l.addColorStop(0.88, 'rgba(226,214,246,.8)'); l.addColorStop(1, 'rgba(214,200,240,0)'); c.fillStyle = l; c.beginPath(); c.arc(x, y, q, 0, 7); c.fill(); }
+	c.globalCompositeOperation = 'destination-out'; c.fillStyle = ramp(c, 150, 224, [0, white(0)], [1, white(1)]); c.fillRect(0, 150, 512, 74); c.globalCompositeOperation = 'source-over';
+});
+add('fx_meteor', 512, 192, null, (c) => { // flies to the left, its fire behind it
+	const r = rnd(31); for (let i = 0; i < 120; i++) { const k = r(), x = 96 + k * 390, w = (1 - k) * 62 + 6; soft(c, x, 96 + (r() - 0.5) * w, (1 - k) * 46 + 7, 0.36 * (1 - k * 0.7)); }
+	for (let i = 0; i < 22; i++) { const y = 96 + (r() - 0.5) * 84, L = 160 + r() * 250; const l = c.createLinearGradient(96, 0, 96 + L, 0); l.addColorStop(0, white(0.75)); l.addColorStop(1, white(0)); c.fillStyle = l; c.beginPath(); c.moveTo(90, y - 4); c.quadraticCurveTo(96 + L * 0.5, 96 + (y - 96) * 0.5, 96 + L, 96 + (y - 96) * 0.3); c.quadraticCurveTo(96 + L * 0.5, 100 + (y - 96) * 0.6, 90, y + 4); c.fill(); }
+	soft(c, 96, 96, 92, 0.95); soft(c, 92, 96, 52, 1); c.fillStyle = white(1); c.beginPath(); c.arc(92, 96, 34, 0, 7); c.fill();
+});
+add('fx_eclipse', 512, 512, null, (c) => { // a dark sun; the disc itself is drawn in its true colour
+	const r = rnd(8); for (let i = 0; i < 70; i++) { const a = r() * 6.283, L = 150 + r() * 100, w = 0.03 + r() * 0.07; const q = c.createRadialGradient(256, 256, 118, 256, 256, L); q.addColorStop(0, white(0.42)); q.addColorStop(1, white(0)); c.fillStyle = q; c.beginPath(); c.moveTo(256, 256); c.arc(256, 256, L, a - w, a + w); c.fill(); }
+	const q = c.createRadialGradient(256, 256, 116, 256, 256, 250); [[0, 1], [0.1, 0.9], [0.24, 0.45], [0.5, 0.16], [1, 0]].forEach(([k, a]) => q.addColorStop(k, white(a))); c.fillStyle = q; c.fillRect(0, 0, 512, 512);
+	c.globalCompositeOperation = 'source-over'; c.fillStyle = '#0a0418'; c.beginPath(); c.arc(256, 256, 122, 0, 7); c.fill(); c.strokeStyle = white(1); c.lineWidth = 5; c.shadowColor = white(1); c.shadowBlur = 18; c.beginPath(); c.arc(256, 256, 122, 0, 7); c.stroke(); c.shadowBlur = 0; soft(c, 342, 170, 44, 1);
+});
+add('fx_ember', 48, 48, null, (c) => { soft(c, 24, 24, 23, 0.8); soft(c, 24, 24, 11, 1); });
+add('fx_edge', 256, 256, null, (c) => { const q = c.createRadialGradient(128, 128, 60, 128, 128, 182); [[0, 0], [0.4, 0.05], [0.75, 0.42], [1, 0.95]].forEach(([k, a]) => q.addColorStop(k, `rgba(0,0,0,${a})`)); c.fillStyle = q; c.fillRect(0, 0, 256, 256); });
 // repeating patterns, each its own picture because pieces of a sheet can't repeat
 add('pattern', 256, 256, null, (c) => { const w = white(1); const all = [[32, 34, 'p', -0.3], [96, 30, 's', 0.2], [160, 36, 'c', 0.3], [224, 30, 'd', -0.25], [0, 98, 's', -0.2], [64, 96, 'd', 0.3], [128, 98, 'p', 0.25], [192, 94, 's', -0.3], [32, 162, 'c', -0.3], [96, 158, 'p', 0.35], [160, 162, 'd', -0.2], [224, 160, 'p', -0.35], [0, 224, 'p', 0.3], [64, 226, 's', 0.25], [128, 224, 'c', -0.2], [192, 226, 's', 0.2]];
 	for (const [x, y, t, a] of all) for (const dx of [0, 256]) { const X = x + dx; if (X > 280) continue; if (t === 'p') paw(c, X, y, 1.05, a, w); else if (t === 'c') clover(c, X, y, 0.95, a, w); else if (t === 's') { c.fillStyle = w; c.lineJoin = 'round'; c.strokeStyle = w; c.lineWidth = 4; starPath(c, X, y, 14, 7, 5, a - Math.PI / 2); c.fill(); c.stroke(); } else { c.save(); c.translate(X, y); c.rotate(a); c.fillStyle = w; c.beginPath(); c.roundRect(-13, -13, 26, 26, 6); c.fill(); c.globalCompositeOperation = 'destination-out'; for (const [u, v] of [[-6, -6], [6, 6], [0, 0], [6, -6], [-6, 6]]) { c.beginPath(); c.arc(u, v, 2.7, 0, 7); c.fill(); } c.restore(); } }

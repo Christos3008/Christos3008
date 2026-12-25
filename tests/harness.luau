@@ -1007,7 +1007,7 @@ function Harness.build(path)
 					for key in goals do
 						local _ = object[key]
 					end
-					task_.delay(info.time, function()
+					task_.delay(info.time + info.delay, function()
 						if not raw(object).destroyed then
 							for key, value in goals do
 								object[key] = value
@@ -1234,8 +1234,9 @@ local function environment(script_, client)
 		end,
 	}
 	env.TweenInfo = {
-		new = function(time, style, direction)
-			return { time = time or 1, style = style, direction = direction }
+		new = function(time, style, direction, count, reverses, delay)
+			assert(delay == nil or delay >= 0, "a tween can't start in the past")
+			return { time = time or 1, style = style, direction = direction, count = count or 0, reverses = reverses, delay = delay or 0 }
 		end,
 	}
 	env.RaycastParams = {

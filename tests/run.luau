@@ -376,13 +376,18 @@ do -- a rare pull is announced to everyone and gets its cutscene
 	H.advance(2)
 	H.call(H.module("Net").sendAll, "RareRoll", "Alice", { id = Pets.ByIsland[1][8] }, 2.5e6)
 	H.advance(2.5)
-	local scene = find(gui(alice, "Cutscene"), function(item)
-		return item.Name == "PetName"
-	end)
-	check("a Divine gets a cutscene", scene ~= nil and string.find(scene.Text, Pets.ByIsland[1][8], 1, true) ~= nil, scene and scene.Text)
-	check("and a banner for the server", find(alice.PlayerGui, function(item)
+	local banner = find(alice.PlayerGui, function(item)
 		return item.Name == "Who" and string.find(item.Text, "Alice rolled", 1, true) ~= nil
-	end) ~= nil)
+	end)
+	local scene = nil
+	for _ = 1, 24 do -- the star climbs through all the tiers first
+		scene = scene or find(gui(alice, "Cutscene"), function(item)
+			return item.Name == "PetName"
+		end)
+		H.advance(0.5)
+	end
+	check("a Divine gets a cutscene", scene ~= nil and string.find(scene.Text, Pets.ByIsland[1][8], 1, true) ~= nil, scene and scene.Text)
+	check("and a banner for the server", banner ~= nil)
 	H.advance(12)
 	check("the cutscene ends by itself", gui(alice, "Cutscene"):FindFirstChildOfClass("Frame") == nil and gui(alice, "Cutscene"):FindFirstChildOfClass("TextButton") == nil)
 end

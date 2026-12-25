@@ -12,6 +12,7 @@ local Art = require(script.Parent.Art)
 local Hud = require(script.Parent.Hud)
 local Kit = require(script.Parent.Kit)
 local PoolPanel = require(script.Parent.PoolPanel)
+local Reveal = require(script.Parent.Reveal)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
 
@@ -102,6 +103,23 @@ local function settle(tile, pet)
 	tile.odds.TextColor3 = C.white
 	tile.tag.Text = if pet.new then "NEW!" elseif pet.s then string.upper(pet.s) elseif pet.sold then `+{Format.number(pet.sold)}` else ""
 	tile.tag.TextColor3 = if pet.new then C.gold elseif pet.s then Config.Sizes[pet.s].color else C.green
+	if rarity.order >= 3 and Art.has("fx_ring") then -- from Rare on, a wave of light; from Epic on, a flash
+		local spot = UDim2.fromOffset(TILE / 2, 58)
+		local wave = Art.picture(tile.holder, "fx_ring", { AnchorPoint = Vector2.new(0.5, 0.5), Position = spot, Size = UDim2.fromOffset(30, 30), ImageColor3 = rarity.color, ZIndex = 4 })
+		local side = 130 + rarity.order * 26
+		Kit.tween(wave, { Size = UDim2.fromOffset(side, side), ImageTransparency = 1 }, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out))
+		table.insert(tile.extras, wave)
+		if rarity.order >= 4 then
+			local flare = Art.picture(
+				tile.holder,
+				"fx_flare",
+				{ AnchorPoint = Vector2.new(0.5, 0.5), Position = spot, Size = UDim2.fromOffset(300, 300), ImageColor3 = rarity.color:Lerp(C.white, 0.5), ZIndex = 5 }
+			)
+			Kit.tween(flare, { Size = UDim2.fromOffset(60, 60), ImageTransparency = 1, Rotation = 60 }, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out))
+			table.insert(tile.extras, flare)
+			Kit.burst(tile.holder, rarity.color, 8, 100, spot)
+		end
+	end
 	if rarity.order >= 5 then
 		table.insert(tile.extras, Kit.rays(tile.holder, rarity.color, { pos = UDim2.fromOffset(TILE / 2, 58), size = UDim2.fromScale(1.1, 1.1) }))
 		Kit.burst(tile.holder, rarity.color, 14, 130, UDim2.fromOffset(TILE / 2, 58))
@@ -180,120 +198,6 @@ local function wantsScene(pet)
 	return order >= limit or (pet.new and order >= 5) or pet.v == "Inverted" or pet.s == "Huge"
 end
 
-local function playScene(pet)
-	local rarity = rarityOf(pet)
-	local color = rarity.color
-	local printed = Formulas.oneIn(pet) or 1
-	local tapped = false
-	local dim = make("TextButton", { Name = "Scene", Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.new(), BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, sceneRoot)
-	dim.Activated:Connect(function()
-		tapped = true
-	end)
-	Kit.tween(dim, { BackgroundTransparency = 0.04 }, TweenInfo.new(0.3))
-	local center = UDim2.fromScale(0.5, 0.45)
-	local orb = make("Frame", { Name = "Orb", BackgroundColor3 = color:Lerp(C.white, 0.45), AnchorPoint = Vector2.new(0.5, 0.5), Position = center, Size = UDim2.fromOffset(20, 20), ZIndex = 3 }, dim)
-	Kit.corner(orb, 200)
-	Kit.light(orb, { pos = UDim2.fromScale(0.5, 0.5), size = UDim2.fromScale(3.6, 3.6) })(color, 0.1)
-	local climb = Kit.label(dim, { name = "Climb", height = 44, stroke = 4, size = UDim2.new(1, 0, 0, 60), pos = UDim2.fromScale(0, 0.72), z = 5 })
-	Kit.label(dim, { text = "Something rare is coming...", height = 22, color = C.soft, size = UDim2.new(1, 0, 0, 30), pos = UDim2.fromScale(0, 0.82), z = 5 })
-	-- everything streams into the orb while the odds climb
-	local length = 1.5 + math.max(0, rarity.order - 4) * 0.45
-	local steps = math.floor(length / 0.09)
-	Sound.duck(length + 4)
-	Sound.play("charge")
-	Sound.play("rise", 2.7 / length)
-	for step = 1, steps do
-		if tapped then
-			break
-		end
-		local t = step / steps
-		climb.Text = Format.oneIn(math.max(2, printed ^ (t ^ 0.8)))
-		climb.TextColor3 = C.white:Lerp(color, t)
-		climb.Rotation = rng:NextNumber(-1, 1) * t * 3
-		local size = 24 + 150 * t * t + rng:NextNumber(-6, 6) * t
-		orb.Size = UDim2.fromOffset(size, size)
-		orb.Position = center + UDim2.fromOffset(rng:NextNumber(-8, 8) * t, rng:NextNumber(-8, 8) * t)
-		for _ = 1, 3 do
-			local angle = rng:NextNumber(0, math.pi * 2)
-			local far = rng:NextNumber(420, 760)
-			local line = make("Frame", {
-				Name = "Streak",
-				BackgroundColor3 = if rng:NextNumber() < 0.4 then C.white else color,
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = center + UDim2.fromOffset(math.cos(angle) * far, math.sin(angle) * far),
-				Size = UDim2.fromOffset(rng:NextNumber(60, 150), 4),
-				Rotation = math.deg(angle),
-				ZIndex = 1,
-			}, dim)
-			Kit.tween(line, { Position = center, Size = UDim2.fromOffset(6, 2) }, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In))
-			task.delay(0.46, line.Destroy, line)
-		end
-		Sound.play("tick", 0.7 + t * 1.3)
-		task.wait(0.09)
-	end
-	-- the reveal
-	Kit.clear(dim)
-	Sound.play("boom")
-	Sound.reveal(rarity.order)
-	-- a rich sky in the colour of the tier; the pale ones get a night of their own
-	local hue, strong = color:ToHSV()
-	local high = if strong < 0.45 then Color3.fromRGB(96, 40, 190) else Color3.fromHSV(hue, 0.86, 0.5)
-	local low = if strong < 0.45 then Color3.fromRGB(255, 120, 190) else Color3.fromHSV((hue + 0.07) % 1, 0.72, 0.92)
-	local backdrop = make("Frame", { BackgroundColor3 = C.white, Size = UDim2.fromScale(1, 1) }, dim)
-	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(high, low) }, backdrop)
-	Kit.rays(dim, color, { pos = center, size = UDim2.fromScale(1.7, 1.7), width = 64 })
-	if Art.has("spark") then -- slow glitter
-		for _ = 1, 26 do
-			local side = rng:NextNumber(18, 74)
-			local spark = Art.picture(dim, "spark", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(rng:NextNumber(0.04, 0.96), rng:NextNumber(0.05, 0.95)),
-				Size = UDim2.fromOffset(side, side),
-				ImageTransparency = 1,
-				ZIndex = 2,
-			})
-			Kit.tween(spark, { ImageTransparency = 0.1, Rotation = 30 }, TweenInfo.new(rng:NextNumber(0.5, 1.1), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 5, true, rng:NextNumber(0, 1)))
-		end
-	end
-	Kit.light(dim, { pos = center, size = UDim2.fromOffset(760, 760), z = 2 })(color, 0.1) -- a soft light behind the pet
-	Kit.light(dim, { pos = center, size = UDim2.fromOffset(470, 470), z = 2 })(C.white, 0.35)
-	local view, middle = Kit.petView(dim, pet, { importance = 1, size = UDim2.fromOffset(430, 430), pos = center, anchor = Vector2.new(0.5, 0.5), z = 4 })
-	local pop = make("UIScale", { Scale = 0.2 }, view)
-	Kit.tween(pop, { Scale = 1 }, TweenInfo.new(0.55, Enum.EasingStyle.Back))
-	Kit.burst(dim, color, 34, 620, center)
-	local title = Kit.label(dim, { name = "PetName", text = Kit.petText(pet), height = 50, stroke = 5, color = color, size = UDim2.new(1, -40, 0, 64), pos = UDim2.new(0, 20, 0.45, 196), z = 6 })
-	if rarity.order >= 7 or pet.v == "Rainbow" or pet.v == "Inverted" then
-		title.TextColor3 = C.white
-		Kit.rainbow(title)
-	end
-	Kit.label(dim, {
-		name = "Rarity",
-		text = `{string.upper(Pets.Defs[pet.id].rarity)}{if pet.new then "   •   NEW PET!" else ""}`,
-		height = 26,
-		color = C.white,
-		size = UDim2.new(1, 0, 0, 32),
-		pos = UDim2.new(0, 0, 0.45, -258),
-		z = 6,
-	})
-	Kit.label(dim, { name = "Odds", text = Kit.oddsText(pet), height = 36, stroke = 4, size = UDim2.new(1, 0, 0, 44), pos = UDim2.new(0, 0, 0.45, 256), z = 6 })
-	local flash = make("Frame", { Name = "Flash", BackgroundColor3 = C.white, Size = UDim2.fromScale(1, 1), ZIndex = 9 }, dim)
-	Kit.tween(flash, { BackgroundTransparency = 1 }, TweenInfo.new(0.7))
-	-- turn slowly until tapped or bored
-	tapped = false
-	local camera = view.CurrentCamera
-	local away = camera.CFrame
-	local started = os.clock()
-	while os.clock() - started < 4 and not tapped do
-		local turn = CFrame.new(middle) * CFrame.Angles(0, math.sin((os.clock() - started) * 1.3) * 0.7, 0) * CFrame.new(-middle)
-		camera.CFrame = turn * away
-		task.wait()
-	end
-	Kit.clear(dim)
-	Kit.tween(dim, { BackgroundTransparency = 1 }, TweenInfo.new(0.2))
-	task.wait(0.2)
-	dim:Destroy()
-end
-
 local function queueScene(pet)
 	if #scenes < 3 then
 		table.insert(scenes, pet)
@@ -303,7 +207,7 @@ local function queueScene(pet)
 	end
 	playing = true
 	while #scenes > 0 do
-		playScene(table.remove(scenes, 1))
+		Reveal.play(sceneRoot, table.remove(scenes, 1))
 	end
 	playing = false
 end
@@ -344,6 +248,7 @@ local function banners()
 				channel:DisplaySystemMessage(`<font color="#{hex}"><b>{who} rolled {Kit.petText(pet)} ({Format.oneIn(x)})!</b></font>`)
 			end
 		end)
+		task.spawn(Reveal.pillar, who, pet, x)
 		if #queue < 5 then
 			table.insert(queue, { who = who, pet = pet, x = x })
 		end
