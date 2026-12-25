@@ -1,5 +1,5 @@
-// node tools/store/draw.cjs <folder with the cut-out models: pets/ and icons/> <out folder> passes|products|badges [names...]
-// Paints the round 512 x 512 pictures for Roblox. "gift:<name>" paints the version for a present.
+// node tools/store/draw.cjs <folder with the cut-out models: pets/ and icons/> <out folder> passes|products|badges|icons|thumbs [names...]
+// Paints the pictures for Roblox: 512 x 512, and 1920 x 1080 for thumbs. "gift:<name>" paints the version for a present.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const [pics, out, kind, ...only] = process.argv.slice(2);
@@ -14,7 +14,7 @@ const server = http.createServer((q, a) => {
 	const open = async () => { const p = await browser.newPage(); p.on('pageerror', (e) => console.log('ERROR', e.message)); await p.goto(`http://localhost:${server.address().port}/page.html`); await p.waitForFunction('window.ready', null, { timeout: 20000 }); return p; };
 	const first = await open();
 	const names = only.length ? [...only] : await first.evaluate((k) => window.names(k), kind);
-	const work = async (page) => { for (let n; (n = names.shift()); ) { const gift = n.startsWith('gift:'), name = gift ? n.slice(5) : n; try { const url = await page.evaluate((a) => window.paint(...a), [kind, name, gift, 512]); fs.writeFileSync(path.join(out, (gift ? 'gift_' : '') + name + '.png'), Buffer.from(url.split(',')[1], 'base64')); } catch (e) { failed++; console.log(n, e.message.split('\n')[0]); } } };
+	const work = async (page) => { for (let n; (n = names.shift()); ) { const gift = n.startsWith('gift:'), name = gift ? n.slice(5) : n; try { const url = await page.evaluate((a) => window.paint(...a), [kind, name, gift, kind === 'thumbs' ? 1920 : 512]); fs.writeFileSync(path.join(out, (gift ? 'gift_' : '') + name + '.png'), Buffer.from(url.split(',')[1], 'base64')); } catch (e) { failed++; console.log(n, e.message.split('\n')[0]); } } };
 	await Promise.all([work(first), ...(names.length > 6 ? [1, 2].map(async () => work(await open())) : [])]);
 	await browser.close(); server.close(); process.exitCode = failed ? 1 : 0;
 });

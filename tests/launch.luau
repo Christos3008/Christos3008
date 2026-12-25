@@ -1,5 +1,7 @@
 -- What has to work on the day of the launch: ids, badges, analytics, purchases while Roblox is having trouble.
 -- Run with: lune run tests/launch
+local fs = require("@lune/fs")
+local serde = require("@lune/serde")
 local H = require("./harness")
 local passed, failed = 0, 0
 local function check(name, ok, detail)
@@ -22,6 +24,30 @@ H.startServer()
 local Catalog, Badges, Awards = H.module("Catalog"), H.module("Badges"), H.module("Awards")
 check("ids reach the catalog", Catalog.find("vip").id == 11 and Catalog.find("gems1").id == 12 and Catalog.find("vip").giftId == 13 and Catalog.Club.id == "EXP-9")
 check("things without an id stay off", Catalog.find("luck").id == 0)
+local items = serde.decode("json", fs.readFile("tools/launch/items.json"))
+local names = {}
+local function listed(kind, key, name, text, price)
+	for _, item in items[kind] do
+		if item.key == key then
+			names[`{if kind == "gifts" then "products" else kind} {item.name}`] = (names[`{if kind == "gifts" then "products" else kind} {item.name}`] or 0) + 1
+			return item.name == name and (text == nil or item.text == text) and item.price == price and fs.isFile(item.picture)
+		end
+	end
+	return false
+end
+for kind, list in { passes = Catalog.Passes, products = Catalog.Products } do
+	check(`the uploader knows all {kind} (lune run tools/launch/items)`, #items[kind] == #list)
+	for _, item in list do
+		check(`the uploader has {item.key}`, listed(kind, item.key, item.name, item.text, item.price))
+		check(`the uploader has {item.key} as a gift`, not item.giftId or listed("gifts", item.key, `Gift {item.name}`, nil, item.price))
+	end
+end
+for _, badge in Badges.List do
+	check(`the uploader has the badge {badge.key}`, listed("badges", badge.key, badge.name, badge.text, nil))
+end
+for name, count in names do
+	check(`{name} is there once`, count == 1)
+end
 local keys = {}
 for _, list in { Catalog.Passes, Catalog.Products } do
 	for _, item in list do

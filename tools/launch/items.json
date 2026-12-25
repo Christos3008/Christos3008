@@ -1,0 +1,849 @@
+{
+  "badges": [
+    {
+      "key": "welcome",
+      "name": "Welcome to Starfall Isles",
+      "picture": "assets/store/badges/01 Welcome to Starfall Isles.jpg",
+      "text": "Play Starfall Isles for the first time."
+    },
+    {
+      "key": "coral",
+      "name": "Set Sail",
+      "picture": "assets/store/badges/02 Set Sail.jpg",
+      "text": "Unlock the second island, Coral Cove."
+    },
+    {
+      "key": "legendary",
+      "name": "Living Legend",
+      "picture": "assets/store/badges/03 Living Legend.jpg",
+      "text": "Roll a Legendary pet or better."
+    },
+    {
+      "key": "giant",
+      "name": "Giant Slayer",
+      "picture": "assets/store/badges/04 Giant Slayer.jpg",
+      "text": "Help beat a giant."
+    },
+    {
+      "key": "rebirth",
+      "name": "Reborn",
+      "picture": "assets/store/badges/05 Reborn.jpg",
+      "text": "Rebirth for the first time."
+    },
+    {
+      "key": "dream",
+      "name": "Dreamtide",
+      "picture": "assets/store/badges/06 Dreamtide.jpg",
+      "text": "Reach the second world."
+    },
+    {
+      "key": "secret",
+      "name": "Keep It Secret",
+      "picture": "assets/store/badges/07 Keep It Secret.jpg",
+      "text": "Roll a Secret pet or better."
+    },
+    {
+      "key": "raid",
+      "name": "Rift Walker",
+      "picture": "assets/store/badges/08 Rift Walker.jpg",
+      "text": "Win a Rift Raid."
+    },
+    {
+      "key": "race",
+      "name": "Finish Line",
+      "picture": "assets/store/badges/09 Finish Line.jpg",
+      "text": "Finish a board race."
+    },
+    {
+      "key": "angler",
+      "name": "Angler",
+      "picture": "assets/store/badges/10 Angler.jpg",
+      "text": "Catch 50 fish."
+    },
+    {
+      "key": "beyond",
+      "name": "The Beyond",
+      "picture": "assets/store/badges/11 The Beyond.jpg",
+      "text": "Reach the third world."
+    },
+    {
+      "key": "genesis",
+      "name": "Genesis Core",
+      "picture": "assets/store/badges/12 Genesis Core.jpg",
+      "text": "Reach the last island."
+    },
+    {
+      "key": "collector",
+      "name": "Collector",
+      "picture": "assets/store/badges/13 Collector.jpg",
+      "text": "Discover 100 different pets."
+    },
+    {
+      "key": "huge",
+      "name": "Absolute Unit",
+      "picture": "assets/store/badges/14 Absolute Unit.jpg",
+      "text": "Roll a Huge pet."
+    },
+    {
+      "key": "stars",
+      "name": "Star Seeker",
+      "picture": "assets/store/badges/15 Star Seeker.jpg",
+      "text": "Find every lost star."
+    }
+  ],
+  "gifts": [
+    {
+      "key": "vip",
+      "name": "Gift VIP",
+      "picture": "assets/store/gifts/01 Gift VIP.jpg",
+      "price": 399,
+      "text": "A present for another player: +50% coins, a golden name tag and a gem bonus every day"
+    },
+    {
+      "key": "luck",
+      "name": "Gift Lucky Clover",
+      "picture": "assets/store/gifts/02 Gift Lucky Clover.jpg",
+      "price": 399,
+      "text": "A present for another player: +50% luck, forever"
+    },
+    {
+      "key": "luck2",
+      "name": "Gift Mega Luck",
+      "picture": "assets/store/gifts/03 Gift Mega Luck.jpg",
+      "price": 999,
+      "text": "A present for another player: +100% luck, forever"
+    },
+    {
+      "key": "luck3",
+      "name": "Gift Divine Luck",
+      "picture": "assets/store/gifts/04 Gift Divine Luck.jpg",
+      "price": 1999,
+      "text": "A present for another player: +200% luck, forever"
+    },
+    {
+      "key": "special",
+      "name": "Gift Special Touch",
+      "picture": "assets/store/gifts/05 Gift Special Touch.jpg",
+      "price": 599,
+      "text": "A present for another player: Shiny, Golden, Rainbow, Inverted, Big and Huge pets: all twice as often"
+    },
+    {
+      "key": "slots",
+      "name": "Gift +2 Pet Slots",
+      "picture": "assets/store/gifts/06 Gift +2 Pet Slots.jpg",
+      "price": 449,
+      "text": "A present for another player: Equip two more pets"
+    },
+    {
+      "key": "slots2",
+      "name": "Gift +2 More Slots",
+      "picture": "assets/store/gifts/07 Gift +2 More Slots.jpg",
+      "price": 899,
+      "text": "A present for another player: Two extra slots on top of everything else"
+    },
+    {
+      "key": "gems",
+      "name": "Gift 2x Gems",
+      "picture": "assets/store/gifts/08 Gift 2x Gems.jpg",
+      "price": 349,
+      "text": "A present for another player: Double gems from monsters, giants and meteors"
+    },
+    {
+      "key": "reach",
+      "name": "Gift Wide Attack",
+      "picture": "assets/store/gifts/09 Gift Wide Attack.jpg",
+      "price": 349,
+      "text": "A present for another player: Your team hits two more monsters at once"
+    },
+    {
+      "key": "xp",
+      "name": "Gift 2x Pet XP",
+      "picture": "assets/store/gifts/10 Gift 2x Pet XP.jpg",
+      "price": 199,
+      "text": "A present for another player: Your pets level up twice as fast"
+    },
+    {
+      "key": "turbo",
+      "name": "Gift Turbo Roll",
+      "picture": "assets/store/gifts/11 Gift Turbo Roll.jpg",
+      "price": 399,
+      "text": "A present for another player: Roll 1.5x faster, forever"
+    },
+    {
+      "key": "hatch",
+      "name": "Gift +2 Dice",
+      "picture": "assets/store/gifts/12 Gift +2 Dice.jpg",
+      "price": 299,
+      "text": "A present for another player: Every roll gives two more pets"
+    },
+    {
+      "key": "storage",
+      "name": "Gift +200 Storage",
+      "picture": "assets/store/gifts/13 Gift +200 Storage.jpg",
+      "price": 149,
+      "text": "A present for another player: Room for 200 more pets"
+    },
+    {
+      "key": "storage2",
+      "name": "Gift +500 Storage",
+      "picture": "assets/store/gifts/14 Gift +500 Storage.jpg",
+      "price": 299,
+      "text": "A present for another player: Room for 500 more pets"
+    },
+    {
+      "key": "foundry",
+      "name": "Gift 2x Foundry",
+      "picture": "assets/store/gifts/15 Gift 2x Foundry.jpg",
+      "price": 299,
+      "text": "A present for another player: Double foundry income, online and offline"
+    },
+    {
+      "key": "courier",
+      "name": "Gift Foundry Courier",
+      "picture": "assets/store/gifts/16 Gift Foundry Courier.jpg",
+      "price": 249,
+      "text": "A present for another player: Your foundry is collected for you, wherever you are"
+    },
+    {
+      "key": "fleet",
+      "name": "Gift Captain's Fleet",
+      "picture": "assets/store/gifts/17 Gift Captain's Fleet.jpg",
+      "price": 299,
+      "text": "A present for another player: One more expedition boat, and every trip is 25% faster with 25% more cargo"
+    },
+    {
+      "key": "offline",
+      "name": "Gift Night Shift",
+      "picture": "assets/store/gifts/18 Gift Night Shift.jpg",
+      "price": 199,
+      "text": "A present for another player: The foundry keeps working 8 hours longer while you're away"
+    },
+    {
+      "key": "starter",
+      "name": "Gift Starter Pack",
+      "picture": "assets/store/gifts/19 Gift Starter Pack.jpg",
+      "price": 99,
+      "text": "A present for another player: Founder's Fox, 500 gems and 3 of every potion"
+    },
+    {
+      "key": "explorer",
+      "name": "Gift Explorer Pack",
+      "picture": "assets/store/gifts/20 Gift Explorer Pack.jpg",
+      "price": 249,
+      "text": "A present for another player: Compass Toucan, 1,200 gems and 5 Star Tokens"
+    },
+    {
+      "key": "legend",
+      "name": "Gift Legend Pack",
+      "picture": "assets/store/gifts/21 Gift Legend Pack.jpg",
+      "price": 899,
+      "text": "A present for another player: Marble Minotaur, 5,000 gems and 20 Star Tokens"
+    },
+    {
+      "key": "bundle",
+      "name": "Gift Collector's Bundle",
+      "picture": "assets/store/gifts/22 Gift Collector's Bundle.jpg",
+      "price": 1299,
+      "text": "A present for another player: Six passes for less: VIP, +2 Pet Slots, 2x Gems, +2 Dice, Turbo Roll and +200 Storage"
+    },
+    {
+      "key": "luckbundle",
+      "name": "Gift Luck Bundle",
+      "picture": "assets/store/gifts/23 Gift Luck Bundle.jpg",
+      "price": 2799,
+      "text": "A present for another player: Three passes for less: Lucky Clover, Mega Luck and Divine Luck. Together: 4.5x luck"
+    },
+    {
+      "key": "star1",
+      "name": "Gift Star Pass: Volume 1",
+      "picture": "assets/store/gifts/24 Gift Star Pass Volume 1.jpg",
+      "price": 299,
+      "text": "A present for another player: Unlocks the gold rewards of levels 1 to 30"
+    },
+    {
+      "key": "star2",
+      "name": "Gift Star Pass: Volume 2",
+      "picture": "assets/store/gifts/25 Gift Star Pass Volume 2.jpg",
+      "price": 399,
+      "text": "A present for another player: Unlocks the gold rewards of levels 31 to 60"
+    },
+    {
+      "key": "star3",
+      "name": "Gift Star Pass: Volume 3",
+      "picture": "assets/store/gifts/26 Gift Star Pass Volume 3.jpg",
+      "price": 499,
+      "text": "A present for another player: Unlocks the gold rewards of levels 61 to 90"
+    },
+    {
+      "key": "pet1",
+      "name": "Gift Royal Corgi",
+      "picture": "assets/store/gifts/27 Gift Royal Corgi.jpg",
+      "price": 299,
+      "text": "A present for another player: Exclusive"
+    },
+    {
+      "key": "pet2",
+      "name": "Gift Sakura Kitsune",
+      "picture": "assets/store/gifts/28 Gift Sakura Kitsune.jpg",
+      "price": 399,
+      "text": "A present for another player: Exclusive"
+    },
+    {
+      "key": "pet6",
+      "name": "Gift Samurai Panda",
+      "picture": "assets/store/gifts/29 Gift Samurai Panda.jpg",
+      "price": 449,
+      "text": "A present for another player: Exclusive"
+    },
+    {
+      "key": "pet3",
+      "name": "Gift Thunder Tiger",
+      "picture": "assets/store/gifts/30 Gift Thunder Tiger.jpg",
+      "price": 499,
+      "text": "A present for another player: Exclusive"
+    },
+    {
+      "key": "pet7",
+      "name": "Gift Galaxy Axolotl",
+      "picture": "assets/store/gifts/31 Gift Galaxy Axolotl.jpg",
+      "price": 599,
+      "text": "A present for another player: Exclusive"
+    },
+    {
+      "key": "pet4",
+      "name": "Gift Midnight Unicorn",
+      "picture": "assets/store/gifts/32 Gift Midnight Unicorn.jpg",
+      "price": 699,
+      "text": "A present for another player: Exclusive"
+    },
+    {
+      "key": "pet8",
+      "name": "Gift Cyber Rex",
+      "picture": "assets/store/gifts/33 Gift Cyber Rex.jpg",
+      "price": 799,
+      "text": "A present for another player: Exclusive"
+    },
+    {
+      "key": "pet5",
+      "name": "Gift Emperor Dragon",
+      "picture": "assets/store/gifts/34 Gift Emperor Dragon.jpg",
+      "price": 999,
+      "text": "A present for another player: Exclusive"
+    },
+    {
+      "key": "pet9",
+      "name": "Gift Ninja Otter",
+      "picture": "assets/store/gifts/35 Gift Ninja Otter.jpg",
+      "price": 299,
+      "text": "A present for another player: Exclusive"
+    },
+    {
+      "key": "pet10",
+      "name": "Gift Disco Sloth",
+      "picture": "assets/store/gifts/36 Gift Disco Sloth.jpg",
+      "price": 349,
+      "text": "A present for another player: Exclusive"
+    },
+    {
+      "key": "pet11",
+      "name": "Gift Vampire Bunny",
+      "picture": "assets/store/gifts/37 Gift Vampire Bunny.jpg",
+      "price": 449,
+      "text": "A present for another player: Exclusive"
+    },
+    {
+      "key": "pet12",
+      "name": "Gift Bubble Dragon",
+      "picture": "assets/store/gifts/38 Gift Bubble Dragon.jpg",
+      "price": 549,
+      "text": "A present for another player: Exclusive"
+    },
+    {
+      "key": "pet13",
+      "name": "Gift Volcano Gorilla",
+      "picture": "assets/store/gifts/39 Gift Volcano Gorilla.jpg",
+      "price": 649,
+      "text": "A present for another player: Exclusive"
+    },
+    {
+      "key": "pet14",
+      "name": "Gift Ice Queen Swan",
+      "picture": "assets/store/gifts/40 Gift Ice Queen Swan.jpg",
+      "price": 749,
+      "text": "A present for another player: Exclusive"
+    },
+    {
+      "key": "pet15",
+      "name": "Gift Diamond Panther",
+      "picture": "assets/store/gifts/41 Gift Diamond Panther.jpg",
+      "price": 999,
+      "text": "A present for another player: Exclusive"
+    },
+    {
+      "key": "pet16",
+      "name": "Gift Celestial Hydra",
+      "picture": "assets/store/gifts/42 Gift Celestial Hydra.jpg",
+      "price": 1499,
+      "text": "A present for another player: Exclusive"
+    }
+  ],
+  "passes": [
+    {
+      "key": "vip",
+      "name": "VIP",
+      "picture": "assets/store/passes/01 VIP.png",
+      "price": 399,
+      "text": "+50% coins, a golden name tag and a gem bonus every day"
+    },
+    {
+      "key": "luck",
+      "name": "Lucky Clover",
+      "picture": "assets/store/passes/02 Lucky Clover.png",
+      "price": 399,
+      "text": "+50% luck, forever"
+    },
+    {
+      "key": "luck2",
+      "name": "Mega Luck",
+      "picture": "assets/store/passes/03 Mega Luck.png",
+      "price": 999,
+      "text": "+100% luck, forever"
+    },
+    {
+      "key": "luck3",
+      "name": "Divine Luck",
+      "picture": "assets/store/passes/04 Divine Luck.png",
+      "price": 1999,
+      "text": "+200% luck, forever"
+    },
+    {
+      "key": "special",
+      "name": "Special Touch",
+      "picture": "assets/store/passes/05 Special Touch.png",
+      "price": 599,
+      "text": "Shiny, Golden, Rainbow, Inverted, Big and Huge pets: all twice as often"
+    },
+    {
+      "key": "slots",
+      "name": "+2 Pet Slots",
+      "picture": "assets/store/passes/06 +2 Pet Slots.png",
+      "price": 449,
+      "text": "Equip two more pets"
+    },
+    {
+      "key": "slots2",
+      "name": "+2 More Slots",
+      "picture": "assets/store/passes/07 +2 More Slots.png",
+      "price": 899,
+      "text": "Two extra slots on top of everything else"
+    },
+    {
+      "key": "gems",
+      "name": "2x Gems",
+      "picture": "assets/store/passes/08 2x Gems.png",
+      "price": 349,
+      "text": "Double gems from monsters, giants and meteors"
+    },
+    {
+      "key": "reach",
+      "name": "Wide Attack",
+      "picture": "assets/store/passes/09 Wide Attack.png",
+      "price": 349,
+      "text": "Your team hits two more monsters at once"
+    },
+    {
+      "key": "xp",
+      "name": "2x Pet XP",
+      "picture": "assets/store/passes/10 2x Pet XP.png",
+      "price": 199,
+      "text": "Your pets level up twice as fast"
+    },
+    {
+      "key": "turbo",
+      "name": "Turbo Roll",
+      "picture": "assets/store/passes/11 Turbo Roll.png",
+      "price": 399,
+      "text": "Roll 1.5x faster, forever"
+    },
+    {
+      "key": "hatch",
+      "name": "+2 Dice",
+      "picture": "assets/store/passes/12 +2 Dice.png",
+      "price": 299,
+      "text": "Every roll gives two more pets"
+    },
+    {
+      "key": "storage",
+      "name": "+200 Storage",
+      "picture": "assets/store/passes/13 +200 Storage.png",
+      "price": 149,
+      "text": "Room for 200 more pets"
+    },
+    {
+      "key": "storage2",
+      "name": "+500 Storage",
+      "picture": "assets/store/passes/14 +500 Storage.png",
+      "price": 299,
+      "text": "Room for 500 more pets"
+    },
+    {
+      "key": "foundry",
+      "name": "2x Foundry",
+      "picture": "assets/store/passes/15 2x Foundry.png",
+      "price": 299,
+      "text": "Double foundry income, online and offline"
+    },
+    {
+      "key": "courier",
+      "name": "Foundry Courier",
+      "picture": "assets/store/passes/16 Foundry Courier.png",
+      "price": 249,
+      "text": "Your foundry is collected for you, wherever you are"
+    },
+    {
+      "key": "fleet",
+      "name": "Captain's Fleet",
+      "picture": "assets/store/passes/17 Captain's Fleet.png",
+      "price": 299,
+      "text": "One more expedition boat, and every trip is 25% faster with 25% more cargo"
+    },
+    {
+      "key": "offline",
+      "name": "Night Shift",
+      "picture": "assets/store/passes/18 Night Shift.png",
+      "price": 199,
+      "text": "The foundry keeps working 8 hours longer while you're away"
+    }
+  ],
+  "products": [
+    {
+      "key": "starter",
+      "name": "Starter Pack",
+      "picture": "assets/store/products/01 Starter Pack.jpg",
+      "price": 99,
+      "text": "Founder's Fox, 500 gems and 3 of every potion"
+    },
+    {
+      "key": "explorer",
+      "name": "Explorer Pack",
+      "picture": "assets/store/products/02 Explorer Pack.jpg",
+      "price": 249,
+      "text": "Compass Toucan, 1,200 gems and 5 Star Tokens"
+    },
+    {
+      "key": "legend",
+      "name": "Legend Pack",
+      "picture": "assets/store/products/03 Legend Pack.jpg",
+      "price": 899,
+      "text": "Marble Minotaur, 5,000 gems and 20 Star Tokens"
+    },
+    {
+      "key": "bundle",
+      "name": "Collector's Bundle",
+      "picture": "assets/store/products/04 Collector's Bundle.jpg",
+      "price": 1299,
+      "text": "Six passes for less: VIP, +2 Pet Slots, 2x Gems, +2 Dice, Turbo Roll and +200 Storage"
+    },
+    {
+      "key": "luckbundle",
+      "name": "Luck Bundle",
+      "picture": "assets/store/products/05 Luck Bundle.jpg",
+      "price": 2799,
+      "text": "Three passes for less: Lucky Clover, Mega Luck and Divine Luck. Together: 4.5x luck"
+    },
+    {
+      "key": "star1",
+      "name": "Star Pass: Volume 1",
+      "picture": "assets/store/products/06 Star Pass Volume 1.jpg",
+      "price": 299,
+      "text": "Unlocks the gold rewards of levels 1 to 30"
+    },
+    {
+      "key": "star2",
+      "name": "Star Pass: Volume 2",
+      "picture": "assets/store/products/07 Star Pass Volume 2.jpg",
+      "price": 399,
+      "text": "Unlocks the gold rewards of levels 31 to 60"
+    },
+    {
+      "key": "star3",
+      "name": "Star Pass: Volume 3",
+      "picture": "assets/store/products/08 Star Pass Volume 3.jpg",
+      "price": 499,
+      "text": "Unlocks the gold rewards of levels 61 to 90"
+    },
+    {
+      "key": "starlevels",
+      "name": "+5 Star Pass levels",
+      "picture": "assets/store/products/09 +5 Star Pass levels.jpg",
+      "price": 149,
+      "text": "Five levels right away"
+    },
+    {
+      "key": "gems1",
+      "name": "Pouch of Gems",
+      "picture": "assets/store/products/10 Pouch of Gems.jpg",
+      "price": 49,
+      "text": "200 gems"
+    },
+    {
+      "key": "gems2",
+      "name": "Bag of Gems",
+      "picture": "assets/store/products/11 Bag of Gems.jpg",
+      "price": 149,
+      "text": "750 gems"
+    },
+    {
+      "key": "gems3",
+      "name": "Chest of Gems",
+      "picture": "assets/store/products/12 Chest of Gems.jpg",
+      "price": 399,
+      "text": "2,400 gems"
+    },
+    {
+      "key": "gems4",
+      "name": "Vault of Gems",
+      "picture": "assets/store/products/13 Vault of Gems.jpg",
+      "price": 999,
+      "text": "7,000 gems"
+    },
+    {
+      "key": "gems5",
+      "name": "Mountain of Gems",
+      "picture": "assets/store/products/14 Mountain of Gems.jpg",
+      "price": 2499,
+      "text": "20,000 gems"
+    },
+    {
+      "key": "potions",
+      "name": "Potion Crate",
+      "picture": "assets/store/products/15 Potion Crate.jpg",
+      "price": 99,
+      "text": "5 of every potion"
+    },
+    {
+      "key": "coinpotions",
+      "name": "Coin Potions",
+      "picture": "assets/store/products/16 Coin Potions.jpg",
+      "price": 99,
+      "text": "10 Coin Potions: 2x coins, 10 minutes each"
+    },
+    {
+      "key": "powerpotions",
+      "name": "Power Potions",
+      "picture": "assets/store/products/17 Power Potions.jpg",
+      "price": 99,
+      "text": "10 Power Potions: 2x pet power, 10 minutes each"
+    },
+    {
+      "key": "luckpotions",
+      "name": "Luck Potions",
+      "picture": "assets/store/products/18 Luck Potions.jpg",
+      "price": 149,
+      "text": "10 Luck Potions: 2x luck, 10 minutes each"
+    },
+    {
+      "key": "tokens",
+      "name": "10 Star Tokens",
+      "picture": "assets/store/products/19 10 Star Tokens.jpg",
+      "price": 199,
+      "text": "Spend them in the skill tree"
+    },
+    {
+      "key": "tokens2",
+      "name": "40 Star Tokens",
+      "picture": "assets/store/products/20 40 Star Tokens.jpg",
+      "price": 699,
+      "text": "Spend them in the skill tree"
+    },
+    {
+      "key": "server",
+      "name": "Server Luck",
+      "picture": "assets/store/products/21 Server Luck.jpg",
+      "price": 149,
+      "text": "2x luck for EVERYONE here for 15 minutes"
+    },
+    {
+      "key": "servercoins",
+      "name": "Server Coins",
+      "picture": "assets/store/products/22 Server Coins.jpg",
+      "price": 119,
+      "text": "2x coins for EVERYONE here for 15 minutes"
+    },
+    {
+      "key": "party",
+      "name": "Gem Party",
+      "picture": "assets/store/products/23 Gem Party.jpg",
+      "price": 99,
+      "text": "25 gems for EVERYONE here, 100 for you"
+    },
+    {
+      "key": "starfall",
+      "name": "Call a Starfall",
+      "picture": "assets/store/products/24 Call a Starfall.jpg",
+      "price": 129,
+      "text": "Starfall weather for 90 seconds: 2x gems, and a 3% base chance for each rolled pet to be Celestial"
+    },
+    {
+      "key": "meteor",
+      "name": "Call a Meteor",
+      "picture": "assets/store/products/25 Call a Meteor.jpg",
+      "price": 99,
+      "text": "Beat it for gems, a Star Token and one random potion each. 12% chance of one of 6 meteor pets, all equally likely"
+    },
+    {
+      "key": "pet1",
+      "name": "Royal Corgi",
+      "picture": "assets/store/products/26 Royal Corgi.jpg",
+      "price": 299,
+      "text": "Exclusive"
+    },
+    {
+      "key": "pet2",
+      "name": "Sakura Kitsune",
+      "picture": "assets/store/products/27 Sakura Kitsune.jpg",
+      "price": 399,
+      "text": "Exclusive"
+    },
+    {
+      "key": "pet6",
+      "name": "Samurai Panda",
+      "picture": "assets/store/products/28 Samurai Panda.jpg",
+      "price": 449,
+      "text": "Exclusive"
+    },
+    {
+      "key": "pet3",
+      "name": "Thunder Tiger",
+      "picture": "assets/store/products/29 Thunder Tiger.jpg",
+      "price": 499,
+      "text": "Exclusive"
+    },
+    {
+      "key": "pet7",
+      "name": "Galaxy Axolotl",
+      "picture": "assets/store/products/30 Galaxy Axolotl.jpg",
+      "price": 599,
+      "text": "Exclusive"
+    },
+    {
+      "key": "pet4",
+      "name": "Midnight Unicorn",
+      "picture": "assets/store/products/31 Midnight Unicorn.jpg",
+      "price": 699,
+      "text": "Exclusive"
+    },
+    {
+      "key": "pet8",
+      "name": "Cyber Rex",
+      "picture": "assets/store/products/32 Cyber Rex.jpg",
+      "price": 799,
+      "text": "Exclusive"
+    },
+    {
+      "key": "pet5",
+      "name": "Emperor Dragon",
+      "picture": "assets/store/products/33 Emperor Dragon.jpg",
+      "price": 999,
+      "text": "Exclusive"
+    },
+    {
+      "key": "pet9",
+      "name": "Ninja Otter",
+      "picture": "assets/store/products/34 Ninja Otter.jpg",
+      "price": 299,
+      "text": "Exclusive"
+    },
+    {
+      "key": "pet10",
+      "name": "Disco Sloth",
+      "picture": "assets/store/products/35 Disco Sloth.jpg",
+      "price": 349,
+      "text": "Exclusive"
+    },
+    {
+      "key": "pet11",
+      "name": "Vampire Bunny",
+      "picture": "assets/store/products/36 Vampire Bunny.jpg",
+      "price": 449,
+      "text": "Exclusive"
+    },
+    {
+      "key": "pet12",
+      "name": "Bubble Dragon",
+      "picture": "assets/store/products/37 Bubble Dragon.jpg",
+      "price": 549,
+      "text": "Exclusive"
+    },
+    {
+      "key": "pet13",
+      "name": "Volcano Gorilla",
+      "picture": "assets/store/products/38 Volcano Gorilla.jpg",
+      "price": 649,
+      "text": "Exclusive"
+    },
+    {
+      "key": "pet14",
+      "name": "Ice Queen Swan",
+      "picture": "assets/store/products/39 Ice Queen Swan.jpg",
+      "price": 749,
+      "text": "Exclusive"
+    },
+    {
+      "key": "pet15",
+      "name": "Diamond Panther",
+      "picture": "assets/store/products/40 Diamond Panther.jpg",
+      "price": 999,
+      "text": "Exclusive"
+    },
+    {
+      "key": "pet16",
+      "name": "Celestial Hydra",
+      "picture": "assets/store/products/41 Celestial Hydra.jpg",
+      "price": 1499,
+      "text": "Exclusive"
+    },
+    {
+      "key": "style1",
+      "name": "Rainbow Road",
+      "picture": "assets/store/products/42 Rainbow Road.jpg",
+      "price": 149,
+      "text": "A trail"
+    },
+    {
+      "key": "style2",
+      "name": "Royal Glow",
+      "picture": "assets/store/products/43 Royal Glow.jpg",
+      "price": 199,
+      "text": "An aura"
+    },
+    {
+      "key": "board1",
+      "name": "Rocket Surfer",
+      "picture": "assets/store/products/44 Rocket Surfer.jpg",
+      "price": 249,
+      "text": "A hover board"
+    },
+    {
+      "key": "board2",
+      "name": "Royal Carpet",
+      "picture": "assets/store/products/45 Royal Carpet.jpg",
+      "price": 399,
+      "text": "A hover board"
+    },
+    {
+      "key": "style3",
+      "name": "Lightning",
+      "picture": "assets/store/products/46 Lightning.jpg",
+      "price": 249,
+      "text": "An aura"
+    },
+    {
+      "key": "ad",
+      "name": "Free Coin Potion",
+      "picture": "assets/store/products/47 Free Coin Potion.jpg",
+      "price": 5,
+      "text": "2x coins for 10 minutes"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+	"name": "Starfall Isles",
+	"description": "Roll for 288 pets on 36 islands! From a sleepy meadow to the edge of space: how lucky are you?\n\nEvery roll is free. Common friends come quickly, but a Divine pet can be 1 in millions. Build your team, beat giants and sail on to the next island.\n\nWhat you can do:\n- Roll for pets in 8 rarities, from Common to Divine, on every island\n- Fuse and enchant them, and chase the Huge ones\n- Grow a big skill tree for more luck, speed and damage\n- Build a star foundry that keeps earning while you play\n- Go fishing, race on hoverboards and win Rift Raids with friends\n- Trade, find 108 lost stars and climb the leaderboards\n\nAll chances are shown in the game. The game is free; some extras cost Robux, and some of them raise your luck.\n\nTry the code RELEASE for a head start!",
+	"serverSize": 12,
+	"icon": "assets/launch/Game icon.png",
+	"thumbnails": [
+		{ "file": "assets/launch/Thumbnail 1 Roll for pets.jpg", "text": "A sprout cat, a butterfly queen, a stag and a giant tree pet on a green island, with the words Roll for pets" },
+		{ "file": "assets/launch/Thumbnail 2 How lucky are you.jpg", "text": "A pink blossom dragon in front of bright rays, with the words How lucky are you" },
+		{ "file": "assets/launch/Thumbnail 3 36 islands.jpg", "text": "Pets in the harbour, with a wooden bridge to the next island and the words 36 islands" },
+		{ "file": "assets/launch/Thumbnail 4 288 pets.jpg", "text": "Candy pets in front of a pink castle pet with a rainbow, with the words 288 pets" },
+		{ "file": "assets/launch/Thumbnail 5 Fish race raid.jpg", "text": "A shark captain, a parrot and a kraken on a beach, with the words Fish, Race, Raid" },
+		{ "file": "assets/launch/Thumbnail 6 3 worlds.jpg", "text": "Moon pets on a night island under a starry sky, with the words 3 worlds" }
+	]
+}
