@@ -12,7 +12,7 @@ return function(model: Model, colors: { Color3 }): any
 	local tagged = model:GetAttribute("Recipe") == true
 	local limb: string? = nil
 	local function joint(name: string, x: number, y: number, z: number)
-		limb = if tagged then string.format("%s@%.3f,%.3f,%.3f", name, x, y, z) else nil
+		limb = string.format("%s@%.3f,%.3f,%.3f", name, x, y, z)
 	end
 	local function add(shape: string, cf: CFrame, x: number, y: number, z: number, color: Color3, material: Enum.Material?, clear: number?): BasePart
 		local part: BasePart = if shape == "Wedge" then Instance.new("WedgePart") else Instance.new("Part")

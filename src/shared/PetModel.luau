@@ -13,6 +13,8 @@ local PetModel = {}
 
 local GOLD = Color3.fromRGB(255, 200, 60)
 local KEEP = { Eye = true, Glint = true, Mouth = true, Iris = true, Tongue = true } -- never recoloured, except by Inverted
+-- The client's Meshes module puts in its own function: a sculpted model (and whether it's painted already), or nil.
+PetModel.sculpted = nil :: ((string, string?) -> (Model?, boolean?))?
 
 -- How each finish repaints a part.
 local PAINT: { [string]: (BasePart) -> () } = {
@@ -50,12 +52,16 @@ end
 -- All parts are anchored; move the model with PivotTo or per-part offsets. Sizes are up to the caller: see PetModel.scale.
 function PetModel.build(petId: string, variant: string?, mutation: string?): Model
 	local def = Pets.Defs[petId]
-	local model = PetModel.draw(petId)
+	local sculpted: Model?, painted: boolean? = nil, false
+	if PetModel.sculpted then
+		sculpted, painted = PetModel.sculpted(petId, variant)
+	end
+	local model = sculpted or PetModel.draw(petId)
 
 	local paint = variant and PAINT[variant]
-	if paint then
+	if paint and not painted then
 		for _, part in model:GetChildren() do
-			if part:IsA("BasePart") and (variant == "Inverted" or not KEEP[part.Name]) then
+			if part:IsA("BasePart") and part.Name ~= "Outline" and (variant == "Inverted" or not KEEP[part.Name]) then
 				paint(part)
 			end
 		end

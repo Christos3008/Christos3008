@@ -61,6 +61,7 @@ return {
 		WearTitle = { rate = 3, burst = 6 }, -- achievement
 		BuyRod = { rate = 2, burst = 4 },
 		BuyBoard = { rate = 2, burst = 4 }, -- id
+		Want = { rate = 30, burst = 60 }, -- { model }
 		Dev = { rate = 5, burst = 10 }, -- command
 	},
 	ToClient = {
@@ -85,5 +86,6 @@ return {
 		"Forged",
 		"RaceOver",
 		"TripBack",
+		"Model",
 	},
 }

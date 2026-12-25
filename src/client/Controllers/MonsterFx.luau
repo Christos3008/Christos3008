@@ -11,6 +11,8 @@ local MonsterModel = require(ReplicatedStorage.Shared.MonsterModel)
 local Drops = require(script.Parent.Drops)
 local Hud = require(script.Parent.Hud)
 local Kit = require(script.Parent.Kit)
+local Meshes = require(script.Parent.Meshes)
+local Rig = require(script.Parent.Rig)
 local Shake = require(script.Parent.Shake)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
@@ -32,36 +34,40 @@ end
 
 -- models are recycled: every island's foes look the same each time ------------------
 local spare = {} -- ["zone/kind"] = { visual }
+local function newVisual(name, zone, kind, scale)
+	return { name = name, rig = Rig.new(MonsterModel.build(zone, kind), scale) }
+end
 local function takeVisual(zone, kind, scale)
 	local name = `{zone}/{kind}`
 	local list = spare[name]
 	local visual = list and table.remove(list)
 	if not visual then
-		local model = MonsterModel.build(zone, kind)
-		-- offsets are from the point on the ground below the monster. It is drawn standing on y = -1 and grows around its pivot.
-		local pivot = model:GetPivot().Position
-		model:ScaleTo(scale)
-		local ground = CFrame.new(pivot + (Vector3.new(0, -1, 0) - pivot) * scale)
-		visual = { name = name, model = model, parts = {}, offsets = {} }
-		for _, part in model:GetChildren() do
-			if part:IsA("BasePart") then
-				part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
-				table.insert(visual.parts, part)
-				table.insert(visual.offsets, ground:ToObjectSpace(part.CFrame))
+		visual = newVisual(name, zone, kind, scale)
+		Meshes.when(Meshes.foe(zone, kind), nil, 1, function() -- the sculpted model has arrived: swap all of this kind
+			for _, old in spare[name] or {} do
+				old.rig.model:Destroy()
 			end
-		end
+			spare[name] = nil
+			for _, entry in monsters do
+				if entry.visual and entry.visual.name == name and not entry.visual.rig.sizes then
+					entry.visual.rig.model:Destroy()
+					entry.visual = newVisual(name, zone, kind, scale)
+					entry.visual.rig.model.Parent = drawn
+				end
+			end
+		end)
 	end
-	visual.model.Parent = drawn
+	visual.rig.model.Parent = drawn
 	return visual
 end
 local function giveVisual(visual)
 	local list = spare[visual.name] or {}
 	spare[visual.name] = list
 	if #list < 10 then
-		visual.model.Parent = nil
+		visual.rig.model.Parent = nil
 		table.insert(list, visual)
 	else
-		visual.model:Destroy()
+		visual.rig.model:Destroy()
 	end
 end
 
@@ -266,21 +272,22 @@ local function animate()
 						entry.facing += gap * math.min(1, dt * 5)
 					end
 					if fighting then
-						marked = visual.model
+						marked = visual.rig.model
 					end
 					local size = entry.scale
 					local t = clock * (if size > 3 then 1.6 else 3.4) + entry.phase
-					local hop = math.max(0, math.sin(t)) * 0.55 * math.sqrt(size)
+					local beat = math.sin(t)
+					local hop = math.max(0, beat) * 0.55 * math.sqrt(size)
 					local flinch = math.max(0, 1 - (clock - entry.hitAt) / 0.18)
 					local grow = math.min(1, (clock - entry.born) / 0.35)
 					local at = CFrame.new(entry.position + Vector3.new(0, hop - (1 - grow) * size * 2.5, 0))
 						* CFrame.Angles(0, entry.facing, 0)
 						* CFrame.Angles(flinch * 0.22, 0, math.sin(t * 0.5) * 0.05)
 						* CFrame.new(0, 0, flinch * 0.6)
-					for i, part in visual.parts do
-						table.insert(parts, part)
-						table.insert(frames, at * visual.offsets[i])
+					if offset.Magnitude < 90 then -- crouches before every hop, stretches in the air, flattens when hit
+						Rig.squash(visual.rig, (if beat < 0 then math.sin(t * 2 + math.pi) * -0.09 else beat * -0.07) + flinch * 0.24)
 					end
+					Rig.pose(visual.rig, at, dt, if hop > 0 then 0.6 else 0.15, parts, frames)
 				end
 			end
 		end
@@ -292,10 +299,7 @@ local function animate()
 				table.remove(falling, i)
 			else
 				local at = CFrame.new(entry.position + entry.away * t * 14 + Vector3.new(0, math.sin(t * math.pi * 0.8) * 9, 0)) * CFrame.Angles(0, entry.facing, 0) * CFrame.Angles(t * 7, 0, t * 3)
-				for k, part in entry.visual.parts do
-					table.insert(parts, part)
-					table.insert(frames, at * entry.visual.offsets[k])
-				end
+				Rig.pose(entry.visual.rig, at, dt, 1, parts, frames)
 			end
 		end
 		if mark.Adornee ~= marked then

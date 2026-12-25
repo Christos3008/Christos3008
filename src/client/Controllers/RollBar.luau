@@ -261,7 +261,7 @@ local function playScene(pet)
 		}, dim)
 		Kit.corner(glow, 320)
 	end
-	local view, model = Kit.petView(dim, pet, { size = UDim2.fromOffset(430, 430), pos = center, anchor = Vector2.new(0.5, 0.5), z = 4 })
+	local view, middle = Kit.petView(dim, pet, { importance = 1, size = UDim2.fromOffset(430, 430), pos = center, anchor = Vector2.new(0.5, 0.5), z = 4 })
 	local pop = make("UIScale", { Scale = 0.2 }, view)
 	Kit.tween(pop, { Scale = 1 }, TweenInfo.new(0.55, Enum.EasingStyle.Back))
 	Kit.burst(dim, color, 34, 620, center)
@@ -284,9 +284,8 @@ local function playScene(pet)
 	Kit.tween(flash, { BackgroundTransparency = 1 }, TweenInfo.new(0.7))
 	-- turn slowly until tapped or bored
 	tapped = false
-	local pivot, camera = model:GetPivot(), view.CurrentCamera
+	local camera = view.CurrentCamera
 	local away = camera.CFrame
-	local middle = (away * CFrame.new(0, 0, -(away.Position - pivot.Position).Magnitude)).Position
 	local started = os.clock()
 	while os.clock() - started < 4 and not tapped do
 		local turn = CFrame.new(middle) * CFrame.Angles(0, math.sin((os.clock() - started) * 1.3) * 0.7, 0) * CFrame.new(-middle)

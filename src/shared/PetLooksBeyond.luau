@@ -1048,25 +1048,22 @@ end
 
 -- 31 Golden Savanna
 L["Meerkat Scout"] = function(k)
-	local h = R.biped(
-		k,
-		{
-			girth = 1.05,
-			tall = 2,
-			leg = 0.4,
-			armw = 0.32,
-			legw = 0.46,
-			head = 1.35,
-			ears = "round",
-			ear = k.c,
-			inner = k.b,
-			snout = "dog",
-			arms = "hold",
-			tail = "long",
-			tip = k.c,
-			face = { patch = { k.c, 0.56, 0.66 } },
-		}
-	)
+	local h = R.biped(k, {
+		girth = 1.05,
+		tall = 2,
+		leg = 0.4,
+		armw = 0.32,
+		legw = 0.46,
+		head = 1.35,
+		ears = "round",
+		ear = k.c,
+		inner = k.b,
+		snout = "dog",
+		arms = "hold",
+		tail = "long",
+		tip = k.c,
+		face = { patch = { k.c, 0.56, 0.66 } },
+	})
 	k.o(0, h.top - 0.02, h.z, 1.5, 0.15, 1.5, k.d)
 	k.o(0, h.top + 0.18, h.z, 1, 0.55, 1, k.d)
 	k.boxes(0.17, 0.75, -0.85, 0.24, 0.24, 0.5, k.black)

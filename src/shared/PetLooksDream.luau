@@ -1061,24 +1061,21 @@ L["Jade Frog"] = function(k)
 	k.o(0, 0.72, 0.35, 0.36, 0.3, 0.36, k.d, 0, 0, 0, METAL)
 end
 L["Temple Macaw"] = function(k)
-	local h = R.bird(
-		k,
-		{
-			size = 1.45,
-			spread = "open",
-			span = 2.1,
-			feathers = 6,
-			wing = { k.a, k.b, k.c },
-			legs = k.d,
-			tail = 5,
-			tailLong = 1.9,
-			tailColor = { k.a, k.c, k.b },
-			head = 1.35,
-			nose = k.d,
-			pale = k.a,
-			face = { patch = { k.white, 0.62, 0.76 } },
-		}
-	)
+	local h = R.bird(k, {
+		size = 1.45,
+		spread = "open",
+		span = 2.1,
+		feathers = 6,
+		wing = { k.a, k.b, k.c },
+		legs = k.d,
+		tail = 5,
+		tailLong = 1.9,
+		tailColor = { k.a, k.c, k.b },
+		head = 1.35,
+		nose = k.d,
+		pale = k.a,
+		face = { patch = { k.white, 0.62, 0.76 } },
+	})
 	k.fan(0, h.top - 0.1, h.z, 5, 0.95, 0.24, -44, 44, { k.b, k.c, k.a }, { sweep = 0 })
 	k.o(0, h.top - 0.12, h.z, h.w * 0.95, 0.24, h.d * 0.95, k.gold, 0, 0, 0, METAL)
 end

@@ -1,6 +1,7 @@
 -- Always-visible interface: currencies, menu, quest tracker, event timers, potions and notifications.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local SocialService = game:GetService("SocialService")
 local StarterGui = game:GetService("StarterGui")
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -12,6 +13,7 @@ local AwardsPanel = require(script.Parent.AwardsPanel)
 local CharmPanel = require(script.Parent.CharmPanel)
 local Expeditions = require(script.Parent.Expeditions)
 local Kit = require(script.Parent.Kit)
+local Meshes = require(script.Parent.Meshes)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
 local StorePanel = require(script.Parent.StorePanel)
@@ -459,6 +461,18 @@ function Hud.start()
 		end)
 	end
 	State.on("Notify", Hud.notify)
+	task.spawn(function() -- the owner of the game can switch the good models on
+		while Meshes.works == nil do
+			task.wait(0.5)
+		end
+		if not Meshes.works and player.UserId == game.CreatorId and not RunService:IsStudio() then
+			Kit.confirm(
+				'Only you see this. One switch makes every pet and monster look much better: in Roblox Studio open Experience Settings > Security, turn on "Allow Mesh / Image APIs" and publish again.',
+				"Got it",
+				function() end
+			)
+		end
+	end)
 
 	State.on("Offline", function(info)
 		Kit.confirm(`Welcome back!\nYour foundry earned {Format.number(info.earned)} coins while you were away.`, "Collect!", function()

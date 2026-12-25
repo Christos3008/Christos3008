@@ -4,7 +4,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local PetModel = require(ReplicatedStorage.Shared.PetModel)
+local Meshes = require(script.Parent.Meshes)
 local MonsterFx = require(script.Parent.MonsterFx)
+local Rig = require(script.Parent.Rig)
 local State = require(script.Parent.State)
 
 local PetFollow = {}
@@ -17,9 +19,43 @@ local FEW_PARTS = 34
 
 local function clearTeam(player)
 	for _, pet in teams[player] or {} do
-		pet.model:Destroy()
+		pet.rig.model:Destroy()
 	end
 	teams[player] = nil
+end
+
+-- entry: { id, finish, mutation, size } as in the player's "Team" attribute
+local function dress(player, entry)
+	local variant = if entry[2] ~= "" then entry[2] else nil
+	local model = PetModel.build(entry[1], variant, if entry[3] ~= "" then entry[3] else nil)
+	local root = model.PrimaryPart
+	local low = State.profile.settings.lowDetail
+	if root:IsA("MeshPart") then
+		for _, part in model:GetChildren() do
+			if low and part.Name == "Outline" then
+				part:Destroy()
+			end
+		end
+	elseif player ~= localPlayer or low then -- keep only the biggest parts and the eyes, to stay fast
+		local parts = {}
+		for _, part in model:GetChildren() do
+			if part:IsA("BasePart") and part ~= root then
+				table.insert(parts, part)
+			end
+		end
+		local function weight(part)
+			return if part.Name == "Eye" then math.huge else part.Size.Magnitude
+		end
+		table.sort(parts, function(x, y)
+			return weight(x) > weight(y)
+		end)
+		for i = FEW_PARTS, #parts do
+			parts[i]:Destroy()
+		end
+	end
+	local rig = Rig.new(model, PetModel.scale(if entry[4] ~= "" then entry[4] else nil))
+	model.Parent = folder
+	return rig
 end
 
 local function rebuild(player)
@@ -29,42 +65,22 @@ local function rebuild(player)
 		return
 	end
 	local team = {}
-	for index, entry in HttpService:JSONDecode(raw) do
-		local model = PetModel.build(entry[1], if entry[2] ~= "" then entry[2] else nil, if entry[3] ~= "" then entry[3] else nil)
-		local root = model.PrimaryPart
-		local size = PetModel.scale(if entry[4] ~= "" then entry[4] else nil)
-		local lift = 0 -- bigger pets still stand on the ground
-		if size ~= 1 then
-			lift = (size - 1) * (1 + root.Position.Y)
-			model:ScaleTo(size)
-		end
-		local parts, offsets = {}, {}
-		for _, part in model:GetChildren() do
-			if part:IsA("BasePart") then
-				table.insert(parts, part)
-			end
-		end
-		if player ~= localPlayer or State.profile.settings.lowDetail then -- keep only the biggest parts and the eyes, to stay fast
-			local function weight(part)
-				return if part.Name == "Eye" then math.huge else part.Size.Magnitude
-			end
-			table.sort(parts, function(x, y)
-				return weight(x) > weight(y)
-			end)
-			for i = #parts, FEW_PARTS + 1, -1 do
-				if parts[i] ~= root then
-					parts[i]:Destroy()
-					table.remove(parts, i)
-				end
-			end
-		end
-		for i, part in parts do
-			offsets[i] = root.CFrame:ToObjectSpace(part.CFrame)
-		end
-		model.Parent = folder
-		team[index] = { model = model, parts = parts, offsets = offsets, lift = lift, size = size, position = nil, facing = Vector3.zAxis, phase = index * 1.7 }
-	end
 	teams[player] = team
+	for index, entry in HttpService:JSONDecode(raw) do
+		local pet = { rig = dress(player, entry), size = PetModel.scale(if entry[4] ~= "" then entry[4] else nil), position = nil, facing = Vector3.zAxis, phase = index * 1.7 }
+		team[index] = pet
+		local function better() -- the sculpted model has arrived
+			if teams[player] == team then
+				pet.rig.model:Destroy()
+				pet.rig = dress(player, entry)
+			end
+		end
+		local importance, paint = if player == localPlayer then 1 else 2, Meshes.paint(entry[2])
+		Meshes.when(Meshes.pet(entry[1]), nil, importance, better)
+		if paint then
+			Meshes.when(Meshes.pet(entry[1]), paint, importance, better)
+		end
+	end
 end
 
 local function watch(player)
@@ -120,13 +136,13 @@ function PetFollow.start()
 						local angle = index / count * math.pi * 2 + 0.6
 						local radius = monster.radius + 1.2 + pet.size
 						local lunge = math.max(0, math.sin(clock * 9 + pet.phase)) * 1.3
-						goal = monster.position + Vector3.new(math.cos(angle) * (radius - lunge), 1, math.sin(angle) * (radius - lunge))
+						goal = monster.position + Vector3.new(math.cos(angle) * (radius - lunge), 0, math.sin(angle) * (radius - lunge))
 						look = monster.position
 						bounce = lunge * 0.8
 					else
 						local row = (index - 1) // 3
 						local column = (index - 1) % 3 - (math.min(3, count - row * 3) - 1) / 2
-						goal = (root.CFrame * CFrame.new(column * 4, -2, 5 + row * 4.4)).Position
+						goal = (root.CFrame * CFrame.new(column * 4, -3, 5 + row * 4.4)).Position
 						look = nil
 						bounce = 0
 					end
@@ -143,14 +159,27 @@ function PetFollow.start()
 						pet.facing = pet.facing:Lerp(direction.Unit, math.min(1, follow * 1.5))
 					end
 					local moving = step.Magnitude / math.max(dt, 0.001) > 2
-					local hop = if moving then math.abs(math.sin(clock * 11 + pet.phase)) * 0.9 else math.sin(clock * 2.5 + pet.phase) * 0.12 + 0.12
-					local at = position + Vector3.new(0, hop + bounce + pet.lift, 0)
 					local facing = if pet.facing.Magnitude > 0.05 then pet.facing else Vector3.zAxis
-					local frame = CFrame.lookAt(at, at + facing) * CFrame.Angles(if moving then math.sin(clock * 11 + pet.phase) * 0.14 else 0, 0, 0)
-					for i, part in pet.parts do
-						table.insert(allParts, part)
-						table.insert(allFrames, frame * pet.offsets[i])
+					local rig = pet.rig
+					local hop, lean, flat = 0, 0, 0
+					if rig.wings and not rig.legs then -- flies: floats up and down with every beat of its wings
+						hop = 0.75 + math.sin(clock * 2.1 + pet.phase) * 0.16 - math.sin(rig.flap) * 0.1
+						lean = -0.16 * rig.gait
+					elseif rig.legs then -- trots
+						hop = math.abs(math.sin(rig.step)) * 0.28 * rig.gait
+						lean = math.sin(rig.step * 2) * 0.05 * rig.gait
+					else -- hops, landing with a squash
+						local beat = clock * 11 + pet.phase
+						local up = math.abs(math.sin(beat))
+						hop = up * 0.95 * rig.gait
+						lean = math.sin(beat) * 0.1 * rig.gait
+						flat = (if up < 0.35 then (0.35 - up) * 0.55 else -0.07) * rig.gait + math.sin(clock * 2.6 + pet.phase) * 0.022
 					end
+					if player == localPlayer and not low then
+						Rig.squash(rig, flat)
+					end
+					local at = position + Vector3.new(0, (hop + bounce) * pet.size, 0)
+					Rig.pose(rig, CFrame.lookAt(at, at + facing) * CFrame.Angles(lean, 0, 0), dt, if moving or monster then 1 else 0, allParts, allFrames)
 				end
 			end
 		end

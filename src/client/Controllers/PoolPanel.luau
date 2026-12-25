@@ -5,6 +5,7 @@ local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Pets = require(ReplicatedStorage.Shared.Pets)
 local Kit = require(script.Parent.Kit)
+local Meshes = require(script.Parent.Meshes)
 local State = require(script.Parent.State)
 local StorePanel = require(script.Parent.StorePanel)
 
@@ -29,6 +30,13 @@ local function list(entries, special)
 		table.insert(parts, `{entry.id} {Format.percent(entry.chance)}`)
 	end
 	return table.concat(parts, "   ")
+end
+
+-- Gets the pets of the next rolls ready before they show up.
+local function prepare()
+	for _, id in Pets.ByIsland[PoolPanel.current()] do
+		Meshes.want(Meshes.pet(id), nil, 3)
+	end
 end
 
 function PoolPanel.start()
@@ -138,6 +146,7 @@ function PoolPanel.start()
 		refresh(false)
 	end
 	State.watch({ "pity", "pool" }, light)
+	State.watch({ "pool", "zone" }, prepare)
 	State.watch({ "index", "boosts", "upgrades", "skills", "zone", "mastery" }, function()
 		refresh(true)
 	end)

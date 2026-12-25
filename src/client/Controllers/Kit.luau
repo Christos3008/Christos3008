@@ -16,6 +16,7 @@ local Icons = require(ReplicatedStorage.Shared.Icons)
 local PetModel = require(ReplicatedStorage.Shared.PetModel)
 local Pets = require(ReplicatedStorage.Shared.Pets)
 local Trips = require(ReplicatedStorage.Shared.Trips)
+local Meshes = require(script.Parent.Meshes)
 local Sound = require(script.Parent.Sound)
 
 local Kit = {}
@@ -735,19 +736,41 @@ function Kit.petView(parent, pet, opts)
 		LightDirection = Vector3.new(-0.6, -1, 0.8),
 		ZIndex = opts.z or 1,
 	}, parent)
-	local model = PetModel.build(pet.id, pet.v, nil)
-	if opts.hidden then
-		for _, part in model:GetChildren() do
-			part.Color = C.ink
-			part.Material = Enum.Material.SmoothPlastic
+	local model = nil
+	local function draw()
+		if model then
+			model:Destroy()
 		end
+		model = PetModel.build(pet.id, pet.v, nil)
+		if opts.hidden then
+			for _, part in model:GetChildren() do
+				if part:IsA("BasePart") then
+					part.Color = C.ink
+					part.Material = Enum.Material.SmoothPlastic
+				end
+			end
+		end
+		model.Parent = view
 	end
-	model.Parent = view
+	draw()
 	-- step back just far enough to fit this pet
 	local center, radius = PetModel.bounds(model)
 	local camera = make("Camera", { FieldOfView = 30, CFrame = CFrame.lookAt(center + Vector3.new(-0.42, 0.24, -0.88) * radius * 4.15, center) }, view)
 	view.CurrentCamera = camera
-	return view, model
+	local gone = false
+	view.Destroying:Connect(function()
+		gone = true
+	end)
+	local function better() -- the sculpted model has arrived
+		if not gone then
+			draw()
+		end
+	end
+	Meshes.when(Meshes.pet(pet.id), nil, opts.importance, better)
+	if Meshes.paint(pet.v) then
+		Meshes.when(Meshes.pet(pet.id), pet.v, opts.importance, better)
+	end
+	return view, center
 end
 
 local FINISH_ICONS = { Shiny = "gem", Golden = "coin", Rainbow = "star", Inverted = "crown" }

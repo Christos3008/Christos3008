@@ -178,11 +178,14 @@ check("a fish bites and the reeling game opens or ends", alice.PlayerGui.Fishing
 H.advance(25, 10)
 check("the reeling game always ends", alice:GetAttribute("Cast") == nil and alice.PlayerGui.Fishing.Root:FindFirstChild("Reel") == nil)
 pearls = profile.pearls
-for _ = 1, 4 do
+for _ = 1, 20 do -- a bite comes after 2.4 to 5.5 seconds, and nobody reels a fish in faster than 1.2
 	H.fire(alice, "Cast", spot.X, spot.Z)
 	H.advance(6)
 	H.fire(alice, "Reel", true)
 	H.advance(2)
+	if profile.pearls > pearls and Fish.found(profile.fish) > kinds then
+		break
+	end
 end
 check("landed fish pay pearls and fill the log", profile.pearls > pearls and Fish.found(profile.fish) > kinds, `{profile.pearls - pearls}`)
 pearls = profile.pearls

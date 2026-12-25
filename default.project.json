@@ -12,6 +12,11 @@
         "$path": "src/first"
       }
     },
+    "ServerStorage": {
+      "Meshes": {
+        "$path": "assets/Meshes.rbxm"
+      }
+    },
     "ServerScriptService": {
       "Server": {
         "$path": "src/server"

@@ -2,7 +2,7 @@
 -- The monster of every island, drawn with the same kit as the pets. Each player's screen builds its own copies (see
 -- MonsterFx), so the server only keeps track of one invisible part per monster.
 local Sculpt = require(script.Parent.Sculpt)
-local KEEP = { Eye = true, Glint = true, Mouth = true, Iris = true, Tongue = true } -- faces keep their colours
+local KEEP = { Eye = true, Glint = true, Mouth = true, Iris = true, Tongue = true, Outline = true } -- never gilded
 local MonsterModel = {}
 
 type Foe = { name: string, colors: string, draw: (any, any) -> number } -- draw returns the height of the head
@@ -613,8 +613,28 @@ local function scarf(k: any, parts: { BasePart })
 	k.o(knot.X - 0.13, y - 0.28, knot.Z + out.Z * 0.04, 0.24, 0.56, 0.13, red, 0, 0, -16)
 end
 
+local function gild(model: Model)
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") and not KEEP[part.Name] then
+			local shade = part.Color.R * 0.3 + part.Color.G * 0.55 + part.Color.B * 0.15
+			part.Color = Color3.fromRGB(196, 120, 16):Lerp(Color3.fromRGB(255, 236, 140), shade)
+			part.Reflectance = if part.Material == Enum.Material.Neon then 0 else 0.2
+		end
+	end
+end
+
+-- The client's Meshes module puts in its own function: a sculpted model, or nil.
+MonsterModel.sculpted = nil :: ((number, string) -> Model?)?
+
 -- Small enough to stand on y = -1 like the pets; the caller scales it up.
 function MonsterModel.build(zone: number, kind: string, recipe: boolean?): Model
+	local ready = MonsterModel.sculpted and MonsterModel.sculpted(zone, kind)
+	if ready then
+		if kind == "Golden" then
+			gild(ready)
+		end
+		return ready
+	end
 	local foe = FOES[zone]
 	local colors = {}
 	for _, hex in string.split(foe.colors, " ") do
@@ -629,13 +649,7 @@ function MonsterModel.build(zone: number, kind: string, recipe: boolean?): Model
 	local angry = kind == "Brute" or kind == "Captain" or kind == "Giant"
 	local top = foe.draw(k, { mouth = if angry then "fangs" else "smile", lid = if angry then k.dark(colors[1], 0.25) else nil, blush = not angry, eye = 1.1 })
 	if kind == "Golden" then
-		for _, part in model:GetChildren() do
-			if part:IsA("BasePart") and not KEEP[part.Name] then
-				local shade = part.Color.R * 0.3 + part.Color.G * 0.55 + part.Color.B * 0.15
-				part.Color = Color3.fromRGB(196, 120, 16):Lerp(Color3.fromRGB(255, 236, 140), shade)
-				part.Reflectance = if part.Material == Enum.Material.Neon then 0 else 0.2
-			end
-		end
+		gild(model)
 	elseif kind == "Captain" then
 		scarf(k, bulky(model, 0.12))
 	elseif kind == "Giant" then -- the crown fits around whatever grows on the head

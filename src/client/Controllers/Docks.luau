@@ -10,6 +10,7 @@ local Landscape = require(ReplicatedStorage.Shared.Landscape)
 local PetModel = require(ReplicatedStorage.Shared.PetModel)
 local Trips = require(ReplicatedStorage.Shared.Trips)
 local Kit = require(script.Parent.Kit)
+local Meshes = require(script.Parent.Meshes)
 local Piece = require(script.Parent.Piece)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
@@ -47,8 +48,9 @@ end
 Docks.wayOf, Docks.onWay, Docks.berths = wayOf, onWay, berths
 
 -- the boat with everybody on it ---------------------------------------------------------------------
-local function newBoat(dock, crew, cargo)
-	local list = {}
+local newBoat
+function newBoat(dock, crew, cargo)
+	local list, late = {}, {}
 	local function load(model, scale, at)
 		for _, part in model:GetChildren() do
 			if part:IsA("BasePart") then
@@ -75,6 +77,7 @@ local function newBoat(dock, crew, cargo)
 		local spot = BoatModel.CREW[i]
 		if pet and spot then
 			local model = PetModel.build(pet.id, pet.v)
+			table.insert(late, pet.id)
 			local middle, radius = PetModel.bounds(model)
 			local scale = PET / (radius * 1.25)
 			-- a chest stands where the first pet stood, so on the way home they sit around it
@@ -97,6 +100,14 @@ local function newBoat(dock, crew, cargo)
 	table.insert(list, { wake, CFrame.new(0, 0.2, 8.4) })
 	local boat = Piece.new(list)
 	boat.foam = foam
+	for _, id in late do
+		Meshes.when(Meshes.pet(id), nil, 2, function()
+			boat.stale = true -- there is a better model of somebody on board
+		end)
+	end
+	function boat.again()
+		return newBoat(dock, crew, cargo)
+	end
 	function boat.destroy()
 		for _, part in boat.parts do
 			part:Destroy()
@@ -215,6 +226,12 @@ local function animate(dt)
 		local boat = entry.boat
 		if not boat then
 			continue
+		elseif boat.stale then
+			local fresh = boat.again()
+			fresh.foam.Enabled = boat.foam.Enabled
+			swap(entry, fresh)
+			boat = fresh
+			boat.move(entry.rest)
 		end
 		local rock = CFrame.new(0, math.sin(time * 1.3 + dock) * 0.2, 0) * CFrame.Angles(math.sin(time * 1.1 + dock * 2) * 0.025, 0, math.cos(time * 0.9 + dock) * 0.04)
 		local sail = entry.sail

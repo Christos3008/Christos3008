@@ -347,12 +347,34 @@ function methods.IsA(node, class)
 	return raw(node).class == class or (raw(node).real ~= nil and raw(node).real:IsA(class))
 end
 function methods.Destroy(node)
+	if raw(node).signals.Destroying then
+		raw(node).signals.Destroying:fire(nil)
+	end
 	for _, child in table.clone(raw(node).children) do
 		child:Destroy()
 	end
 	setParent(node, nil)
 	raw(node).destroyed = true
 	raw(node).signals = {}
+end
+function methods.Clone(node)
+	local from = raw(node)
+	local copy = create(from.class, if from.real then roblox.Instance.new(from.class) else nil)
+	for key, value in from.props do
+		if not isNode(value) then
+			copy[key] = value
+		end
+	end
+	raw(copy).attributes = table.clone(from.attributes)
+	raw(copy).mesh = from.mesh
+	for _, child in from.children do
+		local twin = child:Clone()
+		setParent(twin, copy)
+		if from.props.PrimaryPart == child then
+			raw(copy).props.PrimaryPart = twin
+		end
+	end
+	return copy
 end
 function methods.GetAttribute(node, name)
 	return raw(node).attributes[name]
@@ -679,6 +701,149 @@ function Harness.build(path)
 			end
 		end,
 	})
+	-- Meshes made by scripts. Off unless a test asks for them, like in a game whose owner hasn't allowed them yet.
+	services.EncodingService = plain({
+		Base64Decode = function(_, input)
+			assert(type(input) == "buffer", "Base64Decode needs a buffer")
+			local text = buffer.tostring(input)
+			assert(#text % 4 == 0 and not string.find(text, "[^%w+/=]"), "not base64")
+			local value = {}
+			for i = 0, 63 do
+				value[string.byte("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", i + 1)] = i
+			end
+			local pad = if string.sub(text, -2) == "==" then 2 elseif string.sub(text, -1) == "=" then 1 else 0
+			local out = buffer.create(#text // 4 * 3)
+			for i = 0, #text - 4, 4 do
+				local n = 0
+				for k = 0, 3 do
+					n = n * 64 + (value[buffer.readu8(input, i + k)] or 0)
+				end
+				buffer.writeu8(out, i // 4 * 3, n // 65536)
+				buffer.writeu8(out, i // 4 * 3 + 1, n // 256 % 256)
+				buffer.writeu8(out, i // 4 * 3 + 2, n % 256)
+			end
+			return buffer.fromstring(string.sub(buffer.tostring(out), 1, buffer.len(out) - pad))
+		end,
+		DecompressBuffer = function(_, input, algorithm)
+			assert(type(input) == "buffer" and algorithm == roblox.Enum.CompressionAlgorithm.Zstd, "DecompressBuffer needs a buffer and Zstd")
+			assert(bit32.btest(buffer.readu8(input, 4), 0xE0), "the packed data doesn't say how big it is")
+			local out = serde.decompress("zstd", buffer.tostring(input))
+			assert(#out == buffer.readu32(input, 5), "wrong size in the packed data")
+			return buffer.fromstring(out)
+		end,
+	})
+	Harness.meshes = false
+	Harness.meshCount, Harness.meshRoom, Harness.bakes = 0, math.huge, true
+	local MESH = roblox.Enum.MeshAttribute
+	local function editableMesh()
+		local mesh = { kinds = {}, values = {}, faces = {}, open = true }
+		local nextId = 0
+		local function add(kind, value)
+			nextId += 1
+			mesh.kinds[nextId], mesh.values[nextId] = kind, value
+			return nextId
+		end
+		local methods_ = {}
+		function methods_.BatchAdd(_, kind, list, alphas)
+			assert(mesh.open, "this mesh was destroyed")
+			local ids = table.create(#list)
+			if kind == MESH.Color then
+				assert(#alphas == #list, "colours and alphas differ in number")
+			end
+			for i, value in list do
+				if kind == MESH.Face then
+					assert(#value == 3, "a triangle has three corners")
+					local a, b, c = value[1], value[2], value[3]
+					assert(a ~= b and b ~= c and a ~= c, "a triangle needs three different points")
+					assert(mesh.kinds[a] == MESH.Vertex and mesh.kinds[b] == MESH.Vertex and mesh.kinds[c] == MESH.Vertex, "faces are made of vertices")
+					ids[i] = add(kind, { points = value })
+				elseif kind == MESH.Color then
+					assert(typeof(value) == "Color3" and alphas[i] == 1, "bad vertex colour")
+					ids[i] = add(kind, value)
+				else
+					assert(typeof(value) == "Vector3" and value.X == value.X and value.Y == value.Y and value.Z == value.Z, "bad vertex or normal")
+					if kind == MESH.Normal then
+						assert(math.abs(value.Magnitude - 1) < 0.01, "normals are one long")
+					end
+					ids[i] = add(kind, value)
+				end
+			end
+			mesh[kind.Name] = (mesh[kind.Name] or 0) + #list
+			assert((mesh.Vertex or 0) <= 60000 and (mesh.Face or 0) <= 20000, "too big for a mesh")
+			return ids
+		end
+		function methods_.BatchSetFaceAttributes(_, faces, list)
+			assert(#faces == #list, "faces and attributes differ in number")
+			local kind = mesh.kinds[list[1][1]]
+			for i, face in faces do
+				local three = list[i]
+				assert(mesh.kinds[face] == MESH.Face and mesh.kinds[three[1]] == kind and mesh.kinds[three[2]] == kind and mesh.kinds[three[3]] == kind, "mixed attributes")
+				mesh.values[face][kind.Name] = three
+			end
+		end
+		function methods_.RemoveUnused() end
+		function methods_.Destroy()
+			if mesh.open then
+				mesh.open = false
+				Harness.meshCount -= 1
+			end
+		end
+		mesh.object = plain(methods_)
+		return mesh
+	end
+	local meshOf = setmetatable({}, { __mode = "k" }) -- [EditableMesh or content] = mesh
+	local function sizeOf(mesh)
+		local low, high = roblox.Vector3.one * math.huge, roblox.Vector3.one * -math.huge
+		for id, kind in mesh.kinds do
+			if kind == MESH.Vertex then
+				low, high = low:Min(mesh.values[id]), high:Max(mesh.values[id])
+			end
+		end
+		return high - low, (low + high) / 2
+	end
+	Harness.content = { -- what the global `Content` is inside the game
+		fromObject = function(object)
+			assert(meshOf[object], "Content.fromObject needs a mesh")
+			return object
+		end,
+	}
+	services.AssetService = plain({
+		CreateEditableMesh = function()
+			assert(Harness.meshes, "EditableMesh is not allowed in this experience")
+			if Harness.meshCount >= Harness.meshRoom then
+				return nil
+			end
+			Harness.meshCount += 1
+			Harness.meshMost = math.max(Harness.meshMost or 0, Harness.meshCount)
+			local mesh = editableMesh()
+			meshOf[mesh.object] = mesh
+			return mesh.object
+		end,
+		CreateDataModelContentAsync = function(_, content)
+			local mesh = assert(meshOf[content], "no mesh in this content")
+			assert(mesh.open, "this mesh was destroyed")
+			task_.wait(0.05)
+			if not Harness.bakes then
+				return roblox.Enum.CreateContentResult.PermissionDenied, nil
+			end
+			local frozen = {}
+			meshOf[frozen] = mesh
+			mesh.frozen = true
+			return roblox.Enum.CreateContentResult.Success, frozen
+		end,
+		CreateMeshPartAsync = function(_, content, options)
+			local mesh = assert(meshOf[content], "no mesh in this content")
+			assert(mesh.open or mesh.frozen, "this mesh was destroyed")
+			assert(options == nil or typeof(options.CollisionFidelity) == "EnumItem", "bad options")
+			task_.wait(0.05)
+			local part = create("MeshPart", roblox.Instance.new("MeshPart"))
+			local size, middle = sizeOf(mesh)
+			assert(middle.Magnitude < 0.02 + size.Magnitude * 0.01, `the mesh isn't centred: {middle}`)
+			part.Size = size
+			raw(part).mesh = mesh
+			return part
+		end,
+	})
 	services.Debris = plain({
 		AddItem = function(_, item, life)
 			task_.delay(life, function()
@@ -801,6 +966,7 @@ function Harness.build(path)
 	})
 	special.DataModel = {
 		JobId = "job-1",
+		CreatorId = 1,
 		GetService = function(_, name)
 			return services[name] or error(`no mock for service {name}`)
 		end,
@@ -979,6 +1145,7 @@ local function environment(script_, client)
 		return if isNode(value) then "Instance" else typeof(value)
 	end
 	env.game, env.workspace, env.script, env.task = Harness.game, services.Workspace, script_, task_
+	env.Content = Harness.content
 	env.os = setmetatable({
 		time = function()
 			return math.floor(now)

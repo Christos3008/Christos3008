@@ -16,7 +16,9 @@ local PetModel = require(ReplicatedStorage.Shared.PetModel)
 local Race = require(ReplicatedStorage.Shared.Race)
 local FishPanel = require(script.Parent.FishPanel)
 local Kit = require(script.Parent.Kit)
+local Meshes = require(script.Parent.Meshes)
 local PoolPanel = require(script.Parent.PoolPanel)
+local Rig = require(script.Parent.Rig)
 local Shake = require(script.Parent.Shake)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
@@ -38,7 +40,7 @@ local function prompt(parent, action, object, distance, onUse)
 end
 
 -- stages show the island's Divine pet, larger than life -----------------------------
-local shows = {} -- [zone] = { model, base }
+local shows = {} -- [zone] = { rig, base }
 local function stages(map)
 	for index in Config.Zones do
 		local stage = map.Zones:WaitForChild(`Zone{index}`):WaitForChild("Stage")
@@ -49,22 +51,23 @@ local function stages(map)
 		end)
 	end
 end
-local function showStage(zone, wanted)
+local showStage
+function showStage(zone, wanted)
 	local show = shows[zone]
 	if wanted and not show then
-		local model = PetModel.build(PoolPanel.star(zone))
-		for _, part in model:GetChildren() do
-			if part:IsA("BasePart") then
-				part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+		local id = PoolPanel.star(zone)
+		local rig = Rig.new(PetModel.build(id), 3.4)
+		rig.model.Parent = workspace
+		show = { rig = rig, base = CFrame.new(Config.stagePosition(zone) + Vector3.new(0, 5, 0)) * CFrame.Angles(0, math.pi, 0) }
+		shows[zone] = show
+		Meshes.when(Meshes.pet(id), nil, 2, function()
+			if shows[zone] == show then
+				showStage(zone, false)
+				showStage(zone, true)
 			end
-		end
-		model:ScaleTo(3.4)
-		local base = CFrame.new(Config.stagePosition(zone) + Vector3.new(0, 8.4, 0)) * CFrame.Angles(0, math.pi, 0)
-		model:PivotTo(base)
-		model.Parent = workspace
-		shows[zone] = { model = model, base = base }
+		end)
 	elseif show and not wanted then
-		show.model:Destroy()
+		show.rig.model:Destroy()
 		shows[zone] = nil
 	end
 end
@@ -522,6 +525,7 @@ function WorldFx.start()
 	end)
 
 	local slow = 1
+	local stagePets, stageFrames = {}, {}
 	RunService.Heartbeat:Connect(function(dt)
 		local clock = os.clock()
 		local eye = workspace.CurrentCamera.CFrame.Position
@@ -552,10 +556,15 @@ function WorldFx.start()
 		for _, entry in spinning do
 			entry.part.CFrame = entry.base * CFrame.Angles(clock * 1.4, 0, 0)
 		end
+		table.clear(stagePets)
+		table.clear(stageFrames)
 		for _, show in shows do
 			if (show.base.Position - eye).Magnitude < 170 then
-				show.model:PivotTo(show.base * CFrame.new(0, math.sin(clock * 1.6) * 0.5, 0) * CFrame.Angles(0, clock * 0.6, 0))
+				Rig.pose(show.rig, show.base * CFrame.new(0, math.sin(clock * 1.6) * 0.5, 0) * CFrame.Angles(0, clock * 0.6, 0), dt, 0.25, stagePets, stageFrames)
 			end
+		end
+		if #stagePets > 0 then
+			workspace:BulkMoveTo(stagePets, stageFrames, Enum.BulkMoveMode.FireCFrameChanged)
 		end
 		slow += dt
 		if slow > 0.25 then
