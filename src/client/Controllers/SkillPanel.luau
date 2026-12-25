@@ -798,7 +798,7 @@ function SkillPanel.start()
 	-- what to press for a node of the tree: the node, or the button beside it once it is picked
 	function SkillPanel.spot(id)
 		if current ~= pages[1] then
-			return tabs[1].frame, false
+			return nil, false -- looking at the star skills
 		elseif selected and selected.id == id and tip.card.Visible then
 			return tip.card.Buy, true
 		end

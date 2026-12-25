@@ -52,7 +52,7 @@ function Coach.step()
 		if open == "Skills" then
 			if want and short <= 0 then
 				local spot, picked = SkillPanel.spot(want.id)
-				return spot, if picked then "Buy it!" else `Pick {want.name}!`, true
+				return spot, if picked then "Buy it!" else `Pick {want.name}!`, want == first
 			end
 		elseif not open and want then
 			if short > 0 then
