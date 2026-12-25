@@ -241,8 +241,9 @@ function Hud.start()
 			Kit.panels[name].toggle()
 		end
 		if index <= MAIN then
-			local _, dot = Kit.tile(menu, { name = name, text = entry[4], icon = entry[2], color = entry[3], order = index, onClick = open })
+			local tile, dot = Kit.tile(menu, { name = name, text = entry[4], icon = entry[2], color = entry[3], order = index, onClick = open })
 			dots[name] = { dot }
+			Kit.spots[name] = tile
 		else
 			local card = Kit.card(shelf, { name = name, piece = "card", color = Kit.pastel(entry[3], 0.3), order = index })
 			local tile, dot = Kit.tile(card, {
@@ -305,6 +306,7 @@ function Hud.start()
 	local questBar = Kit.bar(quest, { size = UDim2.new(1, -66, 0, 24), pos = UDim2.new(0, 14, 1, -33), color = C.green })
 	Kit.coin(quest, { name = "Go", color = C.green, size = 34, anchor = Vector2.new(1, 1), pos = UDim2.new(1, -11, 1, -6), z = 3, icon = if Art.works then "next" else "arrow", fill = 0.6 })
 	local questScale = make("UIScale", {}, quest)
+	Kit.spots.quest = quest
 	quest.Activated:Connect(function()
 		local def = Config.MainQuests[State.profile.main]
 		if def and State.profile.mainProgress < def.goal then

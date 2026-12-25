@@ -41,8 +41,9 @@ function Rolling.roll(player: Player)
 	local function tally(kind: string)
 		count[kind] = (count[kind] or 0) + 1
 	end
+	local welcome = profile.rolls == Config.WELCOME
 	for _ = 1, stats.hatch do
-		local id = Formulas.rollPool(zone, luck, profile.pity, random)
+		local id = Formulas.rollPool(zone, luck, profile.pity, random, if welcome then Config.Rarities.Rare.order else 1)
 		local rarity = Pets.Defs[id].rarity
 		local order = (Config.Rarities :: any)[rarity].order
 		profile.pity = if order >= Config.Rarities.Legendary.order then 0 else profile.pity + 1
@@ -88,7 +89,7 @@ function Rolling.roll(player: Player)
 	profile.hatched += #results
 	profile.dice += #results * stats.dice
 	Data.mark(player, "pity", "hatched", "rolls", "dice")
-	Net.send(player, "Rolled", zone, results, if bonus then bonus.name else nil, stats.rollTime)
+	Net.send(player, "Rolled", zone, results, if bonus then bonus.name elseif welcome then "BEGINNER'S LUCK!" else nil, stats.rollTime)
 	tally("throw")
 	if bonus then
 		tally(if bonus.id == "lucky" then "lucky" else "rainbowroll")

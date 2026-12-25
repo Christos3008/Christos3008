@@ -795,6 +795,16 @@ function SkillPanel.start()
 		refresh(false)
 	end
 	panel.turn = turn
+	-- what to press for a node of the tree: the node, or the button beside it once it is picked
+	function SkillPanel.spot(id)
+		if current ~= pages[1] then
+			return tabs[1].frame, false
+		elseif selected and selected.id == id and tip.card.Visible then
+			return tip.card.Buy, true
+		end
+		local self = pages[1].views[id]
+		return self and self.frame, false
+	end
 	-- opens the tree at one node
 	function SkillPanel.show(id)
 		panel.open()

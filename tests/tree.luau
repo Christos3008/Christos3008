@@ -136,8 +136,13 @@ H.advance(12)
 check("monsters are beaten", profile.broken > 5, profile.broken)
 local seen, paid = 0, 0
 for _ = 1, 60 do
-	local id, monster = next(Monsters.all())
-	if monster and monster.zone == 1 then
+	local monster = nil
+	for _, other in Monsters.all() do
+		if other.zone == 1 and Config.Monsters[other.kind] then
+			monster = other
+		end
+	end
+	if monster then
 		local had = profile.coins
 		profile.coins = 0
 		Monsters.hurt(alice, monster, 1e30)
@@ -149,6 +154,27 @@ for _ = 1, 60 do
 	H.advance(0.6)
 end
 check("jackpots pay ten times as much", all.jackpot >= 0.035 and paid > 20 and (math.abs(seen - 10) < 0.01 or math.abs(seen - 1) < 0.01), `{seen} after {paid}`)
+
+do -- what a jackpot and a falling giant look like
+	local errors = #H.errors
+	H.call(H.module("Net").send, alice, "Loot", { { p = Config.zoneCenter(1), c = 5e6, g = 3, j = true } })
+	H.advance(0.2)
+	local shout = false
+	for _, item in H.service("Workspace").CurrentCamera:GetDescendants() do
+		shout = shout or (item.ClassName == "TextLabel" and item.Text == "JACKPOT!")
+	end
+	check("a jackpot is shouted out", shout)
+	H.call(H.module("Giants").summon, 1)
+	H.advance(2)
+	local giant = nil
+	for _, other in Monsters.all() do
+		giant = if other.kind == "Giant" and other.zone == 1 then other else giant
+	end
+	check("a giant came", giant ~= nil)
+	Monsters.hurt(alice, giant, 1e60)
+	H.advance(3)
+	check("it goes down without a hitch", #H.errors == errors, H.errors[errors + 1])
+end
 
 -- old saves ------------------------------------------------------------------------
 H.leave(alice)

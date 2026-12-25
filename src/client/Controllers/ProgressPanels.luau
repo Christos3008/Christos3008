@@ -93,6 +93,9 @@ local function islands()
 				)
 				setStars(`{StarHunt.here(index)}/3`)
 				setChest(if profile.chests[tostring(index)] then "1/1" else "0/1")
+				if index == profile.zone + 1 then
+					Kit.spots.nextIsland = button.frame
+				end
 				if index <= profile.zone then
 					button.set("Teleport", true, C.blue)
 					button.icon.Visible = false
@@ -202,6 +205,9 @@ local function foundry()
 				State.fire("BuyMachine", index)
 			end,
 		})
+		if index == 1 then
+			Kit.spots.machine = button.frame
+		end
 		rows[index] = function(profile, stats)
 			local level = profile.machines[tostring(index)] or 0
 			local unlocked = index == 1 or profile.machines[tostring(index - 1)] ~= nil
@@ -441,7 +447,7 @@ local function dev()
 		VerticalAlignment = Enum.VerticalAlignment.Bottom,
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, bar)
-	for order, name in { "Coins", "Gems", "Tokens", "Shards", "Pets", "Island", "Giant", "Weather", "Meteor", "Trips", "Reveal", "Machines", "Reset" } do
+	for order, name in { "Coins", "Gems", "Dice", "Tokens", "Shards", "Pets", "Island", "Giant", "Weather", "Meteor", "Trips", "Reveal", "Machines", "Reset" } do
 		Kit.button(bar, {
 			text = name,
 			height = 14,

@@ -423,6 +423,7 @@ Config.Rarities = {
 	Divine = { order = 8, weight = 0.4, power = 2000, color = rgb(255, 244, 150) },
 	Exclusive = { order = 9, weight = 0, power = 45, color = rgb(120, 240, 255) },
 }
+Config.WELCOME = 3 -- a new player's third roll is at least Rare
 Config.PITY = 400 -- a pet this long after the last Legendary or better is guaranteed to be Legendary
 -- A finish and a size are rolled separately for every pet, so a Huge Inverted pet multiplies both odds.
 Config.Variants = {
@@ -574,7 +575,7 @@ do
 		since = version
 	end
 	new(5)
-	q("Press ROLL 3 times", "throw", 3, 10, nil, "Rolling is free! The big button at the bottom gives you a random pet.")
+	q("Press ROLL 3 times", "throw", 3, 10, nil, "Rolling is free! Your third roll is always Rare or better.")
 	new()
 	q("Beat 10 monsters", "break", 10, 15, nil, "Cross the bridge to Mossy Meadow. Your pets fight by themselves; tap monsters to help!")
 	new(5)

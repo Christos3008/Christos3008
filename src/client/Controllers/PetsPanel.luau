@@ -34,14 +34,14 @@ function PetsPanel.start()
 		opts.size, opts.pos, opts.height = UDim2.fromOffset(width, 42), UDim2.new(0, x, 1, -46), 16
 		return Kit.button(panel.body, opts)
 	end
-	button(200, 128, {
+	Kit.spots.equipBest = button(200, 128, {
 		icon = "sword",
 		text = "Equip Best",
 		color = C.green,
 		onClick = function()
 			State.fire("EquipBest")
 		end,
-	})
+	}).frame
 	button(334, 116, {
 		icon = "star",
 		text = "Fuse All",

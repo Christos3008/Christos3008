@@ -240,7 +240,7 @@ function Formulas.poolOdds(zone: number, luck: number): { { id: string, rarity: 
 	return list
 end
 
-function Formulas.rollPool(zone: number, luck: number, pity: number, rng: () -> number): string
+function Formulas.rollPool(zone: number, luck: number, pity: number, rng: () -> number, least: number?): string
 	local odds = Formulas.poolOdds(zone, luck)
 	local roll = rng()
 	local tier = 1
@@ -251,6 +251,7 @@ function Formulas.rollPool(zone: number, luck: number, pity: number, rng: () -> 
 			break
 		end
 	end
+	tier = math.max(tier, least or 1)
 	if pity + 1 >= Config.PITY then
 		tier = math.max(tier, Config.Rarities.Legendary.order)
 	end

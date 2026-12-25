@@ -131,6 +131,7 @@ function Ride.start()
 
 	local screen = Kit.screen("Ride", 2, 580)
 	local tile = Kit.tile(screen, { name = "Ride", icon = "board", color = Kit.Colors.teal, side = 74, anchor = Vector2.new(1, 0.5), pos = UDim2.new(1, -14, 0.66, 0), onClick = Ride.toggle })
+	Kit.spots.ride = tile
 	local home = Kit.tile(screen, {
 		name = "Hub",
 		icon = "home",

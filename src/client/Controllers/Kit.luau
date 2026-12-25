@@ -899,6 +899,7 @@ local panelRoot, dim
 local current
 local blur
 local watchers = {}
+Kit.spots = {} -- buttons the coach can point at
 Kit.panels = {}
 -- calls back with true when a window opens and false when the last one closes
 function Kit.onWindow(callback)

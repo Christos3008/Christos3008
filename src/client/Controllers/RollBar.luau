@@ -316,6 +316,7 @@ function RollBar.start()
 		pos = UDim2.new(0.5, 0, 1, 0),
 		onClick = ask,
 	})
+	Kit.spots.roll = roll.frame
 	roll.label.UIStroke.Thickness = 5
 	roll.label.Position = UDim2.fromOffset(40, 0)
 	die = Kit.icon(roll.frame, "dice", { size = UDim2.fromOffset(122, 122), anchor = Vector2.new(0.5, 0.5), pos = UDim2.new(0, 46, 0.5, -10), rotation = -10, z = 4 })
@@ -365,6 +366,7 @@ function RollBar.start()
 		Kit.panels.Skills.open()
 	end)
 	grow.set("Tree", true, C.purple)
+	Kit.spots.tree, Kit.spots.auto = grow.frame, autoRoll.frame
 	local ready = Kit.coin(grow.frame, { name = "Ready", color = C.red, text = "1", size = 32, anchor = Vector2.new(0.5, 0.5), pos = UDim2.new(1, -8, 0, 4), z = 6 })
 	ready.Visible = false
 	task.spawn(function() -- how many upgrades could be bought right now

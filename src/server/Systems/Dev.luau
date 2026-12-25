@@ -24,6 +24,10 @@ local COMMANDS: { [string]: (Player, any) -> () } = {
 	Gems = function(player)
 		Economy.addGems(player, 5_000)
 	end,
+	Dice = function(player, profile)
+		profile.dice = math.max(500, profile.dice * 5)
+		Data.mark(player, "dice")
+	end,
 	Tokens = function(player, profile)
 		profile.tokens += 25
 		Data.mark(player, "tokens")
