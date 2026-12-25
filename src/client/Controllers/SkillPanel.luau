@@ -864,7 +864,7 @@ function SkillPanel.start()
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			grab = nil
 			if dragged then -- a click may still follow the release
-				task.defer(function()
+				task.delay(0.06, function()
 					dragged = false
 				end)
 			end

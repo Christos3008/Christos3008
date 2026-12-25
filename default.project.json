@@ -28,6 +28,13 @@
         "$path": "src/server"
       }
     },
+    "StarterGui": {
+      "$properties": {
+        "ClipsDescendantsSupportsRotation": {
+          "Enum": 2
+        }
+      }
+    },
     "StarterPlayer": {
       "$properties": {
         "CameraMaxZoomDistance": 60,
