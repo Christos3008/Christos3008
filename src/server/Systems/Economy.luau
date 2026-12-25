@@ -112,6 +112,13 @@ function Economy.addTokens(player: Player, amount: number)
 		Data.mark(player, "tokens")
 	end
 end
+function Economy.addPearls(player: Player, amount: number)
+	local profile = Data.get(player)
+	if profile and amount > 0 then
+		profile.pearls += math.floor(amount)
+		Data.mark(player, "pearls")
+	end
+end
 function Economy.addPotion(player: Player, id: string, count: number)
 	local profile = Data.get(player)
 	if profile and (Config.Potions :: any)[id] then

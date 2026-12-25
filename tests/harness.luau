@@ -700,6 +700,9 @@ function Harness.build(path)
 	})
 	local actions = {} -- [client] = { [name] = handler }
 	services.ContextActionService = plain({
+		BindActionAtPriority = function(self, name, handler, touch, _priority, ...)
+			self:BindAction(name, handler, touch, ...)
+		end,
 		BindAction = function(_, name, handler, _touch, ...)
 			assert(select("#", ...) > 0, "BindAction needs an input")
 			actions[ctx()] = actions[ctx()] or {}

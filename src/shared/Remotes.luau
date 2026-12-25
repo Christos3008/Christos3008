@@ -45,8 +45,11 @@ return {
 		WearStyle = { rate = 4, burst = 8 }, -- id
 		Ride = { rate = 2, burst = 5 }, -- on and off a board
 		PickBoard = { rate = 4, burst = 8 }, -- id
+		Cast = { rate = 1, burst = 3 }, -- x, z
+		Reel = { rate = 2, burst = 4 }, -- won
+		BuyRod = { rate = 2, burst = 4 },
 		BuyBoard = { rate = 2, burst = 4 }, -- id
 		Dev = { rate = 5, burst = 10 }, -- command
 	},
-	ToClient = { "State", "Loot", "Rolled", "RareRoll", "Enchanted", "Notify", "Weather", "Meteor", "Trade", "TradeAsk", "Offline", "Celebrate" },
+	ToClient = { "State", "Loot", "Rolled", "RareRoll", "Enchanted", "Notify", "Weather", "Meteor", "Trade", "TradeAsk", "Offline", "Celebrate", "Bite", "Caught" },
 }

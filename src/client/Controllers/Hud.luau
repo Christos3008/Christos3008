@@ -128,6 +128,7 @@ local MENU = {
 	{ "Store", "cart", C.green, "Store", "Passes and packs" },
 	{ "Foundry", "factory", C.red, "Foundry", "Coins while you sleep" },
 	{ "Index", "book", C.green, "Pet Index", "Every pet you found" },
+	{ "Fishing", "fish", C.blue, "Fishing", "Rods and the fish log" },
 	{ "Star", "star", C.gold, "Star Pass", "A reward each level" },
 	{ "Trade", "trade", C.teal, "Trade", "Swap pets with others" },
 	{ "Style", "crown", C.pink, "Style", "Boards, trails, auras" },

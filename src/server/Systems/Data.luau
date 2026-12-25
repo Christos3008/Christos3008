@@ -59,6 +59,8 @@ local DEFAULT = {
 	boards = { drift = true }, -- hover boards owned
 	board = "drift", -- the one to ride
 	pearls = 0, -- from fishing
+	rod = 1,
+	fish = {}, -- [name] = { n = how many, kg = the biggest }
 	passes = {}, -- passes that came from bundles or gifts
 	gifting = {}, -- who a gift purchase in progress is for
 	giftsOpened = {},

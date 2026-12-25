@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local Fish = require(ReplicatedStorage.Shared.Fish)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Data = require(script.Parent.Data)
 local Economy = require(script.Parent.Economy)
@@ -37,6 +38,8 @@ local function total(profile: any, kind: string): number
 		return n
 	elseif kind == "mastery" then
 		return Formulas.totalStars(profile.mastery)
+	elseif kind == "fishkinds" then
+		return Fish.found(profile.fish)
 	elseif kind == "chest" then
 		local n = 0
 		for _ in profile.chests do

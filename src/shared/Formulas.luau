@@ -2,6 +2,7 @@
 -- Pure game math: numbers in, numbers out. Used by the server (authoritative), the client (display) and tests.
 local Config = require(script.Parent.Config)
 local Catalog = require(script.Parent.Catalog)
+local Fish = require(script.Parent.Fish)
 local Pets = require(script.Parent.Pets)
 local Skills = require(script.Parent.Skills)
 
@@ -123,9 +124,19 @@ function Formulas.stats(profile: any, ctx: Context): Stats
 	local speed = (1 + up.rollSpeed) * (1 + skill.rollSpeed) * (1 + enchant.rollSpeed) * (weather.rollSpeed or 1) * (if passes.turbo then 1.5 else 1)
 	return {
 		power = (1 + up.power) * (1 + skill.power) * rebirth * boost("power") * (1 + Config.INDEX_POWER * profile.indexClaimed),
-		coins = (1 + up.coins) * (1 + skill.coins) * (1 + enchant.coins) * mastery * rebirth * boost("coins") * (weather.coins or 1) * (if passes.vip then 1.5 else 1) * (if ctx.premium
-			then 1 + Catalog.PREMIUM_COINS
-			else 1) * (if ctx.club then 1 + Catalog.Club.coins else 1) * (if ctx.serverCoins then 2 else 1) * (1 + Config.FRIEND_COINS * math.min(ctx.friends or 0, Config.FRIEND_MAX)),
+		coins = (1 + up.coins)
+			* (1 + skill.coins)
+			* (1 + enchant.coins)
+			* (1 + Fish.STEP_COINS * (Fish.found(profile.fish) // Fish.STEP))
+			* mastery
+			* rebirth
+			* boost("coins")
+			* (weather.coins or 1)
+			* (if passes.vip then 1.5 else 1)
+			* (if ctx.premium then 1 + Catalog.PREMIUM_COINS else 1)
+			* (if ctx.club then 1 + Catalog.Club.coins else 1)
+			* (if ctx.serverCoins then 2 else 1)
+			* (1 + Config.FRIEND_COINS * math.min(ctx.friends or 0, Config.FRIEND_MAX)),
 		gems = (1 + up.gems) * (1 + skill.gems) * (1 + enchant.gems) * (weather.gems or 1) * (if passes.gems then 2 else 1) * (if ctx.club then 1 + Catalog.Club.gems else 1),
 		luck = Formulas.islandLuck(profile.bestZone)
 			* (1 + up.luck)
