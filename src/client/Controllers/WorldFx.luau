@@ -5,7 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local Ambience = require(script.Parent.Ambience)
+local Air = require(script.Parent.Air)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
@@ -55,7 +55,7 @@ local function showStage(zone, wanted)
 			end
 		end
 		model:ScaleTo(3.4)
-		local base = CFrame.new(Config.stagePosition(zone) + Vector3.new(0, 7.6, 0)) * CFrame.Angles(0, math.pi, 0)
+		local base = CFrame.new(Config.stagePosition(zone) + Vector3.new(0, 8.4, 0)) * CFrame.Angles(0, math.pi, 0)
 		model:PivotTo(base)
 		model.Parent = workspace
 		shows[zone] = { model = model, base = base }
@@ -100,6 +100,8 @@ local function gates(map)
 					Rate = 0,
 				}, gate)
 				burst:Emit(80)
+				Sound.play("unlock")
+				Sound.duck(2.5)
 				Kit.tween(gate, { Transparency = 1 }, TweenInfo.new(0.8))
 			else
 				gate.Transparency = if open then 1 else 0.2
@@ -244,56 +246,11 @@ local function foundryPads()
 	end
 end
 
--- light, air and particles ---------------------------------------------------------------
-local applyLook
-local function weather()
-	local color = Lighting:WaitForChild("Color")
-	local air = Lighting:WaitForChild("Atmosphere")
-	local cloud = Kit.make("Part", { Name = "WeatherCloud", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.new(110, 1, 110) }, workspace)
-	local emitter = Kit.make("ParticleEmitter", { Enabled = false, EmissionDirection = Enum.NormalId.Bottom, LightEmission = 0.7 }, cloud)
-	local run = 0
-	function applyLook()
-		run += 1
-		local mine = run
-		local current = State.weather()
-		local place = if here.zone > 0 then Ambience.Zones[here.zone] else Ambience.Worlds[here.world]
-		local sky = if current then Ambience.Weather[current.id] else place
-		local low = State.profile.settings.lowDetail
-		local info = TweenInfo.new(3, Enum.EasingStyle.Sine)
-		-- midnight is easier to reach forwards when it is already late
-		local clock = if Lighting.ClockTime - sky.clock > 12 then 23.99 else sky.clock
-		TweenService:Create(Lighting, info, { ClockTime = clock, OutdoorAmbient = sky.ambient }):Play()
-		TweenService:Create(color, info, { TintColor = sky.tint }):Play()
-		TweenService:Create(air, info, { Color = sky.air, Haze = sky.haze, Density = sky.density }):Play()
-		local particle = sky.particle or place.particle
-		emitter.Enabled = particle ~= nil
-		if particle then
-			emitter.Color = ColorSequence.new(particle[1])
-			emitter.Size = NumberSequence.new(particle[2])
-			emitter.Speed = NumberRange.new(particle[3])
-			emitter.Rate = particle[4] * (if low then 0.25 else 1)
-			emitter.SpreadAngle = if particle[3] < 10 then Vector2.new(40, 40) else Vector2.zero
-			emitter.Lifetime = NumberRange.new(math.min(9, 60 / particle[3]))
-		end
-		while sky.lightning and run == mine do
-			task.wait(math.random(3, 8))
-			if run == mine then
-				color.Brightness = 0.35
-				TweenService:Create(color, TweenInfo.new(0.5), { Brightness = 0 }):Play()
-				Sound.play("boom")
-			end
-		end
-	end
-	workspace:GetAttributeChangedSignal("Weather"):Connect(applyLook)
-	task.spawn(applyLook)
-	return cloud
-end
-
 -- Only the world the player is in is drawn; the other two cost nothing.
 local function worldParts(map)
 	local parts = {}
 	for world = 1, #Config.Worlds do
-		parts[world] = { { map.Skies:WaitForChild(`Sky{world}`), map.Skies } }
+		parts[world] = { { map.Skies:WaitForChild(`Sky{world}`), map.Skies }, { map.Skies:WaitForChild(`Sea{world}`), map.Skies } }
 		if world == 1 then
 			table.insert(parts[world], { map.Hub, map })
 			table.insert(parts[world], { map.Plots, map })
@@ -304,6 +261,23 @@ local function worldParts(map)
 	for index in Config.Zones do
 		table.insert(parts[Config.worldOf(index)], { map.Zones[`Zone{index}`], map.Zones })
 	end
+	-- small things on far islands are not drawn either
+	local details = {}
+	for index in Config.Zones do
+		local detail = map.Zones[`Zone{index}`]:FindFirstChild("Detail")
+		if detail then
+			details[index] = { model = detail, home = detail.Parent, center = Config.zoneCenter(index) }
+		end
+	end
+	local function near(eye)
+		local reach = if State.profile.settings.lowDetail then 130 else 330
+		for _, detail in details do
+			local wanted = if (detail.center - eye).Magnitude < reach then detail.home else nil
+			if detail.model.Parent ~= wanted then
+				detail.model.Parent = wanted
+			end
+		end
+	end
 	return function(world)
 		local low = State.profile.settings.lowDetail
 		for w, list in parts do
@@ -311,11 +285,11 @@ local function worldParts(map)
 				entry[1].Parent = if w == world and not (low and i == 1) then entry[2] else nil
 			end
 		end
-		Sound.music(world)
 		for material, color in Landscape.Colors[world] do
 			workspace.Terrain:SetMaterialColor(material, color)
 		end
-	end
+	end,
+		near
 end
 
 -- a big soft title when stepping onto an island
@@ -419,6 +393,9 @@ local shake = 0
 local function meteor()
 	State.on("Meteor", function(kind, position)
 		if kind == "falling" then
+			if here.world == 1 then
+				Sound.play("falling")
+			end
 			local rock = Kit.make("Part", {
 				Shape = Enum.PartType.Ball,
 				Size = Vector3.one * 20,
@@ -455,14 +432,19 @@ function WorldFx.start()
 	local star = {}
 	for _, part in map.Hub:GetChildren() do
 		if part.Name == "HubStar" then
-			table.insert(star, { part = part, base = part.CFrame })
+			table.insert(star, { part = part, offset = CFrame.new(0, -21.4, 0) * part.CFrame })
 		end
 	end
 	local meteorLabel = map.Hub.MeteorTimer.Gui.Label
-	local showWorld = worldParts(map)
+	local showWorld, showDetail = worldParts(map)
 	showWorld(1)
 	task.spawn(foundryPads)
-	local cloud = weather()
+	Air.setup()
+	local function applyLook()
+		Air.apply(here.world, here.zone)
+	end
+	workspace:GetAttributeChangedSignal("Weather"):Connect(applyLook)
+	task.spawn(applyLook)
 	meteor()
 	local announce = placeTitle()
 	local point = guide()
@@ -502,11 +484,13 @@ function WorldFx.start()
 				drawChest(zone)
 				task.spawn(applyLook)
 				task.spawn(announce)
+				Sound.place(world, zone)
 			end
 		end
 		if here.world == 1 and here.zone == 0 then
+			local turn = CFrame.new(0, 21.4 + math.sin(clock) * 0.8, 0) * CFrame.Angles(0, clock * 0.6, 0)
 			for _, entry in star do
-				entry.part.CFrame = entry.base * CFrame.Angles(clock * 0.5, clock * 0.8, 0)
+				entry.part.CFrame = turn * entry.offset
 			end
 		end
 		for _, entry in spinning do
@@ -520,7 +504,8 @@ function WorldFx.start()
 		slow += dt
 		if slow > 0.25 then
 			slow = 0
-			cloud.Position = eye + Vector3.new(0, if State.weather() then 34 else 16, 0)
+			Air.follow(eye)
+			showDetail(eye)
 			for zone in Config.Zones do
 				showStage(zone, (Config.stagePosition(zone) - eye).Magnitude < 330)
 			end

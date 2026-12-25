@@ -13,6 +13,7 @@ local function check(name, ok, detail)
 end
 
 H.build("StarfallIsles.rbxl")
+H.badSounds["rbxassetid://9113511616"] = true
 H.startServer()
 H.advance(3)
 local alice = H.join("Alice", 1001)
@@ -22,7 +23,7 @@ local Formulas, PetService, Events, Monsters = H.module("Formulas"), H.module("P
 local profile = Data.get(alice)
 check("profile loads", profile ~= nil, table.concat(H.errors, "\n", 1, math.min(3, #H.errors)) .. table.concat(H.warnings, "\n"))
 check("starter pet is equipped", #profile.equipped == 1 and PetService.count(profile) == 1)
-check("terrain was sculpted", H.voxels > 50000, tostring(H.voxels))
+check("terrain is being sculpted", H.voxels > 10000 and H.tiles >= 40, `{H.voxels} {H.tiles}`)
 check("the editing ground is gone", H.service("Workspace").Map:FindFirstChild("GroundPreview") == nil)
 check("client received state", H.module("State", alice).profile.coins == 0 and profile.version == 5)
 check("a plot was assigned", alice:GetAttribute("Plot") == 1)
@@ -211,6 +212,32 @@ H.service("UserInputService").TouchTapInWorld:fire(alice, H.roblox.Vector2.new(5
 check("touching a monster attacks it", alice:GetAttribute("Target") == wanted)
 H.raycastHit = nil
 check("beaten monsters count for mastery", (profile.mastery["1"] or 0) > 0)
+
+do -- sound
+	local Sound, Service = H.module("Sound", alice), H.service("SoundService")
+	local function named(name)
+		return Service:FindFirstChild(name)
+	end
+	check("a sound that can't be loaded falls back to a built-in one", named("hit1").SoundId == "rbxasset://sounds/snap.mp3" and named("click1").SoundId == "rbxassetid://10066968815")
+	local function song()
+		local id = named("Music") and tonumber((string.gsub(named("Music").SoundId, "%D", "")))
+		return if table.find(Config.BossMusic, id) then "boss" elseif table.find(Config.Music[1], id) then "world" else "none"
+	end
+	local before = song()
+	check("music and ambience play", before ~= "none" and named("Ambience") ~= nil, before)
+	Sound.boss(before == "world") -- a giant brings its own music, and takes it away again
+	check("the music changes for giants", #find(Service, function(item)
+		return item.Name == "Music" and item.SoundId ~= named("Music").SoundId
+	end).SoundId > 0)
+	H.advance(4)
+	profile.settings.music, profile.settings.sfx = false, false
+	Data.mark(alice, "settings")
+	H.advance(5)
+	check("the switches silence everything", named("Music") == nil and named("Ambience") == nil)
+	profile.settings.music, profile.settings.sfx = true, true
+	Data.mark(alice, "settings")
+	H.advance(1)
+end
 
 -- the UI: open every panel, press everything harmless -----------------------------
 for name in H.module("Kit", alice).panels do
@@ -456,7 +483,10 @@ do -- the other worlds
 		local flags = H.raw(node).hidden
 		return flags ~= nil and flags[alice] == true
 	end
-	check("only the current world is drawn", not hidden(map.Hub) and not hidden(map.Zones.Zone12) and hidden(map.Zones.Zone13) and hidden(map.Skies.Sky2))
+	check(
+		"only the current world is drawn",
+		hidden(map.Skies.Sea2) and not hidden(map.Skies.Sea1) and not hidden(map.Hub) and not hidden(map.Zones.Zone12) and hidden(map.Zones.Zone13) and hidden(map.Skies.Sky2)
+	)
 	place(alice, Config.portalCFrame(2).Position)
 	H.advance(2)
 	local world, zone = Config.locate(alice.Character.PrimaryPart.Position)

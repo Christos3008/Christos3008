@@ -319,7 +319,7 @@ Config.PORTAL_REACH = 7
 function Config.locate(position: Vector3): (number, number)
 	local world = math.clamp(math.floor(position.X / Config.WORLD_GAP + 0.5) + 1, 1, #Config.Worlds)
 	local row = math.floor((position.Z - 170) / 240) + 1
-	local inside = row >= 1 and row <= Config.PER_WORLD and math.abs(position.X - (world - 1) * Config.WORLD_GAP) < 150
+	local inside = row >= 1 and row <= Config.PER_WORLD and math.abs(position.X - (world - 1) * Config.WORLD_GAP) < 225
 	return world, if inside then (world - 1) * Config.PER_WORLD + row else 0
 end
 -- Every island shows off its best pet on a stage. Walk up to it to see that island's odds.
@@ -804,7 +804,13 @@ Config.Codes = {
 	BEYOND = { gems = 150 },
 }
 -- Paste your own uploaded track ids here (numbers) to replace the built-in tune of each world. 0 keeps the built-in one.
-Config.Music = { 0, 0, 0 }
+-- Songs from the Roblox library (by APM Music) that games may use; each world has its own list. Empty lists are silent.
+Config.Music = {
+	{ 1839620279, 1837779005, 9046862738, 1848354536, 9039520885 },
+	{ 1840485563, 9047105702, 1844592165, 9043887091, 1840890454 },
+	{ 9043619812, 1839847683, 1839824117, 1838499484 },
+}
+Config.BossMusic = { 1842568619, 9046504664 }
 
 Config.DEV_USER_IDS = {} :: { number } -- your UserId here enables the dev panel in live servers
 

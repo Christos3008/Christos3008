@@ -649,6 +649,15 @@ function Harness.build(path)
 			return serde.decode("json", value)
 		end,
 	})
+	Harness.badSounds = {} -- content ids that fail to download
+	services.ContentProvider = plain({
+		PreloadAsync = function(_, list, callback)
+			for _, item in list do
+				assert(typeof(item.SoundId) == "string", "only sounds are preloaded")
+				callback(item.SoundId, if Harness.badSounds[item.SoundId] then roblox.Enum.AssetFetchStatus.Failure else roblox.Enum.AssetFetchStatus.Success)
+			end
+		end,
+	})
 	services.Debris = plain({
 		AddItem = function(_, item, life)
 			task_.delay(life, function()
@@ -794,8 +803,85 @@ function Harness.build(path)
 			end
 		end,
 	}
-	Harness.voxels = 0
+	special.Sound = {
+		_props = { TimeLength = true, IsPlaying = true },
+		TimeLength = function(node)
+			return if raw(node).playedAt then 90 else 0
+		end,
+		IsPlaying = function(node)
+			local at = raw(node).playedAt
+			return at ~= nil and now - at < 90
+		end,
+		Play = function(node)
+			raw(node).playedAt = now
+		end,
+		Stop = function(node)
+			raw(node).playedAt = nil
+		end,
+	}
+	Harness.voxels, Harness.tiles = 0, 0
+	Harness.maxTiles = Harness.maxTiles or 40
+	local slots = {}
+	for index, name in
+		{
+			"Grass",
+			"Slate",
+			"Concrete",
+			"Brick",
+			"Sand",
+			"WoodPlanks",
+			"Rock",
+			"Glacier",
+			"Snow",
+			"Sandstone",
+			"Mud",
+			"Basalt",
+			"Ground",
+			"CrackedLava",
+			"Asphalt",
+			"Cobblestone",
+			"Ice",
+			"LeafyGrass",
+			"Salt",
+			"Limestone",
+			"Pavement",
+		}
+	do
+		slots[index + 1] = roblox.Enum.Material[name]
+	end
 	special.Terrain = {
+		GetMaterialSlot = function(_, index)
+			assert(index >= 0 and index <= 63, "no such slot")
+			return slots[index]
+		end,
+		SetMaterialSlot = function(_, index, material, variant, tint)
+			assert(typeof(material) == "EnumItem" and variant == "" and typeof(tint) == "Color3", "bad material slot")
+			slots[index] = material
+		end,
+		FillBlock = function(_, cf, size, material)
+			assert(typeof(cf) == "CFrame" and size.X * size.Y * size.Z / 64 <= 4194304 and typeof(material) == "EnumItem", "bad FillBlock")
+			Harness.sea = (Harness.sea or 0) + (if material == roblox.Enum.Material.Water then size.X * size.Z else 0)
+		end,
+		WriteVoxelChannels = function(_, region, resolution, channels)
+			local size = region.Size / resolution
+			local materials, solids, liquids = channels.SolidMaterialIndex, channels.SolidOccupancy, channels.LiquidOccupancy
+			assert(#materials == size.X and #materials[1] == size.Y and #materials[1][1] == size.Z, `voxel grid does not match its region: {size}`)
+			assert(#solids == size.X and #liquids == size.X and #solids[1] == size.Y and #liquids[1][1] == size.Z, "channels differ in size")
+			Harness.tiles += 1
+			if Harness.tiles > Harness.maxTiles then
+				coroutine.yield() -- the main tests don't wait for all the land; tests/land.luau does
+			end
+			for x = 1, size.X, 3 do -- a sample is enough to catch bad values
+				for y = 1, size.Y do
+					for z = 1, size.Z, 3 do
+						local fill, water, material = solids[x][y][z], liquids[x][y][z], materials[x][y][z]
+						assert(fill >= 0 and fill <= 1 and water >= 0 and water <= 1 and not (fill == 1 and water > 0), "bad voxel")
+						assert((material == 0) == (fill == 0) and (material == 0 or slots[material]), "bad voxel material")
+						Harness.voxels += if fill > 0 then 1 else 0
+					end
+				end
+			end
+		end,
 		SetMaterialColor = function(_, material, color)
 			assert(typeof(material) == "EnumItem" and typeof(color) == "Color3", "bad terrain colour")
 		end,
@@ -943,6 +1029,15 @@ function Harness.module(name, client)
 		end
 	end
 	error(`module {name} not loaded`)
+end
+-- the shared module of that name, when the server has a system with the same name
+function Harness.shared(name)
+	for module, result in moduleCaches.server do
+		if module.Name == name and module.Parent.Name == "Shared" then
+			return result
+		end
+	end
+	error(`shared module {name} not loaded`)
 end
 function Harness.run(script_, client)
 	local fn = luau.load(raw(script_).real.Source, { debugName = script_.Name, environment = environment(script_, client) })

@@ -180,8 +180,9 @@ local function add(thing)
 		if lost > 0 then
 			entry.hitAt = os.clock()
 			if player:GetAttribute("Target") == id then
-				floatText(body.Position + Vector3.new(0, entry.height * 0.4, 0), Format.number(lost), if random:NextNumber() < 0.12 then C.gold else C.white, 24)
-				Sound.play("hit")
+				local heavy = random:NextNumber() < 0.12
+				floatText(body.Position + Vector3.new(0, entry.height * 0.4, 0), Format.number(lost), if heavy then C.gold else C.white, if heavy then 32 else 24)
+				Sound.play(if heavy then "crit" else "hit")
 			end
 		end
 	end)
@@ -322,6 +323,7 @@ local function bossBar()
 			end
 		end
 		row.Visible = here ~= nil
+		Sound.boss(here ~= nil)
 		if here then
 			local left = (workspace:GetAttribute(`Giant{here.zone}`) or 0) - State.now()
 			title.Text = `{MonsterModel.name(here.zone, "Giant")}   {Format.time(left)}`
@@ -365,9 +367,10 @@ function MonsterFx.start()
 
 	local root, gui = Kit.screen("LootFx", 3)
 	State.on("Loot", function(list)
-		local total = 0
+		local total, gems = 0, 0
 		for index, item in list do
 			total += item.c
+			gems += item.g
 			if index <= 3 then
 				floatText(item.p + Vector3.new(0, 4, 0), `+{Format.number(item.c)}`, C.gold, if item.big then 44 else 26)
 				if item.g > 0 then
@@ -377,8 +380,11 @@ function MonsterFx.start()
 			end
 		end
 		if total > 0 then
-			Sound.play("coin")
+			Sound.coin()
 			Sound.play("shatter")
+			if gems > 0 then
+				Sound.play("gem")
+			end
 		end
 	end)
 

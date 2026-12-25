@@ -2,14 +2,19 @@
 local function hex(text)
 	return Color3.fromHex(text)
 end
+-- nobody should have to squint: dark places keep some light in their shadows
+local function lifted(color)
+	local light = color.R * 0.35 + color.G * 0.5 + color.B * 0.15
+	return color:Lerp(Color3.new(0.78, 0.78, 0.9), math.clamp((0.6 - light) * 1.5, 0, 0.45))
+end
 -- clock, ambient, air, haze, density, tint, particle { colour, size, speed, rate }, lightning
 local function look(clock, ambient, air, haze, density, tint, particle, lightning)
 	return {
 		clock = clock,
-		ambient = hex(ambient),
+		ambient = lifted(hex(ambient)),
 		air = hex(air),
-		haze = haze,
-		density = density,
+		haze = haze * 0.8, -- the islands ahead should stay in sight
+		density = density * 0.78,
 		tint = hex(tint),
 		particle = particle and { hex(particle[1]), particle[2], particle[3], particle[4] },
 		lightning = lightning,
@@ -28,12 +33,12 @@ Ambience.Zones = {
 	look(11.2, "aaa496", "beecff", 1.2, 0.24, "fffcf0"),
 	look(16.9, "b69070", "ffd6a0", 2.2, 0.34, "fff2de", { "ffd696", 0.3, 12, 20 }),
 	look(9.4, "96a8c8", "d6eaff", 2, 0.34, "eef6ff", { "ffffff", 0.35, 8, 55 }),
-	look(18.1, "965c50", "ff8c60", 2.6, 0.38, "ffe8dc", { "ff8228", 0.35, 5, 28 }),
+	look(17.3, "965c50", "ff8c60", 2.6, 0.38, "ffe8dc", { "ff8228", 0.35, 5, 28 }),
 	look(5.7, "5c7874", "82bea0", 3, 0.42, "e8fff0", { "b4ff6e", 0.4, 2, 14 }),
 	look(19.6, "9070b8", "d6aaff", 1.8, 0.32, "f8ecff", { "f0b4ff", 0.45, 2, 12 }),
 	look(15, "be9cb0", "ffcee6", 1.4, 0.28, "fff4fa", { "ffbede", 0.45, 3, 14 }),
 	look(7.2, "7882a4", "9eb2d6", 2.6, 0.4, "e6eeff", { "bedcff", 0.2, 70, 90 }, true),
-	look(18.6, "705c8e", "9674be", 3, 0.42, "f0e4ff", { "96ffa0", 0.4, 2, 12 }),
+	look(17.9, "705c8e", "9674be", 3, 0.42, "f0e4ff", { "96ffa0", 0.4, 2, 12 }),
 	look(21, "6e60aa", "6e54be", 1.6, 0.3, "f0ecff", { "00ecff", 0.25, 3, 16 }),
 	look(0, "7070ac", "787ed6", 0.6, 0.22, "eeeeff", { "ffeeaa", 0.35, 2, 14 }),
 	-- Dreamtide
@@ -48,7 +53,7 @@ Ambience.Zones = {
 	look(12.2, "bcbcc4", "dceeff", 0.8, 0.22, "fffdf0", { "ffffff", 0.7, 2, 6 }),
 	look(18, "8a7ca4", "cdb4ff", 2, 0.34, "f8f0ff", { "ffe98a", 0.35, 2, 18 }),
 	look(6.6, "7c8a5e", "a8c25a", 3.6, 0.46, "f2ffd8", { "b4ff2e", 0.5, 3, 20 }),
-	look(18.4, "8c5a56", "c8604c", 2.8, 0.4, "ffe6de", { "ff8a3c", 0.35, 5, 34 }),
+	look(17.4, "8c5a56", "c8604c", 2.8, 0.4, "ffe6de", { "ff8a3c", 0.35, 5, 34 }),
 	-- The Beyond
 	look(0, "8e94ac", "3c4270", 0.4, 0.18, "f2f6ff"),
 	look(17.8, "b07656", "f09a62", 3, 0.42, "ffe8d6", { "e8a070", 0.3, 16, 40 }),
@@ -62,6 +67,12 @@ Ambience.Zones = {
 	look(12, "ccc4b0", "fff4d2", 1.6, 0.3, "fffcee", { "fff2b0", 0.6, 2, 20 }),
 	look(22, "4e8a78", "147a5e", 1.4, 0.3, "e8fff6", { "00ff9c", 0.35, 14, 40 }),
 	look(0, "9a86c4", "7a5ad0", 0.8, 0.24, "faf4ff", { "ff9f4a", 0.45, 2, 26 }),
+}
+-- the sea of each world; every island tints it a little
+Ambience.Sea = {
+	{ color = hex("1ea6c8"), transparency = 0.62, reflectance = 0.5 },
+	{ color = hex("4cc4c8"), transparency = 0.58, reflectance = 0.5 },
+	{ color = hex("3a22a0"), transparency = 0.3, reflectance = 0.85 },
 }
 Ambience.Weather = {
 	["Golden Hour"] = look(17.6, "be8c64", "ffd6a0", 2, 0.3, "ffe8c8"),

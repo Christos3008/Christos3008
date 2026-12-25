@@ -90,7 +90,7 @@ function World.init()
 	end
 end
 
--- Fell off: back onto the island they were over, or the start of that world.
+-- Far out at sea, or under it: back onto the island they were at, or the start of that world.
 local function rescue(player: Player, position: Vector3)
 	local profile = Data.get(player)
 	local world, zone = Config.locate(position)
@@ -102,11 +102,28 @@ local function rescue(player: Player, position: Vector3)
 		World.teleport(player, Config.SPAWN_POS)
 	end
 end
+World.SEA_WIDTH, World.SEA_START, World.SEA_END = 700, -860, 3420 -- how far anyone can swim
+
+-- Swimming around a gate gets you onto a locked island, but not for long.
+local function turnBack(player: Player, zone: number)
+	local profile = Data.get(player)
+	if not profile then
+		return
+	end
+	Net.notify(player, `🔒 {Config.Zones[zone].name} is locked. Unlock it at its gate.`, "bad")
+	if zone == profile.zone + 1 then
+		World.teleport(player, Config.zoneCenter(zone) - Vector3.new(0, 0, Config.ZONE_RADIUS + 14))
+	else
+		World.goto(player, profile.zone)
+	end
+end
 
 function World.start()
 	local wasInPortal: { [Player]: boolean } = {}
+	local trespass: { [Player]: number } = {}
 	Players.PlayerRemoving:Connect(function(player)
 		wasInPortal[player] = nil
+		trespass[player] = nil
 	end)
 	while true do
 		task.wait(0.5)
@@ -114,8 +131,25 @@ function World.start()
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			if root and root:IsA("BasePart") then
-				if root.Position.Y < -45 then
-					rescue(player, root.Position)
+				local at = root.Position
+				local world, zone = Config.locate(at)
+				local off = math.abs(at.X - (world - 1) * Config.WORLD_GAP)
+				if at.Y < -45 then
+					rescue(player, at)
+				elseif off > World.SEA_WIDTH or at.Z < World.SEA_START or at.Z > World.SEA_END then
+					rescue(player, at)
+					Net.notify(player, "🌊 The current carried you back to shore.", "info")
+				end
+				local profile = Data.get(player)
+				local gate = Config.zoneCenter(math.max(1, zone)).Z - Config.ZONE_RADIUS
+				if profile and zone > profile.zone and at.Z > gate and at.Y > -2 then
+					trespass[player] = (trespass[player] or 0) + 1
+					if trespass[player] >= 3 then
+						trespass[player] = nil
+						turnBack(player, zone)
+					end
+				else
+					trespass[player] = nil
 				end
 				local inside = false
 				for world = 2, #Config.Worlds do

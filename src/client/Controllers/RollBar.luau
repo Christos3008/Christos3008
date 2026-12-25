@@ -158,7 +158,7 @@ local function reveal(zone, results, rollTime)
 		settle(tiles[index], pet)
 		best = math.max(best, rarityOf(pet).order)
 	end
-	Sound.play(if best >= 5 then "epic" elseif best >= 3 then "good" else "pop")
+	Sound.reveal(math.min(best, 5))
 	task.delay(math.max(2.6, rollTime + 0.4), function()
 		if revealRun == mine then
 			for _, tile in tiles do
@@ -208,6 +208,9 @@ local function playScene(pet)
 	-- everything streams into the orb while the odds climb
 	local length = 1.5 + math.max(0, rarity.order - 4) * 0.45
 	local steps = math.floor(length / 0.09)
+	Sound.duck(length + 4)
+	Sound.play("charge")
+	Sound.play("rise", 2.7 / length)
 	for step = 1, steps do
 		if tapped then
 			break
@@ -234,13 +237,13 @@ local function playScene(pet)
 			Kit.tween(line, { Position = center, Size = UDim2.fromOffset(6, 2) }, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In))
 			task.delay(0.46, line.Destroy, line)
 		end
-		Sound.play(if step % 4 == 0 then "rise" else "tick")
+		Sound.play("tick", 0.7 + t * 1.3)
 		task.wait(0.09)
 	end
 	-- the reveal
 	Kit.clear(dim)
 	Sound.play("boom")
-	Sound.play("epic")
+	Sound.reveal(rarity.order)
 	local backdrop = make("Frame", { BackgroundColor3 = color:Lerp(Color3.new(), 0.72), Size = UDim2.fromScale(1, 1) }, dim)
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.25, 0.2, 0.4)) }, backdrop)
 	Kit.rays(dim, color, { pos = center, size = UDim2.fromScale(1.7, 1.7), width = 64 })
