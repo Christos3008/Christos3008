@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf8"><style>@font-face{font-family:Fredoka;src:url(/fredoka.woff2)}body{margin:0;font-family:Fredoka}</style><i>x</i>
+<script type="module">
+import { S, M, brushes } from './brush.js';
+import passes from './passes.js';
+import products from './products.js';
+import badges from './badges.js';
+const pics = {};
+const load = async (n) => {
+	if (pics[n]) return pics[n];
+	for (const d of ['pets', 'icons']) { const i = new Image(); i.src = `/pics/${d}/${n}.png`; try { await i.decode(); return pics[n] = i; } catch { } }
+	throw new Error('no picture ' + n);
+};
+const seeds = (n) => ([...n].reduce((a, q) => a * 31 + q.charCodeAt(0) | 0, 7) & 0x7fffffff) || 9;
+const scenes = { passes, products, badges };
+const paint = async (kind, name, gift, size) => {
+	await document.fonts.load('400 100px Fredoka');
+	const c = document.createElement('canvas'); c.width = c.height = S;
+	const x = c.getContext('2d'), b = brushes(x, load, seeds(name));
+	await scenes[kind](b)[name]();
+	if (gift) { // the same picture with a present in the corner and a pink rim
+		b.rim('#ffd0e8', '#ff3f8a'); b.glow(775, 235, 210, '#ffffff', 0.7); await b.pic('gift', 775, 245, 265, { rot: 8, halo: '#ffffff' });
+	}
+	const d = document.createElement('canvas'); d.width = d.height = size;
+	const q = d.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, size, size);
+	return d.toDataURL('image/png');
+};
+window.names = (kind) => Object.keys(scenes[kind](brushes(document.createElement('canvas').getContext('2d'), load, 1)));
+window.paint = paint; window.ready = true;
+</script>

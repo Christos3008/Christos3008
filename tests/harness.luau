@@ -9,6 +9,7 @@ local Harness = {}
 Harness.errors = {}
 Harness.warnings = {}
 Harness.sent = {}
+Harness.sources = {} -- [module name] = other code to run in its place
 
 -- scheduler ---------------------------------------------------------------------------
 local now = 1_800_000_000
@@ -960,8 +961,12 @@ function Harness.build(path)
 	})
 	services.MarketplaceService = plain({
 		PromptGamePassPurchaseFinished = signal(),
-		UserOwnsGamePassAsync = function()
-			return false
+		UserOwnsGamePassAsync = function(_, userId, id)
+			if (Harness.passErrors or 0) > 0 then
+				Harness.passErrors -= 1
+				error("Roblox is busy")
+			end
+			return Harness.ownsPass ~= nil and Harness.ownsPass(userId, id) == true
 		end,
 		PromptGamePassPurchase = function() end,
 		PromptProductPurchase = function(_, player, id)
@@ -981,6 +986,29 @@ function Harness.build(path)
 			return { PriceInRobux = 123 }
 		end,
 		ProcessReceipt = false,
+	})
+	Harness.badges, Harness.logged = {}, {}
+	services.BadgeService = plain({
+		AwardBadgeAsync = function(_, userId, id)
+			assert(type(userId) == "number" and type(id) == "number", "AwardBadgeAsync needs two numbers")
+			if Harness.badgeFails then
+				error("badges are down")
+			end
+			table.insert(Harness.badges, { userId, id })
+			return true
+		end,
+	})
+	local function log(kind)
+		return function(_, player, ...)
+			assert(isNode(player), "analytics needs a player")
+			table.insert(Harness.logged, { kind, player, ... })
+		end
+	end
+	services.AnalyticsService = plain({
+		LogOnboardingFunnelStepEvent = log("first"),
+		LogFunnelStepEvent = log("funnel"),
+		LogCustomEvent = log("custom"),
+		LogEconomyEvent = log("gems"),
 	})
 	services.AdService = plain({
 		GetAdAvailabilityNowAsync = function()
@@ -1257,7 +1285,7 @@ local function environment(script_, client)
 			return cached
 		end
 		moduleCaches[key][module] = "loading"
-		local fn = luau.load(raw(module).real.Source, { debugName = module.Name, environment = environment(module, client) })
+		local fn = luau.load(Harness.sources[module.Name] or raw(module).real.Source, { debugName = module.Name, environment = environment(module, client) })
 		local result = fn()
 		moduleCaches[key][module] = result
 		return result

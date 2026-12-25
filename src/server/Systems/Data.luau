@@ -74,6 +74,7 @@ local DEFAULT = {
 	lost = {}, -- lost stars found
 	tally = {}, -- how often things were done, for achievements
 	awards = {}, -- [achievement] = tiers claimed
+	badges = {}, -- Roblox badges that were handed out
 	charms = {}, -- [charm] = level
 	title = "", -- the achievement whose title is worn
 	fish = {}, -- [name] = { n = how many, kg = the biggest }

@@ -192,16 +192,20 @@ local function giftButton(parent, item, pos, anchor)
 	return false
 end
 
+-- things show the same picture as on their Roblox page (assets/store)
+local function pictureOf(item): string
+	return if Art.has(`i/p_{item.key}`) then `p_{item.key}` else item.icon
+end
+
 local function tile(parent, kind, item, order, color)
 	local card = Kit.card(parent, { name = item.key, color = color, order = order })
 	if item.pet then
 		Kit.spotlight(card, UDim2.new(0.5, 0, 0.5, -14), 170)
 		Kit.petView(card, { id = item.pet }, { size = UDim2.new(1, 0, 1, -76), pos = UDim2.fromOffset(0, 24) })
 	else
-		-- a pass shows the same picture as on its Roblox page (assets/passes)
-		local own = kind == "pass" and Art.has(`i/p_{item.key}`)
+		local own = Art.has(`i/p_{item.key}`)
 		local side = if own then 90 else 84
-		Kit.icon(card, if own then `p_{item.key}` else item.icon, { size = UDim2.fromOffset(side, side), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, if own then 33 else 28) })
+		Kit.icon(card, pictureOf(item), { size = UDim2.fromOffset(side, side), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, if own then 33 else 28) })
 		Kit.label(card, { text = item.text, height = if #item.text > 80 then 13 else 15, font = Kit.Body, stroke = 0, wrap = true, size = UDim2.new(1, -12, 1, -180), pos = UDim2.fromOffset(6, 122) })
 	end
 	Kit.label(card, { text = item.name, height = 20, size = UDim2.new(1, -8, 0, 28), pos = UDim2.fromOffset(4, 6), z = 3 })
@@ -321,7 +325,7 @@ function StorePanel.start()
 		end
 		for i, item in cards do
 			local card = Kit.card(content, { name = item.key, color = if i == 1 then C.purple else C.blue, size = UDim2.fromOffset(280, 206), pos = UDim2.fromOffset(194 + (i - 1) * 290, 282) })
-			Kit.icon(card, item.icon, { size = UDim2.fromOffset(84, 84), pos = UDim2.fromOffset(4, 48) })
+			Kit.icon(card, pictureOf(item), { size = UDim2.fromOffset(88, 88), pos = UDim2.fromOffset(2, 44) })
 			Kit.label(card, { text = item.name, height = 22, size = UDim2.new(1, -12, 0, 32), pos = UDim2.fromOffset(6, 6) })
 			Kit.label(card, { text = item.text, height = 14, font = Kit.Body, stroke = 0, wrap = true, size = UDim2.new(1, -100, 0, 100), pos = UDim2.fromOffset(92, 40) })
 			local gift = giftButton(card, item, UDim2.new(1, -8, 1, -8), Vector2.new(1, 1))
@@ -433,7 +437,7 @@ function StorePanel.start()
 			local ad = Catalog.find("ad")
 			if adReady then
 				local card = Kit.card(list, { name = "Ad", color = C.green, order = 0 })
-				Kit.icon(card, ad.icon, { size = UDim2.fromOffset(84, 84), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, 28) })
+				Kit.icon(card, pictureOf(ad), { size = UDim2.fromOffset(84, 84), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, 28) })
 				Kit.label(card, { text = ad.name, height = 20, size = UDim2.new(1, -8, 0, 28), pos = UDim2.fromOffset(4, 6) })
 				Kit.label(card, {
 					text = "Watch a video ad (up to 30 seconds) to get one Coin Potion",

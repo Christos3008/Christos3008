@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Analytics = require(script.Parent.Analytics)
 local Boards = require(script.Parent.Boards)
 local Data = require(script.Parent.Data)
 local Economy = require(script.Parent.Economy)
@@ -23,6 +24,22 @@ local Wardrobe = require(script.Parent.Wardrobe)
 local Store = {}
 local MAX_RECEIPTS = 60
 local MAX_WAITING = 2 -- bought events that may queue up
+
+-- Asks Roblox a question about a player again and again until there is an answer, because someone who paid must get their things.
+local function ask(player: Player, question: () -> any): (boolean, any)
+	for attempt = 1, 6 do
+		local ok, answer = pcall(question)
+		if ok then
+			return true, answer
+		end
+		warn(`[Store] {player.Name}, attempt {attempt}: {answer}`)
+		task.wait(2 ^ attempt)
+		if player.Parent ~= Players then
+			break
+		end
+	end
+	return false, nil
+end
 
 -- The golden tag VIPs and Club members wear above their heads.
 local function grantPass(player: Player, key: string)
@@ -190,9 +207,11 @@ local function processReceipt(receipt: any): Enum.ProductPurchaseDecision
 		end
 		if target then
 			Net.notify(player, `{target.name} received {item.name}. That was kind!`, "epic")
+			Analytics.store(player, "Gifted", item)
 		else
 			deliver(player, profile, item, kind)
 			Net.notify(player, `{item.name} received. Thank you!`, "epic")
+			Analytics.store(player, "Bought", item)
 		end
 	end
 	return if Data.saveAndWait(player) then Enum.ProductPurchaseDecision.PurchaseGranted else later
@@ -202,7 +221,7 @@ local function checkClub(player: Player)
 	if Catalog.Club.id == "" then
 		return
 	end
-	local ok, status = pcall(function()
+	local ok, status = ask(player, function()
 		return MarketplaceService:GetUserSubscriptionStatusAsync(player, Catalog.Club.id)
 	end)
 	if ok and Data.get(player) then
@@ -220,7 +239,7 @@ function Store.init()
 		-- Some countries restrict paid random items or trading bought things.
 		-- Both are only switched on once Roblox says they are fine for this player.
 		task.spawn(function()
-			local ok, policy = pcall(function()
+			local ok, policy = ask(player, function()
 				return PolicyService:GetPolicyInfoForPlayerAsync(player)
 			end)
 			player:SetAttribute("CanBuyLuck", if ok then not policy.ArePaidRandomItemsRestricted else RunService:IsStudio())
@@ -233,10 +252,10 @@ function Store.init()
 		for _, pass in Catalog.Passes do
 			if pass.id > 0 then
 				task.spawn(function()
-					local ok, has = pcall(function()
+					local ok, has = ask(player, function()
 						return MarketplaceService:UserOwnsGamePassAsync(player.UserId, pass.id)
 					end)
-					if ok and has then
+					if ok and has and Data.get(player) then
 						grantPass(player, pass.key)
 					end
 				end)
@@ -248,6 +267,7 @@ function Store.init()
 			if bought and pass.id == passId and pass.id > 0 then
 				grantPass(player, pass.key)
 				Net.notify(player, `{pass.name} unlocked. Thank you!`, "epic")
+				Analytics.store(player, "Bought", pass)
 			end
 		end
 	end)
@@ -266,7 +286,11 @@ function Store.init()
 		local problem = problemWith(player, profile, item, kind :: string)
 		if problem then
 			Net.notify(player, problem, "bad")
-		elseif item.id > 0 and kind == "pass" then
+			return
+		elseif item.id > 0 then
+			Analytics.store(player, "Buy clicked", item)
+		end
+		if item.id > 0 and kind == "pass" then
 			MarketplaceService:PromptGamePassPurchase(player, item.id)
 		elseif item.id > 0 then
 			MarketplaceService:PromptProductPurchase(player, item.id)

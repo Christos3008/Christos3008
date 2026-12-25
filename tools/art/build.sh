@@ -12,7 +12,7 @@ frames) node tools/art/draw.cjs "$W/frames" frames ;;
 "") ;;
 *) node tools/art/draw.cjs "$W/icons" icons "$@" ;;
 esac
-python3 tools/art/passes.py "$W"
+python3 tools/art/store.py "$W"
 rm -f "$W"/out/sheet*.bin
 python3 tools/art/pack.py "$W" "$W/out"
 lune run tools/art/pack "$W/out" assets/Art.rbxm

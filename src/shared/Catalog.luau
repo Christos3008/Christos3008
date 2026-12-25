@@ -1,10 +1,11 @@
 --!strict
--- Everything sold for Robux. Create each item on the Creator Dashboard, then paste its id here.
+-- Everything sold for Robux. The ids come from Ids.luau, which tools/launch/upload.py fills in; an id written here works too.
 -- id = 0 means "not set up yet": hidden in live servers, free to test inside Studio.
 -- giftId is a second Developer Product with the same price, used when a player buys the item for someone else.
 -- `price` is only the suggested price; players always see the real one from Roblox.
 -- Rolls are free, and coins can't be bought with Robux, but luck can. Where a player's country restricts paid random items,
 -- everything with luck = true (or Luck Potions inside) is hidden and refused (see Store and Catalog.sellsLuck).
+local Ids = require(script.Parent.Ids)
 local Catalog = {}
 
 Catalog.Passes = { -- bought once, kept forever
@@ -229,6 +230,17 @@ Catalog.Club = {
 Catalog.PRIVATE_SERVERS = false
 Catalog.PREMIUM_COINS = 0.1 -- Roblox subscribers earn 10% more coins (their playtime also pays you)
 Catalog.DUPLICATE_GEMS = 5 -- gems per Robux when someone is gifted a thing they already own
+for list, ids in { [Catalog.Passes] = Ids.passes, [Catalog.Products] = Ids.products } :: { [{ any }]: { [string]: number } } do
+	for _, item in list do
+		item.id = ids[item.key] or item.id
+		if item.giftId then
+			item.giftId = Ids.gifts[item.key] or item.giftId
+		end
+	end
+end
+if Ids.club ~= "" then
+	Catalog.Club.id = Ids.club
+end
 
 function Catalog.find(key: string): (any, string?)
 	for kind, list in { pass = Catalog.Passes, product = Catalog.Products } :: { [string]: { any } } do
