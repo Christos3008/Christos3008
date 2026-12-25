@@ -88,7 +88,7 @@ Every 10th roll has 2x luck and every 100th has 5x. A Legendary or better is gua
 | Pets | 327 pets, each with its own shape: 36 islands with 8 each, one per tier, and 39 exclusives. Levels, fusing (Shiny, Golden, Rainbow), 8 enchants, 9 weather mutations. Their wings, legs, ears and tails move |
 | Monsters | Pets fight by themselves; tapping adds damage and picks the target. Each island has its own monster in 4 kinds, plus a giant that visits every 5 minutes and drops Boss Shards for enchanting |
 | Islands | 36 islands in 3 worlds joined by portals. Each has mastery stars and a hidden chest that opens once a day |
-| Foundry | A personal plot with 30 machines on 3 decks that earn while you play and while you're offline |
+| Foundry | A personal plot with 30 machines on 3 decks, each with its own look, that earn while you play and while you're offline |
 | Fishing | A pond on every island and the harbour: 104 fish, 8 rods, a reeling game, records by weight, and pearls to spend at the harbour shop |
 | Expeditions | Spare pets sail out on trips of half an hour to 8 hours, also while the player is offline, and bring back materials, gems and postcards. Captains level up and more boats unlock |
 | Rift Raids | Up to a full server fights waves of monsters and a boss in its own arena. Raids give Rift Dust and gems |

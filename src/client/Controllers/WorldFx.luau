@@ -229,11 +229,11 @@ local function foundryPads()
 	local folder = workspace:WaitForChild(`Foundry_{player.UserId}`)
 	local function decorate(model)
 		local index = tonumber(model.Name)
-		local core = model.PrimaryPart or model:WaitForChild("Part", 5)
+		local core = model:WaitForChild("Core", 5)
 		if not index or not core then
 			return
 		end
-		local gui = Kit.make("BillboardGui", { Size = UDim2.fromScale(10, 2.2), StudsOffsetWorldSpace = Vector3.new(0, 11, 0), MaxDistance = 70, LightInfluence = 0, Adornee = core }, model)
+		local gui = Kit.make("BillboardGui", { Size = UDim2.fromScale(10, 2.2), StudsOffsetWorldSpace = Vector3.new(0, 12, 0), MaxDistance = 70, LightInfluence = 0, Adornee = core }, model)
 		local text = Kit.label(gui, {})
 		text.TextScaled = true
 		local upgrade = prompt(core, "Upgrade", "", 9, function()

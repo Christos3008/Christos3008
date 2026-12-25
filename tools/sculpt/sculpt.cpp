@@ -73,6 +73,8 @@ struct Prim {
   V bite; // C: how far the part that is taken away has moved
   bool painted = false, bitten = false;
   float ring = 0; // H: h.x is half the thickness, h.y half the height
+  vector<V> outline; // a drawn outline x,y instead of the plain shape (props of the map only) …
+  char along = 0;    // … turned around local x or y, or as thick as local z
   float thin() const { return shape == 'H' ? min(h.x, h.y) : min(h.x, min(h.y, h.z)); }
   V in(V p) const { // into the shape's own space
     V d = p - t;
@@ -93,6 +95,18 @@ struct Prim {
       return;
     }
     V e;
+    if (!outline.empty()) {
+      lo = V(1e9, 1e9, 1e9);
+      hi = V(-1e9, -1e9, -1e9);
+      for (V o : outline)
+        for (int k = 0; k < 4; k++) {
+          float a = k & 1 ? 1 : -1, b = k & 2 ? 1 : -1;
+          V c = out(along == 'x' ? V(o.y, a * o.x, b * o.x) : along == 'y' ? V(a * o.x, o.y, b * o.x) : V(o.x, o.y, a * h.z));
+          lo = vmin(lo, c);
+          hi = vmax(hi, c);
+        }
+      return;
+    }
     V h = shape == 'H' ? V(ring + this->h.x, this->h.y, ring + this->h.x) : this->h;
     for (int i = 0; i < 3; i++) {
       float a = r[i * 3] * h.x, b = r[i * 3 + 1] * h.y, c = r[i * 3 + 2] * h.z;
@@ -154,6 +168,22 @@ struct Prim {
       return best;
     }
     V q = in(p);
+    if (!outline.empty()) {
+      float x = along == 'x' ? std::sqrt(q.y * q.y + q.z * q.z) : along == 'y' ? std::sqrt(q.x * q.x + q.z * q.z) : q.x, y = along == 'x' ? q.x : q.y;
+      float best = 1e18f, side = 1;
+      for (size_t i = 0, j = outline.size() - 1; i < outline.size(); j = i++) {
+        V a = outline[i], b = outline[j];
+        float ex = b.x - a.x, ey = b.y - a.y, wx = x - a.x, wy = y - a.y;
+        float k = clamp((wx * ex + wy * ey) / max(ex * ex + ey * ey, 1e-12f), 0, 1), dx = wx - ex * k, dy = wy - ey * k;
+        best = min(best, dx * dx + dy * dy);
+        bool c1 = y >= a.y, c2 = y < b.y, c3 = ex * wy > ey * wx;
+        if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) side = -side;
+      }
+      float a = side * std::sqrt(best);
+      if (along != 'z') return a;
+      float b = std::fabs(q.z) - h.z, oa = max(a, 0.f), ob = max(b, 0.f);
+      return min(max(a, b), 0.f) + std::sqrt(oa * oa + ob * ob);
+    }
     if (shape == 'H') {
       float a = std::fabs(std::sqrt(q.x * q.x + q.z * q.z) - ring) - h.x, b = std::fabs(q.y) - h.y, c = thin() * 0.5f;
       a += c;

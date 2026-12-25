@@ -6,6 +6,7 @@ local roblox = require("@lune/roblox")
 local Kit = require("./map/kit")
 local Isles = require("./map/isles")
 local Hub = require("./map/hub")
+local Machines = require("./map/machines")
 local Ships = require("./map/ships")
 local Arena = require("./map/arena")
 local Vector3, CFrame, Color3, Enum = roblox.Vector3, roblox.CFrame, roblox.Color3, roblox.Enum
@@ -45,6 +46,7 @@ for dock, colors in Kit.load("BoatModel").COLORS do -- the ships of the expediti
 		end)
 	end
 end
+Machines.build()
 
 fs.writeDir("assets")
 local out = process.args[1] -- where the drawings for tools/sculpt go

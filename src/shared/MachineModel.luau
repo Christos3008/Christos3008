@@ -257,6 +257,29 @@ do
 	end
 end
 
+-- What the player sees close by is the sculpted model of that name: tools/map/machines.luau draws it, and
+-- src/client/Controllers/Scenery.luau puts it in the place of the simple parts.
+function MachineModel.known(model: Model, look: string, origin: CFrame): Model
+	model.PrimaryPart = nil
+	for _, part in model:GetChildren() do
+		part.Name = "Simple"
+	end
+	local core = Instance.new("Part") -- carries the pivot, the name and the prompt
+	core.Name = "Core"
+	core.Size = Vector3.new(1, 1, 1)
+	core.CFrame = origin
+	core.Transparency = 1
+	core.Anchored = true
+	core.CanCollide = false
+	core.CanTouch = false
+	core.CanQuery = false
+	core.Parent = model
+	model.PrimaryPart = core
+	model:SetAttribute("Look", look)
+	model:SetAttribute("Scale", 1)
+	return model
+end
+
 -- The floor of deck 2 or 3. It appears with the first machine on it.
 function MachineModel.deck(number: number, origin: CFrame): Model
 	local model = Instance.new("Model")
@@ -281,7 +304,12 @@ function MachineModel.deck(number: number, origin: CFrame): Model
 		block(Vector3.new(1.2, 1, size), CFrame.new(side * (size / 2 - 0.6), 0.9, 0), color, Enum.Material.Neon)
 	end
 	block(Vector3.new(size, 1, 1.2), CFrame.new(0, 0.9, size / 2 - 0.6), color, Enum.Material.Neon)
-	block(Vector3.new(size * 0.6, 5, size * 0.6), CFrame.new(0, -4, 0), Color3.fromRGB(70, 72, 98), Enum.Material.Slate)
+	for x = -1, 1, 2 do -- it stands in the sea, like the plot itself
+		for z = -1, 1, 2 do
+			block(Vector3.new(5, 34, 5), CFrame.new(x * size * 0.36, -18.4, z * size * 0.36), Color3.fromRGB(112, 108, 134), Enum.Material.Slate)
+			block(Vector3.new(7, 1.6, 7), CFrame.new(x * size * 0.36, -2.2, z * size * 0.36), Color3.fromRGB(150, 146, 172), Enum.Material.Slate)
+		end
+	end
 	return model
 end
 
@@ -312,7 +340,6 @@ function MachineModel.build(index: number, origin: CFrame): Model
 	local kind = (index - 1) % 5
 	if index > 10 then
 		SPECIAL[index - 10](add, def.color, dark)
-		return model
 	elseif kind == 0 then -- press / gravity-style column
 		add(B, v(1, 6, 1), CFrame.new(-2.4, 4, 0), dark, metal)
 		add(B, v(1, 6, 1), CFrame.new(2.4, 4, 0), dark, metal)
@@ -342,12 +369,12 @@ function MachineModel.build(index: number, origin: CFrame): Model
 			add(B, v(0.7, 6, 0.7), turn * CFrame.new(2.7, 4, 0) * CFrame.Angles(0, 0, 0.12), dark, metal)
 		end
 	end
-	if index > 5 then -- advanced machines get side coils
+	if index > 5 and index <= 10 then -- advanced machines get side coils
 		for _, side in { -1, 1 } do
 			add(C, v(4.6, 1.1, 1.1), CFrame.new(side * 3, 3.2, 2.8) * up, def.color, neon, "Glow")
 		end
 	end
-	return model
+	return MachineModel.known(model, `machine/{index}`, origin)
 end
 
 return MachineModel

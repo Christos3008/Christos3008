@@ -1553,6 +1553,12 @@ int main(int argc, char **argv) {
       }
       p.h = vmax(z * 0.5f, V(0.002f, 0.002f, 0.002f));
       p.color = V(srgb(p.rgb[0]), srgb(p.rgb[1]), srgb(p.rgb[2]));
+      if (p.kind() == "cut" && p.form.size() > 2) p.outline = points(p.form[2]), p.along = 'z';
+      if (p.kind() == "turn" && p.form.size() > 4) {
+        p.outline = points(p.form[4]), p.along = p.shape == 'C' ? 'x' : 'y';
+        V a = p.outline.front(), b = p.outline.back();
+        if (std::fabs(a.x - b.x) > 0.02f || p.outline.size() < 3) p.outline.push_back(V(0, b.y, 0)), p.outline.push_back(V(0, a.y, 0));
+      }
       p.bounds();
       looks.back().parts.push_back(p);
       looks.back().text += row + "\n";

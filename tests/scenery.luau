@@ -101,6 +101,45 @@ local inTown, _, wrongTown = state(map.Hub)
 check("the island is sculpted", onIsland > 25, onIsland)
 check("the town far away is simple again", wrongTown == 0 and inTown < made / 2, inTown)
 
+-- machines on a plot appear while the game runs, get their model and leave no trace
+local Foundry, Data = H.module("Foundry"), H.module("Data")
+local profile = Data.get(anna)
+for index in Config.Machines do
+	profile.machines[tostring(index)] = 1
+end
+Foundry.redraw(anna, profile)
+local folder = H.service("Workspace"):FindFirstChild("Foundry_501")
+local machines, spot = {}, Config.plotCFrame(anna:GetAttribute("Plot"))
+for _, model in folder:GetChildren() do
+	if model:GetAttribute("Look") then
+		table.insert(machines, model)
+	end
+end
+check("all machines stand on the plot", #machines == #Config.Machines, #machines)
+visit(spot.Position + H.roblox.Vector3.new(0, 4, 40), 45)
+local ready, both = 0, 0
+for _, model in machines do
+	local mesh = model:FindFirstChildOfClass("MeshPart") ~= nil
+	ready += if mesh then 1 else 0
+	for _, part in model:GetChildren() do
+		if part.Name == "Simple" and (part.LocalTransparencyModifier == 1) ~= mesh then
+			both += 1
+		end
+	end
+end
+check("the machines of a plot are sculpted", ready >= 28, ready)
+check("and hide their simple parts", both == 0, both)
+for index in Config.Machines do
+	profile.machines[tostring(index)] = nil
+end
+Foundry.redraw(anna, profile)
+H.advance(2, 30)
+local ghosts = 0
+for _, prop in Scenery.props do
+	ghosts += if prop.model.Parent then 0 else 1
+end
+check("machines that are gone are forgotten", ghosts == 0 and #folder:GetChildren() == 0, `{ghosts}, {#folder:GetChildren()}`)
+
 print(`{passed} passed, {failed} failed (scenery)`)
 if failed > 0 then
 	require("@lune/process").exit(1)

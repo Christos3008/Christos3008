@@ -21,6 +21,16 @@ local QUICK = 0.0015 -- seconds per frame for swapping
 local props = {} -- { model, key, scale, position, reach, triangles, simple, made }
 local queue = {} -- what still has to be swapped, both ways
 local collected = false
+Scenery.props = props
+
+local function add(model)
+	local key = model:IsA("Model") and model:GetAttribute("Look")
+	local info = key and LookInfo[key]
+	if info then
+		local scale = model:GetAttribute("Scale") or 1
+		table.insert(props, { model = model, key = key, scale = scale, position = model:GetPivot().Position, reach = info.reach * scale, triangles = info.triangles })
+	end
+end
 
 function Scenery.collect(map)
 	if collected then
@@ -28,12 +38,23 @@ function Scenery.collect(map)
 	end
 	collected = true
 	for _, model in map:GetDescendants() do
-		local key = model:IsA("Model") and model:GetAttribute("Look")
-		local info = key and LookInfo[key]
-		if info then
-			local scale = model:GetAttribute("Scale") or 1
-			table.insert(props, { model = model, key = key, scale = scale, position = model:GetPivot().Position, reach = info.reach * scale, triangles = info.triangles })
+		add(model)
+	end
+end
+
+-- The machines on the players' plots come and go: every player has a folder for them, see Systems/Foundry.
+local function plots(folder)
+	if not string.match(folder.Name, "^Foundry_") then
+		return
+	end
+	local function machine(model)
+		if model:IsA("Model") and model:WaitForChild("Core", 10) and model.Parent then -- its last part
+			add(model)
 		end
+	end
+	folder.ChildAdded:Connect(machine)
+	for _, model in folder:GetChildren() do
+		task.spawn(machine, model)
 	end
 end
 
@@ -95,7 +116,14 @@ end
 -- Decides what should be sculpted from here and asks for the models that are missing.
 local function look(eye)
 	local list = {}
-	for _, prop in props do
+	for i = #props, 1, -1 do
+		local prop = props[i]
+		if not prop.model.Parent then -- a machine that is gone
+			Scenery.shown -= if prop.made then 1 else 0
+			props[i] = props[#props]
+			props[#props] = nil
+			continue
+		end
 		local far = (prop.position - eye).Magnitude
 		local size = prop.reach / math.max(far - prop.reach, 6)
 		if far < FAR + prop.reach and size > SMALLEST then
@@ -135,6 +163,10 @@ end
 
 function Scenery.start()
 	Scenery.collect(workspace:WaitForChild("Map"))
+	workspace.ChildAdded:Connect(plots)
+	for _, folder in workspace:GetChildren() do
+		task.spawn(plots, folder)
+	end
 	local since, last = STEP, 0
 	RunService.Heartbeat:Connect(function(dt)
 		if not Meshes.works then
