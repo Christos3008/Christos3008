@@ -7,6 +7,7 @@ local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Pets = require(ReplicatedStorage.Shared.Pets)
 local Kit = require(script.Parent.Kit)
 local Sound = require(script.Parent.Sound)
+local StarHunt = require(script.Parent.StarHunt)
 local State = require(script.Parent.State)
 local StorePanel = require(script.Parent.StorePanel)
 
@@ -61,7 +62,9 @@ local function islands()
 			Kit.label(badge, { text = tostring(index), height = 30 })
 			Kit.label(row, { text = zone.name, height = 24, size = UDim2.fromOffset(340, 28), pos = UDim2.fromOffset(88, 8), align = LEFT })
 			Kit.label(row, { text = zone.blurb, height = 15, font = Kit.Body, stroke = 0, size = UDim2.fromOffset(400, 20), pos = UDim2.fromOffset(88, 36), align = LEFT })
-			local mastery = Kit.bar(row, { size = UDim2.fromOffset(330, 20), pos = UDim2.fromOffset(88, 61), color = C.gold, height = 13 })
+			local mastery = Kit.bar(row, { size = UDim2.fromOffset(290, 20), pos = UDim2.fromOffset(88, 61), color = C.gold, height = 13 })
+			local _, _, setStars = Kit.chip(row, { name = "Lost", icon = "star", tall = 26, height = 14, pos = UDim2.fromOffset(392, 59) })
+			local _, _, setChest = Kit.chip(row, { name = "Chest", icon = "chest", tall = 26, height = 14, pos = UDim2.fromOffset(470, 59), width = 78 })
 			local best = Pets.ByIsland[index][#Pets.Tiers]
 			Kit.petView(row, { id = best }, { size = UDim2.fromOffset(116, 104), pos = UDim2.new(1, -346, 0, -8), hidden = not State.profile.index[best], z = 2 })
 			local button = Kit.button(row, {
@@ -87,6 +90,8 @@ local function islands()
 					if goal then beaten / goal else 1,
 					`{string.rep("★", stars)}{string.rep("☆", 3 - stars)}  {if goal then `{Format.number(beaten)} / {Format.number(goal)} beaten` else "Mastered!"}`
 				)
+				setStars(`{StarHunt.here(index)}/3`)
+				setChest(if profile.chests[tostring(index)] then "1/1" else "0/1")
 				if index <= profile.zone then
 					button.set("Teleport", true, C.blue)
 					button.icon.Visible = false
@@ -110,7 +115,7 @@ local function islands()
 		end
 		panel.info.Text = `{Format.number(State.profile.coins)} coins`
 	end
-	live(panel, { "zone", "coins", "mastery" }, refresh)
+	live(panel, { "zone", "coins", "mastery", "lost", "chests" }, refresh)
 	panel.onOpen = function()
 		world = Config.worldOf(State.profile.zone)
 		refresh(true)

@@ -290,8 +290,9 @@ local function music()
 		silence()
 		return
 	end
-	local name = if boss then "boss" else `world{world}`
-	local list = if boss then Config.BossMusic else Config.Music[world]
+	local fight = boss or world == 0 -- the Rift is world 0
+	local name = if fight then "boss" else `world{world}`
+	local list = if fight then Config.BossMusic else Config.Music[world]
 	if #list == 0 then
 		silence()
 	elseif not track or track.name ~= name then
@@ -310,7 +311,7 @@ local beds = {} -- [id] = { sound, volume }
 local function ambience()
 	local wanted = {}
 	if State.profile.settings.sfx ~= false then
-		for _, bed in BEDS[if zone > 0 then ZONE_BEDS[zone] elseif world == 1 then "town" elseif world == 2 then "east" else "space"] do
+		for _, bed in BEDS[if world == 0 then "eerie" elseif zone > 0 then ZONE_BEDS[zone] elseif world == 1 then "town" elseif world == 2 then "east" else "space"] do
 			wanted[bed[1]] = bed
 		end
 		local weather = State.weather()

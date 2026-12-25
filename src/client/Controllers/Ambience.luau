@@ -68,6 +68,8 @@ Ambience.Zones = {
 	look(22, "4e8a78", "147a5e", 1.4, 0.3, "e8fff6", { "00ff9c", 0.35, 14, 40 }),
 	look(0, "9a86c4", "7a5ad0", 0.8, 0.24, "faf4ff", { "ff9f4a", 0.45, 2, 26 }),
 }
+-- inside the Rift
+Ambience.Raid = look(0, "9078c8", "5a2ca8", 1.1, 0.26, "f6ecff", { "e08cff", 0.45, 5, 60 })
 -- the sea of each world; every island tints it a little
 Ambience.Sea = {
 	{ color = hex("1ea6c8"), transparency = 0.62, reflectance = 0.5 },

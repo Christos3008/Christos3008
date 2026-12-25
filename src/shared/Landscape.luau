@@ -417,6 +417,9 @@ function Landscape.land(world: number, x: number, z: number, isles: { Isle }?): 
 end
 -- Ground height for standing things on, or nil out at sea.
 function Landscape.height(x: number, z: number): number?
+	if x < -3000 then -- the arena of the raids is a flat disc
+		return if (Vector3.new(x, 0, z) - Config.RAID_POS).Magnitude < 66 then 0 else nil
+	end
 	local world = math.clamp(math.floor(x / Config.WORLD_GAP + 0.5) + 1, 1, #Config.Worlds)
 	local height = Landscape.land(world, x, z)
 	return if height > Landscape.WATER_LEVEL + 0.6 then height else nil

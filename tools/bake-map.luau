@@ -5,6 +5,7 @@ local roblox = require("@lune/roblox")
 local Kit = require("./map/kit")
 local Isles = require("./map/isles")
 local Hub = require("./map/hub")
+local Arena = require("./map/arena")
 local Vector3, CFrame, Color3, Enum = roblox.Vector3, roblox.CFrame, roblox.Color3, roblox.Enum
 local M = Enum.Material
 local Config, Landscape = Kit.Config, Kit.Landscape
@@ -34,6 +35,7 @@ end
 
 Hub.build(Kit.map)
 Isles.build(Kit.map)
+Arena.build(Kit.map)
 
 fs.writeDir("assets")
 fs.writeFile("assets/Map.rbxm", roblox.serializeModel({ Kit.map }))

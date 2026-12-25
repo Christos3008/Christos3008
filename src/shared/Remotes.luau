@@ -47,6 +47,10 @@ return {
 		PickBoard = { rate = 4, burst = 8 }, -- id
 		Cast = { rate = 1, burst = 3 }, -- x, z
 		Reel = { rate = 2, burst = 4 }, -- won
+		ForgeCharm = { rate = 5, burst = 12 }, -- id
+		WearCharm = { rate = 5, burst = 12 }, -- id
+		JoinRaid = { rate = 1, burst = 3 },
+		LeaveRaid = { rate = 1, burst = 3 },
 		TakeStar = { rate = 3, burst = 8 }, -- id of a lost star
 		ClaimAward = { rate = 5, burst = 10 }, -- achievement
 		WearTitle = { rate = 3, burst = 6 }, -- achievement
@@ -54,5 +58,25 @@ return {
 		BuyBoard = { rate = 2, burst = 4 }, -- id
 		Dev = { rate = 5, burst = 10 }, -- command
 	},
-	ToClient = { "State", "Loot", "Rolled", "RareRoll", "Enchanted", "Notify", "Weather", "Meteor", "Trade", "TradeAsk", "Offline", "Celebrate", "Bite", "Caught", "StarTaken" },
+	ToClient = {
+		"State",
+		"Loot",
+		"Rolled",
+		"RareRoll",
+		"Enchanted",
+		"Notify",
+		"Weather",
+		"Meteor",
+		"Trade",
+		"TradeAsk",
+		"Offline",
+		"Celebrate",
+		"Bite",
+		"Caught",
+		"StarTaken",
+		"RaidStrike",
+		"RaidHurt",
+		"RaidOver",
+		"Forged",
+	},
 }

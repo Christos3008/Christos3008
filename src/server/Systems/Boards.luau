@@ -31,6 +31,12 @@ local function setRiding(player: Player, id: string?)
 	Economy.refresh(player)
 end
 
+function BoardService.stop(player: Player)
+	if player:GetAttribute("Riding") then
+		setRiding(player, nil)
+	end
+end
+
 function BoardService.give(player: Player, id: string): boolean
 	local profile = Data.get(player)
 	local board = Boards.ById[id]
@@ -60,7 +66,7 @@ function BoardService.init()
 	end)
 	Net.on("Ride", function(player)
 		local profile = Data.get(player)
-		if profile then
+		if profile and not player:GetAttribute("RaidHearts") then -- raids are fought on foot
 			setRiding(player, if player:GetAttribute("Riding") then nil else profile.board)
 		end
 	end)

@@ -107,6 +107,7 @@ local function onMeteorDeath(rock: Monsters.Monster)
 		Economy.addCoins(player, coins)
 		Economy.addGems(player, gems)
 		Economy.addTokens(player, 1)
+		Economy.addMaterial(player, "bits", 6 * bonus)
 		local potions = { "coins", "luck", "power" }
 		Economy.addPotion(player, potions[rng:NextInteger(1, 3)], 1)
 		Net.send(player, "Loot", { { p = rock.position, c = coins, g = gems, big = true } })

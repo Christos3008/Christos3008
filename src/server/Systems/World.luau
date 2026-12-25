@@ -14,6 +14,8 @@ World.plotOf = function(_player: Player): number? -- replaced by Foundry
 	return nil
 end
 
+World.leaving = function(_player: Player) end -- replaced by Raids
+
 function World.teleport(player: Player, position: Vector3, lookAt: Vector3?)
 	local character = player.Character
 	if character and character.PrimaryPart then
@@ -29,6 +31,7 @@ function World.goto(player: Player, destination: unknown)
 	if not profile then
 		return
 	end
+	World.leaving(player)
 	if destination == "hub" then
 		World.teleport(player, Config.SPAWN_POS)
 	elseif destination == "world2" or destination == "world3" then
@@ -130,7 +133,11 @@ function World.start()
 		for _, player in Players:GetPlayers() do
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
-			if root and root:IsA("BasePart") then
+			if root and root:IsA("BasePart") and Config.inRaid(root.Position) then
+				if not player:GetAttribute("RaidHearts") then
+					World.goto(player, "hub")
+				end
+			elseif root and root:IsA("BasePart") then
 				local at = root.Position
 				local world, zone = Config.locate(at)
 				local off = math.abs(at.X - (world - 1) * Config.WORLD_GAP)

@@ -28,6 +28,21 @@ local function flask(color: Color3): (Add) -> ()
 		add("Cylinder", v(0.5, 0.65, 0.65), at(0, 1.25, 0) * turn(0, 0, math.pi / 2), WOOD)
 	end
 end
+-- Charms: a jewel in a golden ring with a loop to hang it on.
+local function jewel(ring: Color3, fn: (Add) -> ()): (Add) -> ()
+	return function(add)
+		for i = 0, 11 do
+			local a = i / 12 * math.pi * 2
+			add("Block", v(0.62, 0.3, 0.5), turn(0, 0, a) * at(0, 1.02, 0.1), if i % 2 == 0 then ring else ring:Lerp(rgb(255, 255, 255), 0.25))
+		end
+		add("Round", v(1.9, 1.9, 0.25), at(0, 0, 0.25), ring:Lerp(rgb(40, 24, 70), 0.72))
+		add("Cylinder", v(0.3, 0.6, 0.6), at(0, 1.35, 0.1) * turn(0, math.pi / 2, 0), ring)
+		fn(function(shape, size, cf, color, glow)
+			return add(shape, size, at(0, 0, -0.16) * cf, color, glow)
+		end)
+	end
+end
+local SILVER = rgb(206, 214, 236)
 local BUILD: { [string]: (Add) -> () } = {
 	coin = function(add)
 		local face = turn(0, math.pi / 2, 0)
@@ -164,6 +179,120 @@ local BUILD: { [string]: (Add) -> () } = {
 		add("Block", v(1.5, 0.5, 1), at(0, -1.3, 0), rgb(110, 70, 160))
 		add("Round", v(0.5, 0.5, 0.2), at(0, 0.5, -0.75), rgb(255, 246, 200))
 	end,
+	heart = function(add)
+		for _, side in { -1, 1 } do
+			add("Cylinder", v(0.7, 1.4, 1.4), at(side * 0.5, 0.4, 0) * turn(0, math.pi / 2, 0), rgb(255, 64, 104))
+		end
+		add("Block", v(1.4, 1.4, 0.7), at(0, -0.1, 0) * turn(0, 0, math.pi / 4), rgb(255, 64, 104))
+		add("Round", v(0.45, 0.3, 0.3), at(-0.6, 0.72, -0.42) * turn(0, 0, 0.5), rgb(255, 214, 224), true)
+	end,
+	glass = function(add) -- sea glass: smooth pebbles
+		add("Round", v(1.9, 1.3, 1), at(-0.3, -0.45, 0) * turn(0, 0, 0.3), rgb(92, 220, 196))
+		add("Round", v(1.4, 1.1, 0.9), at(0.65, 0.05, 0.3) * turn(0, 0, -0.5), rgb(90, 180, 255))
+		add("Round", v(1.1, 0.9, 0.8), at(-0.1, 0.65, 0.1) * turn(0, 0, 0.2), rgb(160, 250, 220))
+		add("Round", v(0.7, 0.2, 0.2), at(-0.6, -0.15, -0.44) * turn(0, 0, 0.4), rgb(236, 255, 250), true)
+	end,
+	dust = function(add) -- a jar of rift dust
+		add("Round", v(1.9, 1.8, 1.9), at(0, -0.35, 0), rgb(150, 70, 226))
+		add("Round", v(1.5, 0.7, 1.5), at(0, 0.1, -0.1), rgb(220, 140, 255), true)
+		add("Cylinder", v(0.35, 1.2, 1.2), at(0, 0.7, 0) * turn(0, 0, math.pi / 2), rgb(226, 214, 246))
+		add("Cylinder", v(0.4, 0.95, 0.95), at(0, 1, 0) * turn(0, 0, math.pi / 2), WOOD)
+		for i, p in { { -0.9, 1 }, { 0.95, 0.75 }, { 0.7, 1.3 } } do
+			add("Round", v(0.24, 0.24, 0.24), at(p[1], p[2], -0.2 * i), rgb(255, 150, 240), true)
+		end
+	end,
+	bits = function(add) -- broken stars
+		star(function(shape, size, cf, color)
+			return add(shape, size, at(-0.35, 0.25, 0) * turn(0, 0, 0.3) * cf, color)
+		end, GOLD, 0.62)
+		star(function(shape, size, cf, color)
+			return add(shape, size, at(0.8, -0.65, -0.2) * turn(0, 0, -0.4) * cf, color)
+		end, rgb(255, 150, 70), 0.4)
+		add("Round", v(0.3, 0.3, 0.3), at(0.95, 0.75, 0), rgb(255, 246, 190), true)
+		add("Round", v(0.24, 0.24, 0.24), at(-0.95, -0.9, 0), rgb(255, 246, 190), true)
+	end,
+	teeth = function(add) -- a giant's tooth
+		add("Round", v(1.7, 1.2, 1.2), at(0, 0.6, 0), rgb(255, 250, 236))
+		for _, side in { -1, 1 } do
+			add("Round", v(0.75, 1.9, 0.8), at(side * 0.45, -0.35, 0) * turn(0, 0, side * 0.16), rgb(246, 234, 206))
+		end
+		add("Round", v(0.6, 0.35, 0.3), at(-0.35, 0.85, -0.5), rgb(255, 255, 255), true)
+	end,
+	c_clover = jewel(GOLD, function(add)
+		for i = 0, 3 do
+			add("Round", v(0.68, 0.68, 0.4), turn(0, 0, i * math.pi / 2 + math.pi / 4) * at(0, 0.38, 0), if i % 2 == 0 then rgb(70, 206, 92) else rgb(120, 240, 130))
+		end
+	end),
+	c_fang = jewel(rgb(214, 120, 70), function(add)
+		for i = 0, 3 do
+			add("Round", v(0.62 - i * 0.13, 0.6, 0.45), at(-0.18 + i * i * 0.05, 0.5 - i * 0.36, 0) * turn(0, 0, i * 0.16), rgb(255, 96, 60):Lerp(rgb(255, 224, 120), i / 3), i > 1)
+		end
+	end),
+	c_whistle = jewel(GOLD, function(add)
+		add("Round", v(1, 1, 0.6), at(-0.15, -0.1, 0), rgb(255, 214, 80))
+		add("Block", v(0.95, 0.34, 0.42), at(0.35, 0.25, 0), rgb(255, 230, 130))
+		add("Round", v(0.42, 0.42, 0.2), at(-0.15, -0.1, -0.28), rgb(120, 70, 20))
+	end),
+	c_prism = jewel(SILVER, function(add)
+		add("Block", v(0.8, 0.8, 0.5), turn(0, 0, math.pi / 4), rgb(80, 190, 255))
+		add("Block", v(0.45, 0.45, 0.6), at(-0.04, 0.05, 0) * turn(0, 0, math.pi / 4), rgb(200, 240, 255), true)
+	end),
+	c_feather = jewel(SILVER, function(add)
+		for i = 0, 4 do
+			add("Round", v(0.72 - math.abs(i - 1.6) * 0.14, 0.36, 0.3), at(0.06, 0.6 - i * 0.28, 0) * turn(0, 0, 0.55), if i % 2 == 0 then rgb(150, 240, 255) else rgb(220, 252, 255))
+		end
+		add("Block", v(0.09, 1.7, 0.34), turn(0, 0, -0.16), rgb(255, 255, 255))
+	end),
+	c_scarab = jewel(GOLD, function(add)
+		add("Round", v(0.95, 1.15, 0.6), at(0, -0.12, 0), rgb(255, 176, 40))
+		add("Round", v(0.62, 0.42, 0.5), at(0, 0.58, 0), rgb(120, 66, 160))
+		add("Block", v(0.06, 1, 0.64), at(0, -0.15, 0), rgb(150, 80, 20))
+		for _, side in { -1, 1 } do
+			for k = 0, 1 do
+				add("Block", v(0.4, 0.1, 0.12), at(side * 0.6, 0.12 - k * 0.45, 0.05) * turn(0, 0, side * (0.4 - k * 0.8)), rgb(120, 66, 160))
+			end
+		end
+	end),
+	c_knuckle = jewel(rgb(196, 132, 90), function(add)
+		for i = -1, 1 do
+			add("Round", v(0.44, 0.62, 0.55), at(i * 0.4, 0.26, 0), rgb(236, 190, 150))
+		end
+		add("Round", v(1.2, 0.85, 0.55), at(0, -0.24, 0.02), rgb(214, 160, 120))
+		add("Round", v(0.38, 0.7, 0.5), at(0.5, -0.2, -0.16) * turn(0, 0, 0.9), rgb(236, 190, 150))
+	end),
+	c_echo = jewel(rgb(150, 90, 214), function(add)
+		for i = 0, 7 do
+			local a, r = i * 0.78, 0.1 + i * 0.085
+			add("Round", v(0.26 + i * 0.03, 0.26 + i * 0.03, 0.35), at(math.cos(a) * r, math.sin(a) * r, 0), if i % 2 == 0 then rgb(190, 90, 255) else rgb(255, 130, 230), i < 5)
+		end
+	end),
+	c_hook = jewel(rgb(110, 200, 190), function(add)
+		add("Block", v(0.17, 0.95, 0.24), at(0.22, 0.2, 0), rgb(230, 240, 250))
+		for i = 0, 5 do
+			local a = -i / 5 * math.pi
+			add("Round", v(0.24, 0.24, 0.24), at(-0.12 + math.cos(a) * 0.34, -0.28 + math.sin(a) * 0.34, 0), rgb(230, 240, 250))
+		end
+		add("Round", v(0.3, 0.3, 0.3), at(0.22, 0.7, 0), rgb(255, 100, 90))
+		add("Round", v(0.2, 0.36, 0.2), at(-0.44, -0.1, 0), rgb(230, 240, 250))
+	end),
+	c_comet = jewel(rgb(230, 140, 80), function(add)
+		add("Round", v(0.72, 0.72, 0.5), at(-0.26, -0.26, 0), rgb(255, 120, 50))
+		add("Round", v(0.42, 0.42, 0.5), at(-0.3, -0.3, -0.08), rgb(255, 236, 150), true)
+		for i = 1, 3 do
+			add("Round", v(0.5 - i * 0.1, 0.5 - i * 0.1, 0.3), at(-0.26 + i * 0.27, -0.26 + i * 0.27, 0.05), rgb(255, 170, 80):Lerp(rgb(255, 90, 120), i / 3), true)
+		end
+	end),
+	c_bell = jewel(GOLD, function(add)
+		add("Round", v(0.86, 0.95, 0.6), at(0, 0.12, 0), rgb(255, 150, 200))
+		add("Block", v(1.12, 0.24, 0.55), at(0, -0.34, 0), rgb(255, 186, 220))
+		add("Round", v(0.3, 0.3, 0.3), at(0, -0.55, 0), GOLD)
+	end),
+	c_anklet = jewel(SILVER, function(add)
+		for k = 0, 2 do
+			add("Round", v(1 - k * 0.18, 0.18, 0.3), at(0.08 * k - 0.05, 0.35 - k * 0.34, 0) * turn(0, 0, 0.12), if k == 1 then rgb(220, 255, 236) else rgb(110, 240, 170))
+			add("Round", v(0.26, 0.3, 0.3), at(0.46 - k * 0.02, 0.45 - k * 0.34, 0), rgb(150, 250, 200))
+		end
+	end),
 	pearl = function(add)
 		add("Round", v(2.3, 0.7, 1.7), at(0, -0.9, 0) * turn(0.2, 0, 0), rgb(255, 150, 190))
 		add("Round", v(2.3, 1.7, 0.6), at(0, 0.1, 0.75) * turn(-0.2, 0, 0), rgb(255, 186, 212))

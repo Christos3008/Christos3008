@@ -211,6 +211,52 @@ check("every 8 kinds pay a token, 60 the Golden Koi", profile.tokens == tokens +
 alice.Character.PrimaryPart.CFrame = home
 H.advance(6)
 
+-- charms: forged from what other activities give
+do
+	local Charms = H.shared("Charms")
+	local clover = Charms.ById.clover
+	profile.mats = {}
+	H.fire(alice, "ForgeCharm", "clover")
+	H.advance(0.5)
+	check("no materials, no charm", profile.charms.clover == nil)
+	profile.mats = { glass = 1000, bits = 1000, teeth = 1000, dust = 1000 }
+	local luck, cost = Economy.stats(alice).luck, Charms.cost(clover, 0)
+	H.fire(alice, "ForgeCharm", "clover")
+	H.advance(0.5)
+	check("forging costs exactly what it says", profile.charms.clover == 1 and profile.mats.glass == 1000 - cost.glass and profile.mats.bits == 1000 - cost.bits)
+	check("the first charm is worn and works", profile.worn[1] == "clover" and math.abs(Economy.stats(alice).luck / luck - 1.03) < 1e-6, tostring(Economy.stats(alice).luck / luck))
+	for _, id in { "fang", "whistle", "prism" } do
+		H.fire(alice, "ForgeCharm", id)
+	end
+	H.advance(0.5)
+	check("three slots at first", #profile.worn == 3 and profile.charms.prism == 1 and not table.find(profile.worn, "prism"))
+	H.fire(alice, "WearCharm", "prism")
+	H.fire(alice, "WearCharm", "feather") -- not forged
+	H.fire(alice, "WearCharm", { "junk" })
+	H.fire(alice, "ForgeCharm", 5)
+	H.advance(0.5)
+	check("a fourth needs a free slot", #profile.worn == 3)
+	H.fire(alice, "WearCharm", "clover")
+	H.fire(alice, "WearCharm", "prism")
+	H.advance(0.5)
+	check("charms can be swapped", table.find(profile.worn, "prism") ~= nil and math.abs(Economy.stats(alice).luck / luck - 1) < 1e-6)
+	profile.charms.clover, profile.charms.fang, profile.charms.whistle = 10, 10, 5
+	check("levels open more slots", Charms.slots(profile) == 4)
+	H.fire(alice, "ForgeCharm", "clover")
+	H.advance(0.5)
+	check("ten levels at most", profile.charms.clover == 10)
+	local panel = H.module("Kit", alice).panels.Charms
+	H.callAs(alice, panel.open)
+	H.advance(0.5)
+	H.press(panel.body.Grid.whistle.Pick)
+	H.press(panel.body.Side.Forge)
+	H.advance(0.5)
+	check("the window forges too", profile.charms.whistle == 6)
+	H.callAs(alice, panel.close)
+	profile.charms, profile.worn = {}, {}
+	Data.mark(alice, "charms", "worn")
+end
+
 -- the title screen, as if the game had just loaded
 local AKit, Intro = H.module("Kit", alice), H.module("Intro", alice)
 local loader = AKit.make("ScreenGui", { Name = "Loader" }, alice.PlayerGui)

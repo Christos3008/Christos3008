@@ -118,6 +118,9 @@ function Life.start()
 		local clock = os.clock()
 		local eye = workspace.CurrentCamera.CFrame.Position
 		local low = State.profile.settings.lowDetail
+		if Config.inRaid(eye) then
+			return -- nothing lives in the Rift
+		end
 		local world, zone = Config.locate(eye)
 		if world ~= lastWorld or zone ~= lastZone then
 			for _, bird in birds do

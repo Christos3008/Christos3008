@@ -26,8 +26,8 @@ end
 function Air.apply(world, zone)
 	run += 1
 	local mine = run
-	local current = State.weather()
-	local place = if zone > 0 then Ambience.Zones[zone] else Ambience.Worlds[world]
+	local current = if world > 0 then State.weather() else nil -- no weather in the Rift
+	local place = if world == 0 then Ambience.Raid elseif zone > 0 then Ambience.Zones[zone] else Ambience.Worlds[world]
 	local sky = if current then Ambience.Weather[current.id] else place
 	local low = State.profile.settings.lowDetail
 	local info = TweenInfo.new(3, Enum.EasingStyle.Sine)
@@ -47,7 +47,7 @@ function Air.apply(world, zone)
 	)
 	to(Lighting:WaitForChild("Sun"), { Intensity = shafts })
 
-	local sea = Ambience.Sea[world]
+	local sea = Ambience.Sea[math.max(1, world)]
 	local zoneDef = Config.Zones[zone]
 	local water = if zoneDef then sea.color:Lerp(zoneDef.water or zoneDef.accent, 0.2) else sea.color
 	local terrain = workspace.Terrain

@@ -189,6 +189,7 @@ local function add(thing)
 		facing = random:NextNumber(0, 6.28),
 		phase = random:NextNumber(0, 6.28),
 		hitAt = 0,
+		raid = thing:GetAttribute("Raid"), -- these walk
 		born = os.clock(),
 		bar = nil,
 		visual = nil,
@@ -242,6 +243,10 @@ local function animate()
 		local marked = nil
 		for id, entry in monsters do
 			if entry.scale then
+				if entry.raid then
+					local goal = entry.body.Position
+					entry.position = entry.position:Lerp(Vector3.new(goal.X, 0, goal.Z), math.min(1, dt * 7))
+				end
 				if check then
 					local near = (entry.position - eye).Magnitude < SEE
 					if near and not entry.visual then
@@ -323,7 +328,7 @@ local function bossBar()
 		row.Visible = here ~= nil
 		Sound.boss(here ~= nil)
 		if here then
-			local left = (workspace:GetAttribute(`Giant{here.zone}`) or 0) - State.now()
+			local left = (workspace:GetAttribute(if here.raid then "RaidAt" else `Giant{here.zone}`) or 0) - State.now()
 			title.Text = `{MonsterModel.name(here.zone, "Giant")}   {Format.time(left)}`
 			bar.set(here.hp / here.maxHp, `{Format.number(here.hp)} / {Format.number(here.maxHp)}`)
 		end

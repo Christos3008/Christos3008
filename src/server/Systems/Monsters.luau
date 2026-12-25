@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local Raid = require(ReplicatedStorage.Shared.Raid)
 local Data = require(script.Parent.Data)
 local Economy = require(script.Parent.Economy)
 local Net = require(script.Parent.Net)
@@ -12,6 +13,7 @@ local Quests = require(script.Parent.Quests)
 
 local Monsters = {}
 Monsters.GIANT_SCALE = 5
+local RAID = #Config.Zones + 1 -- the "island" of raid monsters
 export type Monster = {
 	id: number,
 	kind: string,
@@ -48,12 +50,12 @@ local function body(position: Vector3, scale: number): Part
 	return p
 end
 
-local function register(kind: string, zone: number, hp: number, position: Vector3, model: PVInstance, onDeath: ((Monster) -> ())?): Monster
+local function register(kind: string, zone: number, hp: number, position: Vector3, model: PVInstance, onDeath: ((Monster) -> ())?, look: number?): Monster
 	nextId += 1
 	local monster: Monster = { id = nextId, kind = kind, zone = zone, hp = hp, maxHp = hp, position = position, model = model, damage = {}, onDeath = onDeath }
 	model:SetAttribute("MonsterId", nextId)
 	model:SetAttribute("Kind", kind)
-	model:SetAttribute("Zone", zone)
+	model:SetAttribute("Zone", look or zone)
 	model:SetAttribute("HP", hp)
 	model:SetAttribute("MaxHP", hp)
 	model.Parent = folder
@@ -107,6 +109,13 @@ end
 function Monsters.addGiant(zone: number, hp: number, onDeath: (Monster) -> ()): Monster
 	local spot = Config.zoneCenter(zone)
 	return register("Giant", zone, hp, spot, body(spot, Monsters.GIANT_SCALE), onDeath)
+end
+-- Raid monsters look like those of an island (theme), and have health in raid units (see Raid).
+function Monsters.addRaider(kind: string, theme: number, hp: number, spot: Vector3, onDeath: (Monster) -> ()): Monster
+	local scale = if kind == "Giant" then Monsters.GIANT_SCALE else (Config.Monsters :: any)[kind].scale
+	local part = body(spot, scale)
+	part:SetAttribute("Raid", true)
+	return register(kind, RAID, hp, spot, part, onDeath, theme)
 end
 function Monsters.remove(monster: Monster)
 	byId[monster.id] = nil
@@ -168,7 +177,8 @@ function Monsters.hurt(player: Player, monster: Monster, amount: number)
 		return
 	end
 	if monster.kind == "Giant" then
-		amount *= Economy.stats(player).boss
+		local boss = Economy.stats(player).boss
+		amount *= if monster.zone == RAID then boss ^ 0.35 else boss
 	end
 	local dealt = math.min(monster.hp, amount)
 	monster.hp -= dealt
@@ -199,6 +209,9 @@ end
 
 -- The island someone stands on: 0 for the hub, nil in between.
 local function zoneAt(position: Vector3): number?
+	if Config.inRaid(position) then
+		return RAID
+	end
 	local world, zone = Config.locate(position)
 	local center = if zone > 0 then Config.zoneCenter(zone) elseif world == 1 then Vector3.zero else nil
 	if center then
@@ -210,9 +223,19 @@ local function zoneAt(position: Vector3): number?
 	return nil
 end
 local population: { [number]: number } = {}
+-- Everything alive, by id.
+function Monsters.all(): { [number]: Monster }
+	return byId
+end
 -- How many players are on an island right now.
 function Monsters.population(zone: number): number
 	return population[zone] or 0
+end
+
+-- What a player's team does in a second here. In a raid everyone is about equally strong.
+local function powerAt(player: Player, profile: any, zone: number): number
+	local power = Economy.power(player)
+	return if zone == RAID then Raid.UNIT * Raid.strength(power, profile.bestZone) * Economy.stats(player).raid else power
 end
 
 local function setTarget(player: Player, id: number?)
@@ -234,7 +257,7 @@ local function attack(player: Player)
 		return
 	end
 	local zone = zoneAt(root.Position)
-	if not zone or zone > profile.zone then
+	if not zone or zone > profile.zone and zone ~= RAID or zone == RAID and not player:GetAttribute("RaidHearts") then
 		if current then
 			setTarget(player, nil)
 		end
@@ -255,11 +278,11 @@ local function attack(player: Player)
 		if profile.settings.autoFarm then
 			-- Near ones first, but nobody gets stuck: monsters that would take long are left for a stronger team, and a giant
 			-- is only worth it if the players here can beat it in time. Tapping picks any of them.
-			local power, best = math.max(1, Economy.power(player)), math.huge
+			local power, best = math.max(1, powerAt(player, profile, zone)), math.huge
 			for _, monster in reachable do
 				local seconds = monster.hp / power
 				local score = distance[monster] + math.max(0, seconds - COMBAT.PATIENCE) * 20
-				if monster.kind == "Giant" then
+				if monster.kind == "Giant" and zone ~= RAID then
 					score = if seconds < Config.Boss.LENGTH * 0.8 * Monsters.population(zone) then -1 else math.huge
 				end
 				if score < best then
@@ -282,7 +305,7 @@ local function attack(player: Player)
 		end
 		return da < db
 	end)
-	local budget = Economy.power(player) * COMBAT.TICK
+	local budget = powerAt(player, profile, zone) * COMBAT.TICK
 	for i = 1, math.min(Economy.stats(player).targets, #reachable) do
 		local monster = reachable[i]
 		local dealt = math.min(budget, monster.hp)
@@ -296,7 +319,7 @@ end
 
 function Monsters.init()
 	folder.Parent = workspace
-	for zone = 0, #Config.Zones do
+	for zone = 0, RAID do
 		byZone[zone] = {}
 		pending[zone] = 0
 	end
@@ -305,7 +328,7 @@ function Monsters.init()
 		local monster = id and byId[id]
 		local profile = Data.get(player)
 		local root = rootOf(player)
-		if not monster or not profile or not root or monster.zone > profile.zone then
+		if not monster or not profile or not root or monster.zone > profile.zone and monster.zone ~= RAID or player:GetAttribute("RaidHearts") == 0 then
 			return
 		end
 		if (root.Position - monster.position).Magnitude > COMBAT.REACH then
@@ -316,7 +339,7 @@ function Monsters.init()
 			setTarget(player, id)
 		end
 		local stats = Economy.stats(player)
-		local damage = Economy.power(player) * COMBAT.TAP_SHARE * stats.tap
+		local damage = powerAt(player, profile, monster.zone) * COMBAT.TAP_SHARE * stats.tap
 		if rng:NextNumber() < stats.crit then
 			damage *= stats.critDamage
 		end

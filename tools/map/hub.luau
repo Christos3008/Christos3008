@@ -453,6 +453,77 @@ local function harbour(hub) -- piers either side of the bay, with boats, crates 
 	end
 end
 
+-- an open workshop where charms are made: anvil, kiln and a cloth roof, on a round stone floor
+local function forge(hub)
+	local g = group("Forge", hub)
+	local cf = CFrame.lookAt(Config.FORGE_POS, Vector3.zero)
+	local stone, dark, copper = rgb(150, 138, 186), rgb(84, 74, 118), rgb(224, 140, 88)
+	disc(g, cf.Position, 11, 0.7, 2.4, stone:Lerp(BLACK, 0.2), M.Slate)
+	disc(g, cf.Position, 9.4, 1, 1.6, stone:Lerp(WHITE, 0.2), M.Pavement)
+	Kit.star(g, cf * CFrame.new(0, 1.06, -4.4) * CFrame.Angles(-math.pi / 2, 0, 0), 2.8, 0.2, rgb(214, 140, 255), M.Neon, GHOST)
+	-- kiln with a chimney
+	part(g, "Round", v(8.4, 9, 7.4), cf * CFrame.new(0, 3.4, 5.4), rgb(190, 116, 96), M.Brick, SOFT)
+	part(g, "Cylinder", v(9, 2.8, 2.8), cf * CFrame.new(0, 9.4, 6) * UP, rgb(172, 102, 86), M.Brick, SOFT)
+	part(g, "Cylinder", v(0.9, 3.8, 3.8), cf * CFrame.new(0, 14, 6) * UP, dark, M.Slate, GHOST)
+	part(g, "Round", v(4.2, 4.4, 1.4), cf * CFrame.new(0, 3, 2.1), dark, M.Slate, GHOST)
+	local fire = part(g, "Round", v(3.2, 3.4, 1.5), cf * CFrame.new(0, 2.8, 1.9), rgb(255, 150, 60), M.Neon, GHOST)
+	part(g, "Round", v(1.8, 2.2, 1.6), cf * CFrame.new(0, 2.5, 1.8), rgb(255, 232, 140), M.Neon, GHOST)
+	Kit.glow(fire, rgb(255, 160, 80), 26, 1.8)
+	-- anvil
+	part(g, "Block", v(2.2, 1.6, 2), cf * CFrame.new(0, 1.8, -1.6), dark, M.Metal, SOFT)
+	part(g, "Block", v(4, 1.1, 1.9), cf * CFrame.new(0, 3, -1.6), rgb(116, 112, 146), M.Metal, SOFT)
+	part(g, "Wedge", v(1.4, 0.9, 1.7), cf * CFrame.new(2.7, 3.1, -1.6) * CFrame.Angles(math.pi, math.pi / 2, 0), rgb(116, 112, 146), M.Metal, GHOST)
+	Scenery.shard(g, cf * CFrame.new(-0.3, 3.5, -1.6) * CFrame.Angles(0.1, 0.4, 0.2), 0.5, 1.7, rgb(214, 120, 255), M.Neon)
+	-- posts, beams and a striped cloth roof
+	for x = -1, 1, 2 do
+		rod(g, (cf * CFrame.new(x * 7.4, 0, -4)).Position, (cf * CFrame.new(x * 7.4, 9.4, -4)).Position, 0.9, BEAM, M.Wood, SOFT)
+		rod(g, (cf * CFrame.new(x * 7.4, 0, 5)).Position, (cf * CFrame.new(x * 7.4, 11.4, 5)).Position, 0.9, BEAM, M.Wood, SOFT)
+		part(g, "Ball", v(1.5, 1.5, 1.5), cf * CFrame.new(x * 7.4, 9.9, -4), copper, M.Metal, GHOST)
+	end
+	for i = 0, 8 do
+		if math.abs(i - 4) > 0.5 then
+			part(g, "Block", v(1.86, 0.4, 11), cf * CFrame.new((i - 4) * 1.84, 10.6, 0.2) * CFrame.Angles(-0.2, 0, 0), if i % 2 == 0 then rgb(150, 92, 226) else rgb(255, 246, 236), M.Fabric, GHOST)
+		else
+			part(g, "Block", v(1.86, 0.4, 7), cf * CFrame.new(0, 10.2, -1.8) * CFrame.Angles(-0.2, 0, 0), rgb(150, 92, 226), M.Fabric, GHOST)
+		end
+		part(g, "Round", v(1.84, 1.9, 0.6), cf * CFrame.new((i - 4) * 1.84, 8.9, -5.2), if i % 2 == 0 then rgb(150, 92, 226) else rgb(255, 246, 236), M.Fabric, GHOST)
+	end
+	-- jars and crystals on a side table
+	part(g, "Block", v(2.6, 2.6, 6), cf * CFrame.new(-6.4, 2.2, 0.6), rgb(172, 122, 80), M.WoodPlanks, SOFT)
+	for i, color in { rgb(120, 236, 214), rgb(196, 110, 255), rgb(255, 214, 90) } do
+		part(g, "Cylinder", v(1.4, 1.2, 1.2), cf * CFrame.new(-6.4, 4.2, -2.6 + i * 1.6) * UP, color, M.Glass, { CanCollide = false, CanTouch = false, CastShadow = false, Transparency = 0.2 })
+		part(g, "Ball", v(0.8, 0.8, 0.8), cf * CFrame.new(-6.4, 4.1, -2.6 + i * 1.6), color:Lerp(WHITE, 0.4), M.Neon, GHOST)
+	end
+	part(g, "Cylinder", v(2.6, 2.8, 2.8), cf * CFrame.new(6.2, 2.2, 0.8) * UP, rgb(142, 98, 66), M.Wood, SOFT)
+	part(g, "Cylinder", v(0.3, 2.3, 2.3), cf * CFrame.new(6.2, 3.45, 0.8) * UP, rgb(96, 190, 236), M.Glass, GHOST)
+	local spot = Kit.anchor(g, (cf * CFrame.new(0, 3.4, -3.4)).Position, "Spot")
+	Kit.text(Kit.billboard(spot, v(16, 4.6, 0), v(0, 13.4, 0), 170), { Name = "Label", Size = UDim2.fromScale(1, 1), Text = "CHARM FORGE", TextColor3 = rgb(226, 178, 255) })
+end
+local function baitShop(hub) -- where the eastern pier begins
+	local g = group("BaitShop", hub)
+	local cf = CFrame.lookAt(polar(43, 141), polar(33, 150))
+	Hub.stall(g, cf, rgb(48, 168, 196), "fruit")
+	for i = 0, 2 do -- rods in a rack
+		rod(
+			g,
+			(cf * CFrame.new(-8.6 - i * 0.7, 0, 0.6)).Position,
+			(cf * CFrame.new(-7.6 - i * 1.2, 9.5, 2)).Position,
+			0.24,
+			({ rgb(226, 160, 90), rgb(90, 200, 160), rgb(230, 96, 120) })[i + 1],
+			M.Wood,
+			GHOST
+		)
+	end
+	local fish = cf * CFrame.new(0, 13, -1.6)
+	part(g, "Round", v(6, 3.4, 1.4), fish, rgb(66, 176, 255), nil, GHOST)
+	part(g, "Round", v(4.6, 1.6, 1.44), fish * CFrame.new(-0.2, -0.7, 0), rgb(226, 246, 255), nil, GHOST)
+	Kit.triangle(g, fish * CFrame.new(4.4, 0, 0) * CFrame.Angles(0, 0, math.pi / 2) * CFrame.new(0, -1.6, 0), 3.2, 2.6, 0.9, rgb(255, 170, 60), nil, GHOST)
+	part(g, "Ball", v(0.9, 0.9, 0.9), fish * CFrame.new(-1.9, 0.5, -0.5), WHITE, nil, GHOST)
+	part(g, "Ball", v(0.5, 0.5, 0.5), fish * CFrame.new(-2, 0.5, -0.86), BLACK, nil, GHOST)
+	local spot = Kit.anchor(g, (cf * CFrame.new(0, 3.6, -5)).Position, "Spot")
+	Kit.text(Kit.billboard(spot, v(14, 4, 0), v(0, 14.6, 0), 150), { Name = "Label", Size = UDim2.fromScale(1, 1), Text = "BAIT & RODS", TextColor3 = rgb(170, 230, 255) })
+end
+
 local function plots(map)
 	local all = group("Plots", map)
 	local s = Config.PLOT_SIZE
@@ -517,6 +588,9 @@ function Hub.build(map)
 	boulevard(hub)
 	town(hub)
 	harbour(hub)
+	forge(hub)
+	baitShop(hub)
+	Isles.portal(hub, CFrame.lookAt(Config.RIFT_POS, Vector3.zero), "Rift", rgb(190, 80, 255), "THE RIFT")
 	for world = 2, #Config.Worlds do
 		Isles.portal(hub, Config.portalCFrame(world), `Portal{world}`, Config.Worlds[world].color, string.upper(Config.Worlds[world].name))
 	end

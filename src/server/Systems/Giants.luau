@@ -37,6 +37,7 @@ local function onDeath(giant: Monsters.Monster)
 		profile.shards += shards
 		Data.mark(player, "shards")
 		Net.send(player, "Loot", { { p = giant.position, c = coins, g = gems, big = true } })
+		Economy.addMaterial(player, "teeth", 1 + (if giant.damage[player] > giant.maxHp * 0.4 then 1 else 0))
 		Quests.track(player, "boss")
 		if rng:NextNumber() < BOSS.PET_CHANCE and PetService.count(profile) < stats.storage then
 			local id = Pets.Boss[world]

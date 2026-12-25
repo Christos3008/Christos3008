@@ -44,7 +44,7 @@ function Fishing.land(player: Player, profile: any, def: Fish.Def)
 	local trophy = rng:NextNumber() < Fish.TROPHY.chance
 	local size = rng:NextNumber(0.6, 1.5)
 	local kg = math.max(0.01, def.kg * size * (if trophy then Fish.TROPHY.kg else 1))
-	local pearls = math.max(1, math.floor(tier.pearls * (0.6 + size * 0.4) * Fish.WORLD_PEARLS[def.world] * (if trophy then Fish.TROPHY.pearls else 1) + 0.5))
+	local pearls = math.max(1, math.floor(tier.pearls * (0.6 + size * 0.4) * Fish.WORLD_PEARLS[def.world] * (if trophy then Fish.TROPHY.pearls else 1) * Economy.stats(player).pearls + 0.5))
 	local entry = profile.fish[def.name]
 	local new = entry == nil
 	entry = entry or { n = 0, kg = 0 }
@@ -52,6 +52,7 @@ function Fishing.land(player: Player, profile: any, def: Fish.Def)
 	entry.n += 1
 	entry.kg = math.max(entry.kg, math.floor(kg * 100 + 0.5) / 100)
 	profile.fish[def.name] = entry
+	Economy.addMaterial(player, "glass", def.tier + (if new then 3 else 0))
 	local gems = tier.gems + (if new then Fish.NEW_GEMS * def.tier else 0)
 	Data.mark(player, "fish")
 	local stats = Economy.stats(player)
@@ -89,7 +90,7 @@ function Fishing.init()
 			return
 		end
 		local spot = Vector3.new(x, 0, z)
-		if not PetService.near(player, spot, Fish.REACH) or not Fish.water(x, z) then
+		if not PetService.near(player, spot, Fish.REACH) or not Fish.water(x, z) or Config.inRaid(spot) then
 			return
 		end
 		local world, zone = Config.locate(spot)

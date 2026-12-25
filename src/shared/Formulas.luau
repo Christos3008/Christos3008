@@ -1,6 +1,7 @@
 --!strict
 -- Pure game math: numbers in, numbers out. Used by the server (authoritative), the client (display) and tests.
 local Config = require(script.Parent.Config)
+local Charms = require(script.Parent.Charms)
 local Catalog = require(script.Parent.Catalog)
 local Fish = require(script.Parent.Fish)
 local LostStars = require(script.Parent.LostStars)
@@ -35,6 +36,8 @@ export type Stats = {
 	potion: number,
 	meteor: number,
 	boss: number, -- damage to giants
+	raid: number, -- damage in Rift Raids
+	pearls: number,
 	shards: number,
 	machinePrice: number,
 	targets: number,
@@ -118,14 +121,16 @@ function Formulas.stats(profile: any, ctx: Context): Stats
 	end
 	local skill = Skills.totals(profile.skills)
 	local enchant = enchants(profile)
+	local charm = Charms.totals(profile)
 	local passes = ctx.passes
 	local weather = ctx.weather or {}
 	local rebirth = Formulas.rebirthMult(profile.rebirths)
 	local mastery = 1 + Config.Mastery.bonus * Formulas.totalStars(profile.mastery)
-	local speed = (1 + up.rollSpeed) * (1 + skill.rollSpeed) * (1 + enchant.rollSpeed) * (weather.rollSpeed or 1) * (if passes.turbo then 1.5 else 1)
+	local speed = (1 + up.rollSpeed) * (1 + skill.rollSpeed) * (1 + enchant.rollSpeed) * (1 + charm.rollSpeed) * (weather.rollSpeed or 1) * (if passes.turbo then 1.5 else 1)
 	return {
-		power = (1 + up.power) * (1 + skill.power) * rebirth * boost("power") * (1 + Config.INDEX_POWER * profile.indexClaimed),
+		power = (1 + charm.power) * (1 + up.power) * (1 + skill.power) * rebirth * boost("power") * (1 + Config.INDEX_POWER * profile.indexClaimed),
 		coins = (1 + up.coins)
+			* (1 + charm.coins)
 			* (1 + skill.coins)
 			* (1 + enchant.coins)
 			* (1 + Fish.STEP_COINS * (Fish.found(profile.fish) // Fish.STEP))
@@ -138,9 +143,10 @@ function Formulas.stats(profile: any, ctx: Context): Stats
 			* (if ctx.club then 1 + Catalog.Club.coins else 1)
 			* (if ctx.serverCoins then 2 else 1)
 			* (1 + Config.FRIEND_COINS * math.min(ctx.friends or 0, Config.FRIEND_MAX)),
-		gems = (1 + up.gems) * (1 + skill.gems) * (1 + enchant.gems) * (weather.gems or 1) * (if passes.gems then 2 else 1) * (if ctx.club then 1 + Catalog.Club.gems else 1),
+		gems = (1 + charm.gems) * (1 + up.gems) * (1 + skill.gems) * (1 + enchant.gems) * (weather.gems or 1) * (if passes.gems then 2 else 1) * (if ctx.club then 1 + Catalog.Club.gems else 1),
 		luck = Formulas.islandLuck(profile.bestZone)
 			* (1 + up.luck)
+			* (1 + charm.luck)
 			* (1 + skill.luck)
 			* (1 + enchant.luck)
 			* mastery
@@ -153,7 +159,7 @@ function Formulas.stats(profile: any, ctx: Context): Stats
 		crit = 0.05 + up.crit + skill.crit,
 		critDamage = Config.Combat.CRIT_MULT * (1 + up.critDamage) * (1 + skill.critDamage) * (1 + enchant.critDamage),
 		tap = (1 + up.tap) * (1 + skill.tap),
-		speed = (Config.BASE_SPEED + up.speed) * (1 + skill.speed),
+		speed = (1 + charm.speed) * (Config.BASE_SPEED + up.speed) * (1 + skill.speed),
 		storage = Config.BASE_STORAGE + up.storage + skill.storage + (if passes.storage then 200 else 0) + (if passes.storage2 then 500 else 0),
 		slots = Config.BASE_SLOTS + up.slots + skill.slots + (if passes.slots then 2 else 0) + (if passes.slots2 then 2 else 0),
 		hatch = 1 + up.hatch + skill.hatch + (if passes.hatch then 2 else 0),
@@ -162,12 +168,14 @@ function Formulas.stats(profile: any, ctx: Context): Stats
 		autoRoll = up.autoRoll > 0,
 		foundry = rebirth * (1 + up.foundry) * (1 + skill.foundry) * (if passes.foundry then 2 else 1),
 		offlineHours = Config.Foundry.OFFLINE_HOURS + skill.offline + (if passes.offline then 8 else 0),
-		xp = (1 + up.xp) * (1 + skill.xp) * (1 + enchant.xp) * (weather.xp or 1) * (if passes.xp then 2 else 1),
-		special = (1 + up.special) * (1 + skill.special) * (weather.special or 1) * (if passes.special then 2 else 1),
+		xp = (1 + charm.xp) * (1 + up.xp) * (1 + skill.xp) * (1 + enchant.xp) * (weather.xp or 1) * (if passes.xp then 2 else 1),
+		special = (1 + charm.special) * (1 + up.special) * (1 + skill.special) * (weather.special or 1) * (if passes.special then 2 else 1),
 		mutate = (1 + up.mutate) * (1 + skill.mutate),
 		potion = 1 + skill.potion,
-		meteor = 1 + skill.meteor,
-		boss = (1 + up.boss) * (1 + skill.boss) * (1 + enchant.boss),
+		meteor = (1 + skill.meteor) * (1 + charm.meteor),
+		raid = 1 + charm.raid,
+		pearls = 1 + charm.pearls,
+		boss = (1 + charm.boss) * (1 + up.boss) * (1 + skill.boss) * (1 + enchant.boss),
 		shards = (1 + up.shards) * (1 + skill.shards),
 		machinePrice = math.max(0.4, 1 - skill.machineSale),
 		targets = Config.Combat.MAX_TARGETS + skill.targets + (if passes.reach then 2 else 0),

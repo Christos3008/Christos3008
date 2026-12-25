@@ -314,6 +314,13 @@ function Config.returnPortal(world: number): CFrame
 	return CFrame.lookAt(position, position + Vector3.zAxis)
 end
 Config.PORTAL_REACH = 7
+-- The arena of the Rift Raids floats on its own, far from every world.
+Config.RAID_POS = Vector3.new(-4000, 0, 0)
+Config.RIFT_POS = Vector3.new(61, 0, 57) -- the way in, in the hub
+Config.FORGE_POS = Vector3.new(-58, 0, 60) -- where charms are made
+function Config.inRaid(position: Vector3): boolean
+	return position.X < -3000
+end
 
 -- The world a point is in, and the island there (0 between islands and on the hub).
 function Config.locate(position: Vector3): (number, number)

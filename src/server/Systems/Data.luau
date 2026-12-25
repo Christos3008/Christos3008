@@ -59,6 +59,10 @@ local DEFAULT = {
 	boards = { drift = true }, -- hover boards owned
 	board = "drift", -- the one to ride
 	pearls = 0, -- from fishing
+	mats = {}, -- what charms are forged from: { [id] = amount }
+	worn = {}, -- charms
+	raidDepth = 1,
+	raidWins = 0,
 	rod = 1,
 	lost = {}, -- lost stars found
 	tally = {}, -- how often things were done, for achievements

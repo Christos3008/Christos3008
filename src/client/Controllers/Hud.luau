@@ -9,6 +9,7 @@ local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Skills = require(ReplicatedStorage.Shared.Skills)
 local StarPass = require(ReplicatedStorage.Shared.StarPass)
 local AwardsPanel = require(script.Parent.AwardsPanel)
+local CharmPanel = require(script.Parent.CharmPanel)
 local Kit = require(script.Parent.Kit)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
@@ -130,6 +131,7 @@ local MENU = {
 	{ "Foundry", "factory", C.red, "Foundry", "Coins while you sleep" },
 	{ "Index", "book", C.green, "Pet Index", "Every pet you found" },
 	{ "Fishing", "fish", C.blue, "Fishing", "Rods and the fish log" },
+	{ "Charms", "charm", C.purple, "Charms", "Forge and wear jewels" },
 	{ "Awards", "trophy", C.gold, "Awards", "Achievements and titles" },
 	{ "Star", "star", C.gold, "Star Pass", "A reward each level" },
 	{ "Trade", "trade", C.teal, "Trade", "Swap pets with others" },
@@ -198,7 +200,7 @@ function Hud.start()
 	local menu = make("Frame", { Name = "Menu", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.45, 0), Size = UDim2.fromOffset(178, 384) }, root)
 	make("UIGridLayout", { CellSize = UDim2.fromOffset(84, 88), CellPadding = UDim2.fromOffset(8, 10), SortOrder = Enum.SortOrder.LayoutOrder }, menu)
 	local dots = {}
-	local more = Kit.panel("Menu", { title = "Menu", icon = "bag", color = C.purple, size = UDim2.fromOffset(780, 470) })
+	local more = Kit.panel("Menu", { title = "Menu", icon = "bag", color = C.purple, size = UDim2.fromOffset(968, 470) })
 	local shelf = make("Frame", { Name = "Shelf", BackgroundTransparency = 1, Size = UDim2.new(1, -12, 1, -6), Position = UDim2.fromOffset(6, 8) }, more.body)
 	make("UIGridLayout", { CellSize = UDim2.fromOffset(172, 172), CellPadding = UDim2.fromOffset(14, 14), SortOrder = Enum.SortOrder.LayoutOrder }, shelf)
 	local hidden = {} -- windows whose dot also lights up the menu button
@@ -441,6 +443,7 @@ function Hud.start()
 		end
 		mark("Rewards", canClaimSomething())
 		mark("Awards", AwardsPanel.ready())
+		mark("Charms", CharmPanel.ready())
 		mark("Star", StarPass.waiting(profile) > 0)
 		mark("Store", StorePanel.freeReady())
 		mark("Rebirth", profile.coins >= Formulas.rebirthCost(profile.rebirths))

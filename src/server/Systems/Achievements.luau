@@ -37,6 +37,7 @@ function Achievements.init()
 		Data.mark(player, "lost")
 		local found, gems = LostStars.found(profile.lost), LostStars.gems(star)
 		Economy.addGems(player, gems)
+		Economy.addMaterial(player, "bits", 3)
 		Quests.track(player, "star")
 		Net.send(player, "StarTaken", star.id, gems, found)
 		if found % LostStars.STEP == 0 then

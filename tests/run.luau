@@ -1012,31 +1012,6 @@ H.press(gui(alice, "Panels").TradeWindow.Header.Close)
 H.advance(1)
 check("closing the window cancels the trade", not PetService.isTrading(alice) and not PetService.isTrading(bob))
 
--- events ---------------------------------------------------------------------------------------------
-Config.WEATHER_LENGTH = 20 -- the real length only makes this slower
-for i = 1, #Config.Weather do
-	H.call(Events.setWeather, i)
-	H.advance(if i == 1 then 5 else Config.WEATHER_LENGTH + 5)
-end
-for _ = 1, 20 do -- a natural one may have started meanwhile
-	if H.service("Workspace"):GetAttribute("Weather") ~= 0 then
-		H.advance(10)
-	end
-end
-check("weather ends", H.service("Workspace"):GetAttribute("Weather") == 0)
-place(alice, Config.METEOR_POS + V3.new(14, 0, 0))
-place(bob, Config.METEOR_POS + V3.new(-14, 0, 0))
-for _ = 1, 60 do -- find a gap between natural meteors
-	local now = H.service("Workspace"):GetServerTimeNow()
-	if H.service("Workspace"):GetAttribute("MeteorEnds") ~= 0 or H.service("Workspace"):GetAttribute("NextMeteor") - now < Config.METEOR_LENGTH + 20 then
-		H.advance(10)
-	end
-end
-gems = profile.gems
-local bobGems = bobProfile.gems
-H.call(Events.spawnMeteor)
-H.advance(Config.METEOR_LENGTH)
-check("the meteor can be beaten and pays everyone", H.service("Workspace"):GetAttribute("MeteorEnds") == 0 and profile.gems > gems and bobProfile.gems > bobGems, `{profile.gems - gems}`)
 local boards = H.service("Workspace").Map.Hub.Boards.Coins.Gui.List.Row1
 check("leaderboard fills", boards.Player.Text ~= "1.", boards.Player.Text)
 

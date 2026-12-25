@@ -7,7 +7,7 @@ local TweenService = game:GetService("TweenService")
 local TIPS = {
 	"Every 10th roll is lucky. Every 100th is a Rainbow Roll.",
 	"Ride your hover board with Q. It glides over water too!",
-	"Each island hides a treasure chest and five lost stars.",
+	"Each island hides a treasure chest and three lost stars.",
 	"Pets fight on their own. Tap monsters to help them.",
 	"Giants drop Boss Shards. Use them to enchant your pets.",
 	"Fish bite at every shore, pond and pier.",

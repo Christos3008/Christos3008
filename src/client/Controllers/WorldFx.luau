@@ -12,6 +12,7 @@ local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Landscape = require(ReplicatedStorage.Shared.Landscape)
 local MachineModel = require(ReplicatedStorage.Shared.MachineModel)
 local PetModel = require(ReplicatedStorage.Shared.PetModel)
+local FishPanel = require(script.Parent.FishPanel)
 local Kit = require(script.Parent.Kit)
 local PoolPanel = require(script.Parent.PoolPanel)
 local Shake = require(script.Parent.Shake)
@@ -259,6 +260,7 @@ local function worldParts(map)
 			table.insert(parts[world], { map.Arrivals:WaitForChild(`World{world}`), map.Arrivals })
 		end
 	end
+	parts[0] = { { map:WaitForChild("Arena"), map } } -- the Rift counts as world 0
 	for index in Config.Zones do
 		table.insert(parts[Config.worldOf(index)], { map.Zones[`Zone{index}`], map.Zones })
 	end
@@ -283,10 +285,10 @@ local function worldParts(map)
 		local low = State.profile.settings.lowDetail
 		for w, list in parts do
 			for i, entry in list do
-				entry[1].Parent = if w == world and not (low and i == 1) then entry[2] else nil
+				entry[1].Parent = if w == world and not (low and i == 1 and w > 0) then entry[2] else nil
 			end
 		end
-		for material, color in Landscape.Colors[world] do
+		for material, color in Landscape.Colors[math.max(1, world)] do
 			workspace.Terrain:SetMaterialColor(material, color)
 		end
 	end,
@@ -311,7 +313,10 @@ local function placeTitle()
 		run += 1
 		local mine = run
 		local world = Config.Worlds[here.world]
-		if here.zone > 0 then
+		if here.world == 0 then
+			title.Text, line.Text = "The Rift", `Depth {State.profile.raidDepth}  •  Dodge what glows red!`
+			title.TextColor3 = rgb(214, 130, 255)
+		elseif here.zone > 0 then
 			local zone = Config.Zones[here.zone]
 			local stars = Formulas.stars(State.profile.mastery[tostring(here.zone)] or 0)
 			title.Text, line.Text = zone.name, `{world.name}  •  Island {here.zone}{if stars > 0 then "  " .. string.rep("★", stars) else ""}`
@@ -332,7 +337,7 @@ end
 local function questGoal()
 	local profile = State.profile
 	local quest = Config.MainQuests[profile.main]
-	if not quest or profile.mainProgress >= quest.goal then
+	if not quest or profile.mainProgress >= quest.goal or here.world == 0 then
 		return nil
 	end
 	local world = here.world
@@ -429,6 +434,12 @@ function WorldFx.start()
 	stages(map)
 	gates(map)
 	local spinning = portals(map)
+	prompt(map.Hub:WaitForChild("Forge"):WaitForChild("Spot"), "Forge charms", "Charm Forge", 14, function()
+		Kit.panels.Charms.open()
+	end)
+	prompt(map.Hub:WaitForChild("BaitShop"):WaitForChild("Spot"), "Look at rods", "Bait & Rods", 14, function()
+		FishPanel.open(1)
+	end)
 	local star = {}
 	for _, part in map.Hub:GetChildren() do
 		if part.Name == "HubStar" then
@@ -476,6 +487,9 @@ function WorldFx.start()
 		-- a portal has to show the new world at once, before the player falls through it
 		if root then
 			local world, zone = Config.locate(root.Position)
+			if Config.inRaid(root.Position) then
+				world, zone = 0, 0
+			end
 			if world ~= here.world then
 				showWorld(world)
 			end

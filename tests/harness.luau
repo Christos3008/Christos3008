@@ -1076,6 +1076,7 @@ function Harness.spawnCharacter(player, position)
 	local root = create("Part", roblox.Instance.new("Part"))
 	root.Name = "HumanoidRootPart"
 	root.CFrame = roblox.CFrame.new(position)
+	root.AssemblyLinearVelocity = roblox.Vector3.zero
 	setParent(root, character)
 	local humanoid = create("Humanoid", roblox.Instance.new("Humanoid"))
 	setParent(humanoid, character)

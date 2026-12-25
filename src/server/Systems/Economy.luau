@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Format = require(ReplicatedStorage.Shared.Format)
+local Charms = require(ReplicatedStorage.Shared.Charms)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Data = require(script.Parent.Data)
 local Net = require(script.Parent.Net)
@@ -117,6 +118,14 @@ function Economy.addPearls(player: Player, amount: number)
 	if profile and amount > 0 then
 		profile.pearls += math.floor(amount)
 		Data.mark(player, "pearls")
+	end
+end
+-- what charms are forged from (see Charms.Materials)
+function Economy.addMaterial(player: Player, id: string, amount: number)
+	local profile = Data.get(player)
+	if profile and amount > 0 and Charms.Material[id] then
+		profile.mats[id] = (profile.mats[id] or 0) + math.floor(amount)
+		Data.mark(player, "mats")
 	end
 end
 function Economy.addPotion(player: Player, id: string, count: number)
