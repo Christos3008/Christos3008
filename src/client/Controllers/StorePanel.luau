@@ -128,15 +128,8 @@ local function openPicker(item)
 	picker = picker or Kit.screen("GiftPicker", 12)
 	Kit.clear(picker)
 	local dim = Kit.make("TextButton", { Name = "Dim", Text = "", AutoButtonColor = false, BackgroundColor3 = C.ink, BackgroundTransparency = 0.35, Size = UDim2.fromScale(1, 1) }, picker)
-	local box = Kit.make(
-		"Frame",
-		{ Name = "Box", Active = true, BackgroundColor3 = C.panel, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(460, 440) },
-		dim
-	)
-	Kit.corner(box, 24)
-	Kit.stroke(box, 5)
-	Kit.shade(box)
-	Kit.icon(box, "gift", { size = UDim2.fromOffset(80, 80), pos = UDim2.fromOffset(-18, -22), rotation = -8 })
+	local box = Kit.window(dim, C.pink, { Name = "Box", Active = true, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(460, 440) })
+	Kit.icon(box, "gift", { size = UDim2.fromOffset(96, 96), pos = UDim2.fromOffset(-26, -32), rotation = -8 })
 	Kit.label(box, { text = `Give {item.name}`, height = 26, size = UDim2.new(1, -90, 0, 36), pos = UDim2.fromOffset(66, 12), align = LEFT })
 	Kit.label(box, {
 		text = if item.giftId > 0 then `Price: {ROBUX} {prices[item.giftId] or "..."}` else `TEST  {ROBUX}{item.price}`,
@@ -201,6 +194,7 @@ end
 local function tile(parent, kind, item, order, color)
 	local card = Kit.card(parent, { name = item.key, color = color, order = order })
 	if item.pet then
+		Kit.spotlight(card, UDim2.new(0.5, 0, 0.5, -14), 170)
 		Kit.petView(card, { id = item.pet }, { size = UDim2.new(1, 0, 1, -76), pos = UDim2.fromOffset(0, 24) })
 	else
 		Kit.icon(card, item.icon, { size = UDim2.fromOffset(84, 84), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, 28) })
@@ -239,6 +233,7 @@ function StorePanel.start()
 	-- A wide card for a pack with a pet.
 	local function hero(item)
 		local card = Kit.card(content, { name = "Hero", color = C.gold, size = UDim2.new(1, -8, 0, 262), pos = UDim2.fromOffset(4, 4) })
+		Kit.spotlight(card, UDim2.fromOffset(140, 130), 250)
 		Kit.petView(card, { id = item.pet }, { size = UDim2.fromOffset(270, 250), pos = UDim2.fromOffset(4, 6) })
 		Kit.label(card, { text = string.upper(item.name), height = 38, stroke = 3, size = UDim2.new(1, -300, 0, 46), pos = UDim2.fromOffset(284, 14), align = LEFT })
 		Kit.label(card, { text = "Once per player", height = 17, color = C.ink, stroke = 0, size = UDim2.new(1, -300, 0, 22), pos = UDim2.fromOffset(286, 58), align = LEFT })
@@ -258,7 +253,8 @@ function StorePanel.start()
 	end
 	local function free(width, x)
 		local card = Kit.card(content, { name = "Free", color = C.green, size = UDim2.new(0, width, 0, 206), pos = UDim2.fromOffset(x, 282) })
-		Kit.icon(card, "gift", { size = UDim2.fromOffset(92, 92), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, 38) })
+		Kit.spotlight(card, UDim2.new(0.5, 0, 0, 86), 150)
+		Kit.icon(card, "gift", { size = UDim2.fromOffset(104, 104), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, 34) })
 		Kit.label(card, { text = "Free gift", height = 24, size = UDim2.new(1, -8, 0, 32), pos = UDim2.fromOffset(4, 6) })
 		local button = Kit.button(card, {
 			text = "",
@@ -293,6 +289,7 @@ function StorePanel.start()
 		end
 		if wide then
 			local card = Kit.card(content, { name = "Hero", color = C.red, size = UDim2.new(1, -8, 0, 262), pos = UDim2.fromOffset(4, 4) })
+			Kit.spotlight(card, UDim2.fromOffset(140, 130), 250)
 			Kit.petView(card, { id = wide.pet }, { size = UDim2.fromOffset(270, 250), pos = UDim2.fromOffset(4, 6) })
 			Kit.label(card, { text = wide.name, height = 36, stroke = 3, size = UDim2.new(1, -300, 0, 46), pos = UDim2.fromOffset(284, 20), align = LEFT })
 			Kit.label(card, {
@@ -331,6 +328,7 @@ function StorePanel.start()
 		local def = Catalog.Club
 		if clubOpen() then
 			local card = Kit.card(content, { name = "Club", color = C.red, size = UDim2.new(1, -8, 0, 330), pos = UDim2.fromOffset(4, 4) })
+			Kit.spotlight(card, UDim2.fromOffset(120, 160), 230)
 			Kit.icon(card, "crown", { size = UDim2.fromOffset(210, 210), pos = UDim2.fromOffset(16, 56) })
 			Kit.label(card, { text = def.name, height = 38, stroke = 3, size = UDim2.new(1, -260, 0, 48), pos = UDim2.fromOffset(244, 14), align = LEFT })
 			for i, line in

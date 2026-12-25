@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Skills = require(ReplicatedStorage.Shared.Skills)
+local Art = require(script.Parent.Art)
 local Kit = require(script.Parent.Kit)
 local State = require(script.Parent.State)
 
@@ -24,15 +25,35 @@ end
 
 function SkillPanel.start()
 	local panel = Kit.panel("Skills", { title = "Skill Tree", icon = "tree", color = C.blue, size = UDim2.fromOffset(1120, 610) })
-	local view = make("Frame", { Name = "Tree", BackgroundColor3 = C.ink, ClipsDescendants = true, Active = true, Size = UDim2.new(1, -290, 1, 0) }, panel.body)
+	-- a window on the night sky
+	local view = make("Frame", { Name = "Tree", BackgroundColor3 = C.white, ClipsDescendants = true, Active = true, Size = UDim2.new(1, -290, 1, 0) }, panel.body)
+	view:SetAttribute("Ground", "dark")
 	Kit.corner(view, 18)
-	Kit.stroke(view, 3)
+	Kit.stroke(view, 4, Kit.deep(C.blue, 0.7))
+	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(34, 22, 92), Color3.fromRGB(62, 58, 170)) }, view)
+	if Art.has("glow") then
+		for i, tint in { Color3.fromRGB(255, 90, 200), Color3.fromRGB(60, 190, 255) } do
+			Art.picture(
+				view,
+				"glow",
+				{ Size = UDim2.fromScale(0.9, 1.2), Position = UDim2.fromScale(if i == 1 then -0.25 else 0.4, if i == 1 then -0.5 else 0.3), ImageColor3 = tint, ImageTransparency = 0.7 }
+			)
+		end
+	end
 	local canvas =
 		make("Frame", { Name = "Canvas", BackgroundTransparency = 1, Size = UDim2.fromOffset(CANVAS, CANVAS), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) }, view)
 	local zoom = make("UIScale", { Scale = 0.7 }, canvas)
 	for i = 1, 90 do -- stars
 		local r = Random.new(i)
 		local s = r:NextNumber(2, 5)
+		if i % 3 == 0 and Art.has("spark") then
+			Art.picture(canvas, "spark", {
+				ImageTransparency = r:NextNumber(0.2, 0.7),
+				Size = UDim2.fromOffset(s * 7, s * 7),
+				Position = UDim2.fromOffset(r:NextNumber(0, CANVAS), r:NextNumber(0, CANVAS)),
+			})
+			continue
+		end
 		Kit.corner(
 			make("Frame", {
 				BackgroundColor3 = C.soft,
@@ -76,12 +97,10 @@ function SkillPanel.start()
 		Kit.corner(line, 4)
 		lines[skill.id] = line
 	end
-	local heart =
-		make("Frame", { Name = "Heart", BackgroundColor3 = C.gold, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(HALF, HALF), Size = UDim2.fromOffset(92, 92), ZIndex = 2 }, canvas)
-	Kit.corner(heart, 46)
-	Kit.stroke(heart, 5, C.white)
-	Kit.shade(heart)
-	Kit.icon(heart, "star", { size = UDim2.fromScale(0.9, 0.9), pos = UDim2.fromScale(0.05, 0.05) })
+	if Art.has("glow") then
+		Art.picture(canvas, "glow", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(HALF, HALF), Size = UDim2.fromOffset(330, 330), ImageColor3 = C.gold, ImageTransparency = 0.4 })
+	end
+	Kit.coin(canvas, { name = "Heart", color = C.gold, icon = "star", fill = 0.92, size = 100, anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromOffset(HALF, HALF) })
 	for _, skill in Skills.List do
 		local branch = Skills.Branches[skill.branch]
 		local at = place(skill)
@@ -91,9 +110,10 @@ function SkillPanel.start()
 			{ Name = skill.id, Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(at.X, at.Y), Size = UDim2.fromOffset(size, size), ZIndex = 2 },
 			layers[skill.page]
 		)
-		Kit.corner(node, if skill.big then 22 else size / 2)
-		local ring = Kit.stroke(node, 4)
-		Kit.shade(node)
+		local glow = if Art.has("glow")
+			then Art.picture(node, "glow", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(2.1, 2.1), ZIndex = 0 })
+			else make("UIStroke", { Thickness = 6, Color = C.white }, node)
+		local recolor = Kit.skin(node, "medallion", { scale = size / 78, plain = size // 2 })
 		local icon = Kit.icon(node, branch.icon, { size = UDim2.fromScale(0.82, 0.82), pos = UDim2.fromScale(0.09, 0.05) })
 		local tag = Kit.label(node, { height = if skill.big then 26 else 21, size = UDim2.new(1, 40, 0, 26), pos = UDim2.new(0, -20, 1, -14), z = 4 })
 		node.Activated:Connect(function()
@@ -102,7 +122,7 @@ function SkillPanel.start()
 				refresh()
 			end
 		end)
-		nodes[skill.id] = { frame = node, ring = ring, icon = icon, tag = tag, branch = branch, skill = skill }
+		nodes[skill.id] = { frame = node, recolor = recolor, glow = glow, icon = icon, tag = tag, branch = branch, skill = skill }
 	end
 
 	-- dragging and zooming
@@ -181,10 +201,8 @@ function SkillPanel.start()
 
 	-- the side card
 	local side = Kit.card(panel.body, { color = C.cardDark, size = UDim2.new(0, 276, 1, 0), pos = UDim2.new(1, -276, 0, 0) })
-	local badge = make("Frame", { BackgroundColor3 = C.card, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.fromOffset(84, 84) }, side)
-	Kit.corner(badge, 24)
-	Kit.stroke(badge, 4)
-	Kit.shade(badge)
+	local badge = make("Frame", { Name = "Badge", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(86, 86) }, side)
+	local tint = Kit.skin(badge, "tile", { color = C.purple, shine = true, scale = 0.5 })
 	local name = Kit.label(side, { height = 23, wrap = true, size = UDim2.new(1, -20, 0, 32), pos = UDim2.fromOffset(10, 104) })
 	local effect = Kit.label(side, { height = 19, color = C.gold, wrap = true, size = UDim2.new(1, -24, 0, 46), pos = UDim2.fromOffset(12, 136) })
 	local note = Kit.label(side, { height = 14, font = Kit.Body, stroke = 0, color = C.soft, wrap = true, size = UDim2.new(1, -24, 0, 34), pos = UDim2.fromOffset(12, 182) })
@@ -220,13 +238,17 @@ function SkillPanel.start()
 			if has then
 				count += 1
 			end
-			node.frame.BackgroundColor3 = if has then tone elseif open then tone:Lerp(C.ink, 0.45) else C.cardDark
+			node.recolor(if has then tone elseif open then tone:Lerp(Color3.fromRGB(120, 112, 170), 0.55) else Color3.fromRGB(84, 76, 140))
 			node.icon.ImageTransparency = if has or open then 0 else 0.62
-			node.ring.Color = if id == selected then C.white elseif has then C.gold elseif open then tone else C.card
-			node.ring.Thickness = if id == selected then 6 else 4
+			local shine = if id == selected then C.white elseif has then tone else nil
+			if node.glow:IsA("UIStroke") then
+				node.glow.Enabled, node.glow.Color = shine ~= nil, shine or C.white
+			else
+				node.glow.Visible, node.glow.ImageColor3 = shine ~= nil, shine or C.white
+			end
 			node.tag.Text = if has then "" else `{node.skill.cost}★`
 			node.tag.TextColor3 = if open and tokens >= node.skill.cost then C.green else C.soft
-			lines[id].BackgroundColor3 = if has then tone elseif open then tone:Lerp(C.ink, 0.4) else C.cardDark
+			lines[id].BackgroundColor3 = if has then tone elseif open then tone:Lerp(C.ink, 0.4) else Color3.fromRGB(70, 62, 128)
 		end
 		panel.info.Text = `{tokens} Star Tokens   {count}/{#Skills.List} learned`
 		local skill = selected and Skills.ById[selected]
@@ -238,7 +260,7 @@ function SkillPanel.start()
 			end
 			iconView = Kit.icon(badge, icon, { size = UDim2.fromScale(0.9, 0.9), pos = UDim2.fromScale(0.05, 0.05) })
 		end
-		badge.BackgroundColor3 = if skill then Skills.Branches[skill.branch].color else C.purple
+		tint(if skill then Skills.Branches[skill.branch].color else C.purple)
 		learn.frame.Visible = skill ~= nil
 		if skill then
 			name.Text = skill.name

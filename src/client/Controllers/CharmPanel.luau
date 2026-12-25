@@ -1,6 +1,7 @@
 -- The charm forge: materials, twelve charms, what they do now and next, forging and wearing.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Charms = require(ReplicatedStorage.Shared.Charms)
+local Art = require(script.Parent.Art)
 local Celebrate = require(script.Parent.Celebrate)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Kit = require(script.Parent.Kit)
@@ -24,12 +25,11 @@ local function levelDots(parent, pos, size, gap)
 	local dots = {}
 	for i = 1, Charms.MAX do
 		local dot = make("Frame", { Name = `Level{i}`, Position = pos + UDim2.fromOffset((i - 1) * gap, 0), Size = UDim2.fromOffset(size, size), ZIndex = 3 }, parent)
-		Kit.corner(dot, size // 2)
-		dots[i] = dot
+		dots[i] = Kit.skin(dot, "fill", { color = C.white, scale = size / 80, shine = size > 12, plain = size // 2 })
 	end
 	return function(level, color)
 		for i, dot in dots do
-			dot.BackgroundColor3 = if i <= level then color else C.ink
+			dot(if i <= level then color else Color3.fromRGB(190, 182, 216))
 		end
 	end
 end
@@ -42,7 +42,7 @@ function CharmPanel.start()
 	local shelf = make("Frame", { Name = "Shelf", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 62) }, body)
 	local amounts = {}
 	for i, material in Charms.Materials do
-		local box = Kit.card(shelf, { name = material.id, color = material.color:Lerp(C.panel, 0.66), size = UDim2.fromOffset(230, 58), pos = UDim2.fromOffset((i - 1) * 242 + 4, 0) })
+		local box = Kit.card(shelf, { name = material.id, piece = "card", color = Kit.pastel(material.color, 0.34), size = UDim2.fromOffset(230, 58), pos = UDim2.fromOffset((i - 1) * 242 + 4, 0) })
 		Kit.icon(box, material.id, { size = UDim2.fromOffset(60, 60), pos = UDim2.fromOffset(2, -3) })
 		amounts[material.id] = Kit.label(box, { name = "Amount", height = 21, align = LEFT, size = UDim2.new(1, -72, 0, 26), pos = UDim2.fromOffset(66, 5) })
 		Kit.label(box, { name = "From", text = material.from, height = 13, font = Kit.Body, stroke = 0, color = C.soft, align = LEFT, size = UDim2.new(1, -72, 0, 18), pos = UDim2.fromOffset(66, 32) })
@@ -53,45 +53,39 @@ function CharmPanel.start()
 	local cards = {}
 	local refresh
 	for order, def in Charms.List do
-		local card = Kit.card(grid, { name = def.id, color = def.color:Lerp(C.panel, 0.58), order = order })
+		local card = Kit.card(grid, { name = def.id, piece = "card", color = Kit.pastel(def.color, 0.36), order = order })
+		if Art.has("glow") then
+			Art.picture(card, "glow", { Size = UDim2.fromOffset(140, 116), Position = UDim2.fromOffset(3, 0) })
+		end
 		Kit.icon(card, `c_{def.id}`, { size = UDim2.fromOffset(100, 100), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, 2) })
 		Kit.label(card, { text = def.name, height = 14, size = UDim2.new(1, -8, 0, 20), pos = UDim2.new(0, 4, 1, -44), z = 3 })
-		local setDots = levelDots(card, UDim2.new(0, 13, 1, -18), 9, 12)
-		local tag = make("Frame", { Name = "Worn", BackgroundColor3 = C.green, Position = UDim2.fromOffset(-6, -6), Size = UDim2.fromOffset(58, 24), Rotation = -8, ZIndex = 4 }, card)
-		Kit.corner(tag, 10)
-		Kit.stroke(tag, 2.4, Kit.deep(C.green, 0.8))
-		Kit.label(tag, { text = "WORN", height = 14, z = 5 })
-		local dot = make("Frame", { Name = "Dot", BackgroundColor3 = C.red, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 6, 0, -6), Size = UDim2.fromOffset(28, 28), ZIndex = 4 }, card)
-		Kit.corner(dot, 14)
-		Kit.stroke(dot, 2.6, C.white)
-		Kit.label(dot, { text = "!", height = 18, z = 5 })
-		local edge = card:FindFirstChildOfClass("UIStroke")
-		local plain = edge.Color
+		local setDots = levelDots(card, UDim2.new(0, 13, 1, -20), 10, 12.2)
+		local tag = Kit.flag(card, { name = "Worn", text = "WORN", color = C.green, pos = UDim2.fromOffset(-6, -6), size = UDim2.fromOffset(62, 27), rotation = -8 })
+		local dot = Kit.dot(card, { pos = UDim2.new(1, -6, 0, 6), z = 4 })
+		local ring = make("Frame", { Name = "Chosen", Size = UDim2.fromScale(1, 1), ZIndex = 0 }, card)
+		Kit.skin(ring, "ring", { color = def.color })
 		make("TextButton", { Name = "Pick", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 6 }, card).Activated:Connect(function()
 			selected = def
 			Sound.play("tab")
 			refresh()
 		end)
 		cards[def.id] = function(profile)
-			setDots(profile.charms[def.id] or 0, def.color:Lerp(C.white, 0.35))
+			setDots(profile.charms[def.id] or 0, def.color)
 			tag.Visible = table.find(profile.worn, def.id) ~= nil
 			dot.Visible = Charms.canForge(profile, def)
-			edge.Color = if selected == def then C.white else plain
-			edge.Thickness = if selected == def then 4 else 2.6
+			ring.Visible = selected == def
 		end
 	end
 	-- the chosen one
 	local side = Kit.card(body, { name = "Side", size = UDim2.fromOffset(326, 464), pos = UDim2.fromOffset(638, 76) })
 	local stand = make("Frame", { Name = "Stand", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 170) }, side)
 	local name = Kit.label(side, { name = "Name", height = 26, size = UDim2.new(1, -20, 0, 32), pos = UDim2.fromOffset(10, 166) })
-	local setDots = levelDots(side, UDim2.fromOffset(52, 204), 18, 23)
+	local setDots = levelDots(side, UDim2.fromOffset(48, 204), 19, 23.4)
 	local now = Kit.label(side, { name = "Now", height = 18, color = C.white, size = UDim2.new(1, -20, 0, 24), pos = UDim2.fromOffset(10, 234) })
 	local nextUp = Kit.label(side, { name = "Next", height = 16, color = C.green, size = UDim2.new(1, -20, 0, 22), pos = UDim2.fromOffset(10, 258) })
 	local prices = {}
 	for i = 1, 2 do
-		local box =
-			make("Frame", { Name = `Price{i}`, BackgroundColor3 = C.ink, BackgroundTransparency = 0.4, Position = UDim2.fromOffset(14 + (i - 1) * 152, 290), Size = UDim2.fromOffset(146, 46) }, side)
-		Kit.corner(box, 14)
+		local box = Kit.card(side, { name = `Price{i}`, color = C.cardDark, pos = UDim2.fromOffset(14 + (i - 1) * 152, 290), size = UDim2.fromOffset(146, 46) })
 		prices[i] = { box = box, icon = nil, label = Kit.label(box, { height = 16, align = LEFT, size = UDim2.new(1, -52, 1, 0), pos = UDim2.fromOffset(48, 0) }) }
 	end
 	local forge = Kit.button(side, {
@@ -143,9 +137,9 @@ function CharmPanel.start()
 				prices[i].icon = Kit.icon(prices[i].box, id, { size = UDim2.fromOffset(48, 48), pos = UDim2.fromOffset(0, -1) })
 			end
 			name.Text = def.name
-			name.TextColor3 = def.color:Lerp(C.white, 0.4)
+			Kit.ink(name, def.color)
 		end
-		setDots(level, def.color:Lerp(C.white, 0.25))
+		setDots(level, def.color)
 		now.Text = if level > 0 then Charms.effect(def, level) else "Not forged yet"
 		local full = level >= Charms.MAX
 		nextUp.Text = if full then "As strong as it gets!" else `{if level > 0 then "Next" else "Gives"}: {Charms.effect(def, level + 1)}`
@@ -154,7 +148,7 @@ function CharmPanel.start()
 			local have = profile.mats[id] or 0
 			prices[i].box.Visible = not full
 			prices[i].label.Text = `{Format.number(math.min(have, 99999))} / {cost[id]}`
-			prices[i].label.TextColor3 = if have >= cost[id] then C.green else C.red:Lerp(C.white, 0.35)
+			Kit.ink(prices[i].label, if have >= cost[id] then C.green else C.red)
 		end
 		forge.set(if full then "Complete" elseif level > 0 then `Improve to {level + 1}` else "Forge", true, if Charms.canForge(profile, def) then C.green else C.grey)
 		local worn = table.find(profile.worn, def.id) ~= nil

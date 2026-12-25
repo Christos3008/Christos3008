@@ -8,6 +8,7 @@ local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local PetModel = require(ReplicatedStorage.Shared.PetModel)
 local Places = require(ReplicatedStorage.Shared.Places)
 local Trips = require(ReplicatedStorage.Shared.Trips)
+local Art = require(script.Parent.Art)
 local Celebrate = require(script.Parent.Celebrate)
 local Kit = require(script.Parent.Kit)
 local Shake = require(script.Parent.Shake)
@@ -60,6 +61,7 @@ local function picture(parent, id, opts)
 		ZIndex = opts.z or 1,
 		ClipsDescendants = true,
 	}, parent)
+	frame:SetAttribute("Ground", "dark")
 	Kit.corner(frame, opts.radius or 12)
 	local top, low = def.sky[1], def.sky[2]
 	if opts.dark then
@@ -86,6 +88,11 @@ local function stars(parent, count, opts) -- three stars in a row, the earned on
 		parent
 	)
 	for i = 1, 3 do
+		if Art.works then
+			local side = opts.side * 1.12
+			Kit.icon(row, "star", { size = UDim2.fromOffset(side, side), pos = UDim2.fromOffset((i - 1) * opts.side, 0), z = opts.z }).ImageColor3 = if i <= count then C.white else rgb(104, 96, 150)
+			continue
+		end
 		Kit.label(row, {
 			name = `Star{i}`,
 			text = "★",
@@ -175,27 +182,36 @@ end
 -- One wish as a line: icon, text, and a tick when the crew grants it.
 local function wishLine(parent, wish, done, opts)
 	local text, icon, color = Trips.wish(wish)
-	local row = make(
-		"Frame",
-		{ Name = "Wish", BackgroundColor3 = if done then rgb(34, 104, 66) else C.ink, BackgroundTransparency = if done then 0.15 else 0.5, Position = opts.pos, Size = opts.size, ZIndex = 2 },
-		parent
-	)
 	local tall = opts.size.Y.Offset
-	Kit.corner(row, tall // 2)
+	local row = Kit.card(
+		parent,
+		{ name = "Wish", piece = if done then "card" else "well", color = if done then Kit.pastel(C.green, 0.5) else C.cardDark, pos = opts.pos, size = opts.size, z = 2, scale = tall / 112 }
+	)
 	Kit.icon(row, icon, { size = UDim2.fromOffset(tall + 6, tall + 6), pos = UDim2.fromOffset(-3, -3), z = 3 })
 	Kit.label(row, {
 		text = text,
 		height = opts.height or 14,
-		color = if done then rgb(190, 255, 190) else color:Lerp(C.white, 0.45),
+		stroke = 0,
+		color = if done then rgb(20, 96, 44) else color,
 		align = LEFT,
 		size = UDim2.new(1, -tall - 32, 1, 0),
 		pos = UDim2.fromOffset(tall + 8, 0),
 		z = 3,
 	})
-	Kit.label(
-		row,
-		{ name = "Tick", text = if done then "✓" else "", height = (opts.height or 14) + 3, color = rgb(210, 255, 190), size = UDim2.fromOffset(20, tall), pos = UDim2.new(1, -24, 0, 0), z = 3 }
-	)
+	if done then
+		local side = tall * 0.84
+		Kit.coin(row, {
+			name = "Tick",
+			color = C.green,
+			size = side,
+			anchor = Vector2.new(1, 0.5),
+			pos = UDim2.new(1, -3, 0.5, 0),
+			z = 3,
+			icon = if Art.works then "check" else nil,
+			text = "✓",
+			fill = 0.62,
+		})
+	end
 	return row
 end
 
@@ -335,10 +351,7 @@ local function drawTrips()
 		local row = Kit.card(holder, { name = `Trip{index}`, size = UDim2.fromOffset(784, 90), pos = UDim2.fromOffset(0, (index - 1) * 97) })
 		picture(row, offer.p, { size = UDim2.fromOffset(132, 78), pos = UDim2.fromOffset(6, 6), z = 2, fov = 24 })
 		if profile.cards[offer.p] == nil and number > 0 then
-			local tag = make("Frame", { Name = "New", BackgroundColor3 = C.pink, Position = UDim2.fromOffset(-6, -6), Size = UDim2.fromOffset(54, 24), Rotation = -8, ZIndex = 5 }, row)
-			Kit.corner(tag, 10)
-			Kit.stroke(tag, 2.4, Kit.deep(C.pink, 0.8))
-			Kit.label(tag, { text = "NEW", height = 15, edge = Kit.deep(C.pink, 0.75), z = 6 })
+			Kit.flag(row, { name = "New", text = "NEW", height = 15, color = C.pink, pos = UDim2.fromOffset(-6, -6), size = UDim2.fromOffset(58, 28), rotation = -8, z = 5 })
 		end
 		Kit.label(row, { name = "Place", text = def.name, height = 19, align = LEFT, size = UDim2.fromOffset(190, 26), pos = UDim2.fromOffset(150, 8), z = 2 })
 		Kit.chip(row, { name = "Clock", icon = "clock", text = Trips.hoursText(offer.h / (if fleet() then Trips.FLEET else 1)), tall = 28, height = 15, pos = UDim2.fromOffset(152, 48), z = 2 })
@@ -450,10 +463,8 @@ local function drawCrew()
 			}).Position =
 				at
 		else
-			local empty = make("Frame", { Name = "Empty", BackgroundColor3 = C.ink, BackgroundTransparency = 0.45, Position = at, Size = UDim2.fromOffset(96, 104) }, holder)
-			Kit.corner(empty, 18)
-			Kit.stroke(empty, 2.6, C.soft).Transparency = 0.55
-			Kit.icon(empty, "paw", { size = UDim2.fromOffset(54, 54), anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromScale(0.5, 0.5) }).ImageColor3 = rgb(96, 84, 150)
+			local empty = Kit.card(holder, { name = "Empty", color = C.cardDark, pos = at, size = UDim2.fromOffset(96, 104) })
+			Kit.icon(empty, "paw", { size = UDim2.fromOffset(54, 54), anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromScale(0.5, 0.5) }).ImageColor3 = rgb(176, 166, 214)
 		end
 	end
 	for i, wish in offer.w do
@@ -577,7 +588,7 @@ local function drawCards()
 	local have = Trips.cards(profile.cards)
 	for i, prize in Trips.PRIZES do
 		local done = have >= prize.cards
-		local card = Kit.card(holder, { name = `Prize{i}`, color = if done then rgb(48, 142, 92) else C.card, size = UDim2.fromOffset(254, 84), pos = UDim2.fromOffset((i - 1) * 265, 2) })
+		local card = Kit.card(holder, { name = `Prize{i}`, color = if done then C.green else C.card, size = UDim2.fromOffset(254, 84), pos = UDim2.fromOffset((i - 1) * 265, 2) })
 		local pet = Kit.petView(card, { id = prize.pet }, { size = UDim2.fromOffset(86, 80), pos = UDim2.fromOffset(4, 0), z = 2 })
 		pet.ImageColor3 = if done then C.white else rgb(190, 184, 224)
 		Kit.label(card, { name = "Pet", text = prize.pet, height = 16, align = LEFT, size = UDim2.new(1, -96, 0, 24), pos = UDim2.fromOffset(92, 12), z = 2 })
@@ -587,14 +598,14 @@ local function drawCards()
 	local scroll = Kit.scroll(holder, { size = UDim2.fromOffset(790, 386), pos = UDim2.fromOffset(-2, 94), cell = UDim2.fromOffset(120, 122), gap = 9 })
 	for index, def in Places.List do
 		local best = profile.cards[def.id]
-		local cell = make(
-			"TextButton",
-			{ Name = def.id, Text = "", AutoButtonColor = false, BackgroundColor3 = if best == 3 then rgb(255, 216, 104) elseif best then PAPER else rgb(58, 50, 112), LayoutOrder = index },
-			scroll
-		)
-		Kit.corner(cell, 14)
-		Kit.stroke(cell, 3, if best == 3 then rgb(150, 86, 20) elseif best then rgb(120, 96, 80) else C.ink)
-		picture(cell, def.id, { size = UDim2.new(1, -12, 0, 76), pos = UDim2.fromOffset(6, 6), radius = 10, dark = not best, z = 2, fov = 26 })
+		local cell = Kit.card(scroll, {
+			name = def.id,
+			class = "TextButton",
+			order = index,
+			piece = if best then "card" else "well",
+			color = if best == 3 then rgb(255, 216, 104) elseif best then PAPER else C.cardDark,
+		})
+		local place = picture(cell, def.id, { size = UDim2.new(1, -12, 0, 76), pos = UDim2.fromOffset(6, 6), radius = 10, dark = not best, z = 2, fov = 26 })
 		local open = profile.bestZone >= Trips.opensAt(index)
 		if best then
 			Kit.label(cell, { name = "Place", text = def.name, height = 13, stroke = 0, color = INK, size = UDim2.new(1, -6, 0, 18), pos = UDim2.fromOffset(3, 83), z = 3 })
@@ -604,7 +615,7 @@ local function drawCards()
 			end)
 		else
 			if open then
-				Kit.label(cell, { name = "Unknown", text = "?", height = 44, stroke = 4, size = UDim2.new(1, 0, 0, 76), pos = UDim2.fromOffset(0, 6), z = 4 })
+				Kit.label(place, { name = "Unknown", text = "?", height = 44, stroke = 4, z = 4 })
 			else
 				Kit.icon(cell, "lock", { size = UDim2.fromOffset(46, 46), anchor = Vector2.new(0.5, 0.5), pos = UDim2.new(0.5, 0, 0, 44), z = 4 })
 			end
@@ -722,8 +733,7 @@ local function reveal(root, info)
 	Kit.tween(cover, { BackgroundTransparency = 0.4 }, TweenInfo.new(0.2))
 	local tone = if info.s == 3 then C.gold else C.blue
 	Kit.rays(cover, tone, { pos = UDim2.fromScale(0.5, 0.48), size = UDim2.fromScale(1.3, 1.3), width = 50 })
-	local card =
-		Kit.window(cover, tone, { Name = "TripBack", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(960, 480), ZIndex = 3, Active = true }, 10)
+	local card = Kit.window(cover, tone, { Name = "TripBack", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(960, 480), ZIndex = 3, Active = true })
 	local scale = make("UIScale", { Scale = 0.6 }, card)
 	Kit.tween(scale, { Scale = 1 }, BACK)
 	Sound.play("chest")
@@ -734,7 +744,7 @@ local function reveal(root, info)
 		height = 34,
 		stroke = 4.4,
 		edge = Kit.deep(tone, 0.82),
-		color = tone:Lerp(C.white, 0.55),
+		color = tone,
 		size = UDim2.new(1, 0, 0, 44),
 		pos = UDim2.fromOffset(0, 12),
 		z = 3,
@@ -742,32 +752,24 @@ local function reveal(root, info)
 	local mail = postcard(card, info.p, { size = UDim2.fromOffset(440, 330), pos = UDim2.fromOffset(250, 242), anchor = Vector2.new(0.5, 0.5), stars = info.s, rotation = -9, z = 3 })
 	Kit.tween(mail, { Rotation = -3 }, TweenInfo.new(0.7, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out))
 	if info.new then
-		local ribbon = make(
-			"Frame",
-			{ Name = "New", BackgroundColor3 = C.pink, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(250, 424), Size = UDim2.fromOffset(330, 42), Rotation = 2, ZIndex = 6 },
-			card
-		)
-		Kit.corner(ribbon, 16)
-		Kit.stroke(ribbon, 3.4, Kit.deep(C.pink, 0.8))
-		Kit.shade(ribbon)
-		Kit.label(ribbon, { text = `New postcard!   +{Format.number(info.gems)} gems`, height = 19, edge = Kit.deep(C.pink, 0.76), z = 7 })
+		Kit.flag(card, {
+			name = "New",
+			text = `New postcard!   +{Format.number(info.gems)} gems`,
+			height = 19,
+			color = C.pink,
+			anchor = Vector2.new(0.5, 0.5),
+			pos = UDim2.fromOffset(250, 424),
+			size = UDim2.fromOffset(330, 46),
+			rotation = 2,
+			z = 6,
+		})
 	end
 	-- the cargo pops out piece by piece
 	local items = cargo(info.l)
 	local wide = if #items == 4 then 2 else 3
 	for i, item in items do
 		local x, y = 720 + ((i - 1) % wide - (wide - 1) / 2) * 148, 115 + (i - 1) // wide * 100
-		local tile = make("Frame", {
-			Name = `Loot{i}`,
-			BackgroundColor3 = C.ink,
-			BackgroundTransparency = 0.5,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(x, y),
-			Size = UDim2.fromOffset(136, 90),
-			ZIndex = 3,
-		}, card)
-		Kit.corner(tile, 18)
-		Kit.rim(tile, 18, 3, tone, 0.4)
+		local tile = Kit.card(card, { name = `Loot{i}`, anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromOffset(x, y), size = UDim2.fromOffset(136, 90), z = 3 })
 		Kit.icon(tile, item[1], { size = UDim2.fromOffset(68, 68), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, -6), z = 4 })
 		Kit.label(tile, { name = "Amount", text = item[2], height = 23, stroke = 3, size = UDim2.new(1, 0, 0, 28), pos = UDim2.new(0, 0, 1, -32), z = 5 })
 		local pop = make("UIScale", { Scale = 0 }, tile)

@@ -26,21 +26,16 @@ function AwardsPanel.start()
 	local rows = {}
 	for order, award in Awards.List do
 		local row = Kit.card(list, { name = award.id, order = order, size = UDim2.new(1, 0, 0, 96) })
-		local badge = Kit.make("Frame", { Name = "Badge", BackgroundColor3 = award.color:Lerp(C.ink, 0.35), Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(72, 72) }, row)
-		Kit.corner(badge, 20)
-		Kit.stroke(badge, 3, Kit.deep(award.color, 0.8))
-		Kit.shade(badge)
+		local badge = Kit.make("Frame", { Name = "Badge", Position = UDim2.fromOffset(12, 11), Size = UDim2.fromOffset(72, 72) }, row)
+		Kit.skin(badge, "tile", { color = award.color, shine = true, scale = 0.42 })
 		Kit.icon(badge, award.icon, { size = UDim2.fromOffset(74, 74), anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromScale(0.5, 0.5) })
 		Kit.label(row, { text = award.name, height = 22, align = LEFT, size = UDim2.fromOffset(260, 26), pos = UDim2.fromOffset(100, 8) })
 		local text = Kit.label(row, { name = "Text", height = 15, font = Kit.Body, stroke = 0, color = C.soft, align = LEFT, size = UDim2.fromOffset(420, 20), pos = UDim2.fromOffset(100, 36) })
 		local bar = Kit.bar(row, { size = UDim2.fromOffset(400, 22), pos = UDim2.fromOffset(100, 62), color = award.color, height = 13 })
 		local medals = {}
 		for tier = 1, 5 do
-			local medal = Kit.make("Frame", { Name = `Medal{tier}`, Position = UDim2.fromOffset(516 + (tier - 1) * 38, 32), Size = UDim2.fromOffset(32, 32) }, row)
-			Kit.corner(medal, 16)
-			Kit.stroke(medal, 2.6, C.ink)
-			Kit.label(medal, { text = tostring(tier), height = 17 })
-			medals[tier] = medal
+			local _, recolor = Kit.coin(row, { name = `Medal{tier}`, color = C.white, text = tostring(tier), size = 36, pos = UDim2.fromOffset(514 + (tier - 1) * 38, 30) })
+			medals[tier] = recolor
 		end
 		local button = Kit.button(row, {
 			name = "Claim",
@@ -66,7 +61,7 @@ function AwardsPanel.start()
 			text.Text = string.format(award.text, Format.number(goal or award.goals[#award.goals]))
 			bar.set(value / (goal or 1), if goal then `{Format.number(value)} / {Format.number(goal)}` else "Complete!")
 			for tier, medal in medals do
-				medal.BackgroundColor3 = if tier <= done then MEDALS[tier] else C.cardDark
+				medal(if tier <= done then MEDALS[tier] else Color3.fromRGB(184, 178, 208))
 			end
 			if goal then
 				local ready = value >= goal

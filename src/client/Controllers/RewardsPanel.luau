@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
+local Art = require(script.Parent.Art)
 local Kit = require(script.Parent.Kit)
 local State = require(script.Parent.State)
 
@@ -24,15 +25,11 @@ local function prizeTile(parent, reward, size, pos, onClick)
 	tile.label.Position = UDim2.new(0, 0, 1, -34)
 	tile.label.Size = UDim2.new(1, 0, 0, 24)
 	tile.label.ZIndex = 4
-	local seal = Kit.make(
-		"Frame",
-		{ Name = "Seal", BackgroundColor3 = C.green, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -6), Size = UDim2.fromOffset(46, 46), Visible = false, ZIndex = 5 },
-		frame
+	local seal = Kit.coin(
+		frame,
+		{ name = "Seal", color = C.green, size = 50, anchor = Vector2.new(0.5, 0.5), pos = UDim2.new(0.5, 0, 0.5, -6), z = 5, icon = if Art.works then "check" else nil, text = "✓", fill = 0.6 }
 	)
-	Kit.corner(seal, 23)
-	Kit.stroke(seal, 3, Kit.deep(C.green, 0.8))
-	Kit.shade(seal)
-	Kit.label(seal, { text = "✓", height = 32 })
+	seal.Visible = false
 	return function(title, text, state)
 		top.Text = title
 		tile.set(text, true, if state == "ready" then C.green elseif state == "done" then C.cardDark else C.card)

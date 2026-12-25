@@ -168,15 +168,10 @@ local function reel(tier)
 		Size = UDim2.fromScale(1.2, 1.2),
 		ZIndex = 1,
 	}, root)
-	local back =
-		Kit.make("Frame", { Name = "Bar", BackgroundColor3 = Color3.fromRGB(28, 92, 170), Position = UDim2.fromOffset(20, 44), Size = UDim2.fromOffset(WIDTH, 58), ClipsDescendants = false }, holder)
-	Kit.corner(back, 24)
-	Kit.stroke(back, 5, Kit.deep(C.blue, 0.8))
-	Kit.shade(back, Color3.fromRGB(150, 190, 235))
+	local back = Kit.glass(holder, { name = "Bar", edge = C.blue, pos = UDim2.fromOffset(20, 44), size = UDim2.fromOffset(WIDTH, 58), scale = 58 / 76 })
 	local size = math.clamp(0.34 - hard * 0.07 + rod * 0.012, 0.16, 0.4)
-	local zone = Kit.make("Frame", { Name = "Zone", BackgroundColor3 = C.green, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(size, 0, 1, -10) }, back)
-	Kit.corner(zone, 19)
-	Kit.stroke(zone, 3, C.white)
+	local zone = Kit.make("Frame", { Name = "Zone", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(size, 0, 1, -8) }, back)
+	local tint = Kit.skin(zone, "fill", { color = C.green, shine = true, scale = 50 / 80, plain = 19 })
 	local icon = Kit.icon(back, "fish", { size = UDim2.fromOffset(64, 64), anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromScale(0.5, 0.5), z = 5 })
 	local meter = Kit.bar(holder, { size = UDim2.fromOffset(WIDTH, 22), pos = UDim2.fromOffset(20, 112), color = color, height = 13 })
 	Kit.label(
@@ -229,7 +224,7 @@ local function reel(tier)
 		end
 		progress += if inside then dt / (1.9 + hard * 1.5) else -dt * hard * 0.2
 		zone.Position = UDim2.fromScale(at, 0.5)
-		zone.BackgroundColor3 = if inside then C.green else C.gold
+		tint(if inside then C.green else C.gold)
 		icon.Position = UDim2.new(fishAt, 0, 0.5, math.sin(clock * 9) * 3)
 		icon.Rotation = math.sin(clock * 11) * (if inside then 14 else 5)
 		meter.set(math.clamp(progress, 0, 1), "")
@@ -287,31 +282,30 @@ local function showCatch(catch)
 	local card = Kit.window(root, color, { Name = "Catch", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(330, 236), ZIndex = 6 })
 	local scale = Kit.make("UIScale", { Scale = 0.4 }, card)
 	Celebrate.modelView(card, Fish.build(def.name), { pos = UDim2.new(0.5, 0, 0, 84), size = UDim2.fromOffset(300, 170), from = FishPanel.angle(def), far = 1.75, z = 3 })
-	Kit.label(card, { name = "Title", text = def.name, height = 26, stroke = 4, color = color:Lerp(C.white, 0.4), size = UDim2.new(1, 0, 0, 32), pos = UDim2.fromOffset(0, 146), z = 4 })
+	Kit.label(card, { name = "Title", text = def.name, height = 26, stroke = 4, color = color, size = UDim2.new(1, 0, 0, 32), pos = UDim2.fromOffset(0, 146), z = 4 })
 	Kit.label(card, { name = "Weight", text = `{Fish.Tiers[def.tier]}   {Fish.kgText(catch.kg)}`, height = 17, size = UDim2.new(1, 0, 0, 22), pos = UDim2.fromOffset(0, 178), z = 4 })
 	Kit.label(card, {
 		name = "Pay",
 		text = `+{Format.number(catch.pearls)} pearls{if catch.gems > 0 then `   +{catch.gems} gems` else ""}`,
 		height = 18,
-		color = Color3.fromRGB(255, 226, 240),
+		color = C.pink,
 		size = UDim2.new(1, 0, 0, 24),
-		pos = UDim2.fromOffset(0, 201),
+		pos = UDim2.fromOffset(0, 200),
 		z = 4,
 	})
 	local tag = if catch.trophy then "TROPHY!" elseif catch.new then "NEW!" elseif catch.record then "RECORD!" else nil
 	if tag then
-		local flag = Kit.make("Frame", {
-			Name = "Tag",
-			BackgroundColor3 = if catch.trophy then C.gold else C.red,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(1, -28, 0, 8),
-			Size = UDim2.fromOffset(112, 36),
-			Rotation = 12,
-			ZIndex = 7,
-		}, card)
-		Kit.corner(flag, 14)
-		Kit.stroke(flag, 3.5, C.ink)
-		Kit.label(flag, { text = tag, height = 20 })
+		Kit.flag(card, {
+			name = "Tag",
+			text = tag,
+			height = 20,
+			color = if catch.trophy then C.gold else C.red,
+			anchor = Vector2.new(0.5, 0.5),
+			pos = UDim2.new(1, -28, 0, 8),
+			size = UDim2.fromOffset(118, 42),
+			rotation = 12,
+			z = 7,
+		})
 	end
 	Kit.tween(scale, { Scale = 1 }, TweenInfo.new(0.32, Enum.EasingStyle.Back))
 	Sound.play(if def.tier >= 4 then "epic" elseif catch.new or catch.trophy then "good" else "pop")
@@ -343,17 +337,7 @@ function Fishing.start()
 	root = Kit.screen("Fishing", 4, 580)
 	tile = Kit.tile(root, { name = "Fish", icon = "fish", color = C.blue, side = 74, anchor = Vector2.new(1, 0.5), pos = UDim2.new(1, 120, 0.66, -92), onClick = Fishing.cast })
 	tile.Visible = false
-	strip = Kit.make("Frame", {
-		Name = "Strip",
-		BackgroundColor3 = C.ink,
-		BackgroundTransparency = 0.25,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.66),
-		Size = UDim2.fromOffset(560, 62),
-		Visible = false,
-	}, root)
-	Kit.corner(strip, 24)
-	Kit.stroke(strip, 3, Kit.deep(C.blue, 0.5))
+	strip = Kit.glass(root, { name = "Strip", edge = C.blue, anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromScale(0.5, 0.66), size = UDim2.fromOffset(560, 62), visible = false })
 	Kit.label(strip, { name = "Text", height = 19, align = Enum.TextXAlignment.Left, size = UDim2.new(1, -300, 1, 0), pos = UDim2.fromOffset(20, 0) })
 	local auto
 	auto = Kit.button(strip, {

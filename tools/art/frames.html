@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf8><script type=module>
+import { FRAMES } from './frames.js';
+window.names = Object.keys(FRAMES);
+window.slices = Object.fromEntries(Object.entries(FRAMES).map(([n, f]) => [n, { slice: f.slice, alone: f.alone }]));
+window.shoot = (name) => { const { w, h, draw } = FRAMES[name]; const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return [c.toDataURL('image/png')]; };
+window.ready = 1;
+</script>

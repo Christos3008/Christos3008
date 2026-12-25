@@ -118,10 +118,8 @@ end
 
 -- the invitation, shown everywhere while the rift is open ---------------------------------
 local function invitation()
-	local card = make("Frame", { Name = "RiftOpen", BackgroundColor3 = Kit.deep(VIOLET, 0.62), Size = UDim2.fromOffset(540, 78), LayoutOrder = 0, Visible = false }, Hud.stack)
-	Kit.corner(card, 24)
-	Kit.stroke(card, 3.4, VIOLET)
-	Kit.shade(card)
+	local card = Kit.card(Hud.stack, { name = "RiftOpen", color = VIOLET, size = UDim2.fromOffset(540, 78), scale = 0.6 })
+	card.Visible = false
 	Kit.glint(card, 24)
 	local icon = Kit.icon(card, "swirl", { size = UDim2.fromOffset(92, 92), pos = UDim2.fromOffset(-14, -10), z = 3 })
 	Kit.label(card, { name = "Title", text = "A RIFT HAS OPENED!", height = 24, align = LEFT, color = rgb(236, 206, 255), size = UDim2.fromOffset(290, 30), pos = UDim2.fromOffset(84, 9), z = 3 })
@@ -149,10 +147,7 @@ end
 
 -- waves, time and hearts while inside -------------------------------------------------------
 local function panel()
-	local card =
-		make("Frame", { Name = "RaidPanel", BackgroundColor3 = Kit.deep(VIOLET, 0.8), BackgroundTransparency = 0.12, Size = UDim2.fromOffset(520, 92), LayoutOrder = 0, Visible = false }, Hud.stack)
-	Kit.corner(card, 24)
-	Kit.stroke(card, 3.4, VIOLET)
+	local card = Kit.glass(Hud.stack, { name = "RaidPanel", edge = VIOLET, size = UDim2.fromOffset(520, 92), visible = false })
 	local title = Kit.label(card, { name = "Title", height = 24, align = LEFT, color = rgb(236, 206, 255), size = UDim2.fromOffset(300, 30), pos = UDim2.fromOffset(20, 7), z = 2 })
 	local timer = Kit.label(card, { name = "Time", height = 24, color = C.gold, align = Enum.TextXAlignment.Right, size = UDim2.fromOffset(130, 30), pos = UDim2.new(1, -230, 0, 7), z = 2 })
 	local pips = {}
@@ -160,12 +155,11 @@ local function panel()
 		local boss = i > Raid.WAVES
 		local pip =
 			make("Frame", { Name = `Pip{i}`, Position = UDim2.fromOffset(20 + (i - 1) * 34, if boss then 47 else 51), Size = UDim2.fromOffset(if boss then 36 else 28, if boss then 26 else 18) }, card)
-		Kit.corner(pip, 9)
-		Kit.stroke(pip, 2.4, C.ink)
+		local recolor = Kit.skin(pip, "btn", { color = C.white, shine = true, scale = pip.Size.Y.Offset / 103, plain = 9 })
 		if boss then
 			Kit.icon(pip, "crown", { size = UDim2.fromOffset(34, 34), anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromScale(0.5, 0.45), z = 3 })
 		end
-		pips[i] = pip
+		pips[i] = recolor
 	end
 	local hearts = {}
 	for i = 1, Raid.HEARTS do
@@ -193,7 +187,7 @@ local function panel()
 			else `Wave {math.max(1, wave)} of {Raid.WAVES}`
 		timer.Text = left
 		for i, pip in pips do
-			pip.BackgroundColor3 = if i < wave then C.green elseif i == wave and phase == "fight" then C.gold else Kit.deep(VIOLET, 0.5)
+			pip(if i < wave then C.green elseif i == wave and phase == "fight" then C.gold else Kit.deep(VIOLET, 0.35))
 		end
 		local count = player:GetAttribute("RaidHearts") or 0
 		for i, heart in hearts do

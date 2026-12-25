@@ -57,7 +57,7 @@ local function islands()
 		local list = Kit.scroll(holder, { gap = 10 })
 		for index = (world - 1) * Config.PER_WORLD + 1, world * Config.PER_WORLD do
 			local zone = Config.Zones[index]
-			local row = Kit.card(list, { name = `Island{index}`, size = UDim2.new(1, 0, 0, 92), order = index, color = zone.color:Lerp(C.ink, 0.42) })
+			local row = Kit.card(list, { name = `Island{index}`, size = UDim2.new(1, 0, 0, 92), order = index, piece = "card", color = Kit.pastel(zone.accent:Lerp(zone.color, 0.35), 0.5) })
 			local badge = Kit.card(row, { size = UDim2.fromOffset(60, 60), pos = UDim2.fromOffset(12, 16), color = zone.accent })
 			Kit.label(badge, { text = tostring(index), height = 30 })
 			Kit.label(row, { text = zone.name, height = 24, size = UDim2.fromOffset(340, 28), pos = UDim2.fromOffset(88, 8), align = LEFT })
@@ -129,10 +129,8 @@ local function upgrades()
 	local tiles = {}
 	for index, def in Config.Upgrades do
 		local card = Kit.card(list, { order = index })
-		local plate = Kit.make("Frame", { BackgroundColor3 = TONES[(index - 1) % #TONES + 1], Size = UDim2.fromOffset(58, 58), Position = UDim2.fromOffset(10, 10) }, card)
-		Kit.corner(plate, 16)
-		Kit.stroke(plate, 3)
-		Kit.shade(plate)
+		local plate = Kit.make("Frame", { Name = "Plate", Size = UDim2.fromOffset(60, 60), Position = UDim2.fromOffset(10, 9) }, card)
+		Kit.skin(plate, "tile", { color = TONES[(index - 1) % #TONES + 1], shine = true, scale = 0.36 })
 		Kit.icon(plate, def.icon, { size = UDim2.fromScale(1, 1) })
 		Kit.label(card, { text = def.name, height = 19, size = UDim2.new(1, -84, 0, 24), pos = UDim2.fromOffset(78, 12), align = LEFT })
 		Kit.label(card, { text = def.text, height = 15, font = Kit.Body, color = C.soft, stroke = 0, size = UDim2.new(1, -84, 0, 20), pos = UDim2.fromOffset(78, 38), align = LEFT })
@@ -178,7 +176,7 @@ local function rebirth()
 	local headline = Kit.label(panel.body, { height = 34, stroke = 3, size = UDim2.new(1, 0, 0, 42), pos = UDim2.fromOffset(0, 138) })
 	local reward = Kit.label(panel.body, { height = 20, color = C.gold, size = UDim2.new(1, 0, 0, 28), pos = UDim2.fromOffset(0, 180) })
 	for i, entry in { { "You lose", `Coins, foundry, newest {Config.Rebirth.LOSES} islands`, C.red }, { "You keep", "Pets, gems, upgrades, skills", C.green } } do
-		local card = Kit.card(panel.body, { color = entry[3]:Lerp(C.ink, 0.35), size = UDim2.new(0.5, -8, 0, 66), pos = UDim2.new((i - 1) * 0.5, (i - 1) * 8, 0, 218) })
+		local card = Kit.card(panel.body, { piece = "card", color = Kit.pastel(entry[3], 0.32), size = UDim2.new(0.5, -8, 0, 66), pos = UDim2.new((i - 1) * 0.5, (i - 1) * 8, 0, 218) })
 		Kit.label(card, { text = entry[1], height = 18, size = UDim2.new(1, 0, 0, 28), pos = UDim2.fromOffset(0, 6) })
 		Kit.label(card, { text = entry[2], height = 14, font = Kit.Body, stroke = 0, size = UDim2.new(1, 0, 0, 24), pos = UDim2.fromOffset(0, 34) })
 	end
@@ -429,18 +427,7 @@ local function settings()
 		end
 	end
 	Kit.label(panel.body, { text = "Have a code?", height = 20, size = UDim2.new(1, 0, 0, 28), pos = UDim2.new(0, 4, 1, -90), align = LEFT })
-	local box = Kit.make("TextBox", {
-		BackgroundColor3 = C.ink,
-		Text = "",
-		PlaceholderText = "Type it here",
-		TextColor3 = C.white,
-		FontFace = Kit.Title,
-		TextSize = 22,
-		ClearTextOnFocus = false,
-		Size = UDim2.new(1, -170, 0, 52),
-		Position = UDim2.new(0, 0, 1, -56),
-	}, panel.body)
-	Kit.corner(box, 12)
+	local box = Kit.field(panel.body, { hint = "Type it here", size = UDim2.new(1, -170, 0, 52), pos = UDim2.new(0, 0, 1, -56) })
 	Kit.button(panel.body, {
 		text = "Redeem",
 		color = C.green,

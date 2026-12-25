@@ -9,6 +9,7 @@ for _, child in Controllers:GetChildren() do
 		table.insert(loaded, { name = child.Name, module = require(child) })
 	end
 end
+require(Controllers.Art).load() -- the pictures of the interface, before anything is built with them
 State.waitUntilReady()
 for _, entry in loaded do
 	if entry.module.start then

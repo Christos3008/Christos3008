@@ -30,7 +30,8 @@ local function log(holder, world)
 		if def.world == world then
 			local entry = profile.fish[def.name]
 			local color = FishPanel.color(def.tier)
-			local card = Kit.card(list, { name = def.name, order = def.tier * 1000 + def.order, color = if entry then color:Lerp(C.ink, 0.45) else C.cardDark })
+			local card =
+				Kit.card(list, { name = def.name, order = def.tier * 1000 + def.order, piece = if entry then "card" else "well", color = if entry then Kit.pastel(color, 0.42) else C.cardDark })
 			local model = Fish.build(def.name)
 			if not entry then
 				for _, part in model:GetChildren() do
@@ -69,9 +70,7 @@ local function rods(holder)
 	for index, rod in Fish.Rods do
 		local owned, next_ = index <= profile.rod, index == profile.rod + 1
 		local card = Kit.card(list, { name = `Rod{index}`, order = index, color = if index == profile.rod then C.green else C.card })
-		local box = Kit.make("Frame", { Name = "Swatch", BackgroundColor3 = rod.tip:Lerp(C.ink, 0.6), Size = UDim2.new(1, -20, 0, 76), Position = UDim2.fromOffset(10, 32) }, card)
-		Kit.corner(box, 14)
-		Kit.shade(box)
+		local box = Kit.stand(card, { color = rod.tip:Lerp(C.ink, 0.2), size = UDim2.new(1, -20, 0, 76), pos = UDim2.fromOffset(10, 32) })
 		Celebrate.modelView(box, Fish.buildRod(index), { pos = UDim2.fromScale(0.5, 0.5), size = UDim2.fromScale(1, 1.4), from = Vector3.new(-1, 0.35, 0.1), far = 1.25, z = 2 })
 		Kit.label(card, { text = rod.name, height = 19, size = UDim2.new(1, -8, 0, 24), pos = UDim2.fromOffset(4, 5) })
 		Kit.label(card, {

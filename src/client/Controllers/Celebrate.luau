@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Awards = require(ReplicatedStorage.Shared.Awards)
 local Boards = require(ReplicatedStorage.Shared.Boards)
+local Art = require(script.Parent.Art)
 local Kit = require(script.Parent.Kit)
 local Shake = require(script.Parent.Shake)
 local Sound = require(script.Parent.Sound)
@@ -65,26 +66,25 @@ local function play(show)
 	local rays = Kit.rays(holder, color, { pos = at, size = UDim2.fromScale(1.05, 1.05), width = 46 })
 	local group = make("Frame", { Name = "Banner", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(760, 200), ZIndex = 3 }, holder)
 	local scale = make("UIScale", { Scale = 0.3 }, group)
-	for side = -1, 1, 2 do -- ribbon tails
-		local tail = make("Frame", {
-			Name = "Tail",
-			BackgroundColor3 = Kit.deep(color, 0.45),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, side * 330, 0.5, 18),
-			Size = UDim2.fromOffset(150, 62),
-			Rotation = side * 5,
-			ZIndex = 1,
-		}, group)
-		Kit.corner(tail, 12)
-		Kit.stroke(tail, 4, Kit.deep(color, 0.84))
+	if not Art.works then
+		for side = -1, 1, 2 do -- ribbon tails
+			local tail = make("Frame", {
+				Name = "Tail",
+				BackgroundColor3 = Kit.deep(color, 0.45),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, side * 330, 0.5, 18),
+				Size = UDim2.fromOffset(150, 62),
+				Rotation = side * 5,
+				ZIndex = 1,
+			}, group)
+			Kit.corner(tail, 12)
+			Kit.stroke(tail, 4, Kit.deep(color, 0.84))
+		end
 	end
-	local ribbon =
-		make("Frame", { Name = "Ribbon", BackgroundColor3 = color, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(640, 88), ZIndex = 2 }, group)
-	Kit.corner(ribbon, 26)
-	Kit.stroke(ribbon, 5, Kit.deep(color, 0.84))
-	Kit.shade(ribbon, Color3.fromRGB(196, 170, 224))
-	Kit.rim(ribbon, 26, 5, nil, 0.3)
-	Kit.glint(ribbon, 26)
+	local ribbon = make("Frame", { Name = "Ribbon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(640, 88), ZIndex = 2 }, group)
+	ribbon:SetAttribute("Ground", "color")
+	Kit.skin(ribbon, "ribbon", { color = color, scale = 1.02 })
+	Kit.glint(ribbon, 16)
 	Kit.label(
 		group,
 		{ name = "Top", text = show.top, height = 26, stroke = 4, edge = Kit.deep(color, 0.84), color = color:Lerp(C.white, 0.6), size = UDim2.new(1, 0, 0, 34), pos = UDim2.fromOffset(0, 14), z = 4 }

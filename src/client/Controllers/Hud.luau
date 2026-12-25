@@ -9,6 +9,7 @@ local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Skills = require(ReplicatedStorage.Shared.Skills)
 local StarPass = require(ReplicatedStorage.Shared.StarPass)
+local Art = require(script.Parent.Art)
 local AwardsPanel = require(script.Parent.AwardsPanel)
 local CharmPanel = require(script.Parent.CharmPanel)
 local Expeditions = require(script.Parent.Expeditions)
@@ -29,10 +30,7 @@ Hud.stack = make("Frame", { Name = "Feed", BackgroundTransparency = 1, AnchorPoi
 make("UIListLayout", { Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, Hud.stack)
 
 local function currency(parent, icon, color, order, onPlus)
-	local pill = make("Frame", { Name = icon, BackgroundColor3 = Kit.deep(color, 0.78), BackgroundTransparency = 0.08, Size = UDim2.fromOffset(196, 44), LayoutOrder = order }, parent)
-	Kit.corner(pill, 22)
-	Kit.stroke(pill, 3, Kit.deep(color, 0.9))
-	Kit.rim(pill, 22, 3, color, 0.15)
+	local pill = Kit.glass(parent, { name = icon, edge = color, size = UDim2.fromOffset(196, 44), order = order, scale = 44 / 76 })
 	Kit.icon(pill, icon, { size = UDim2.fromOffset(64, 64), pos = UDim2.fromOffset(-18, -11), rotation = -6, z = 3 })
 	if onPlus then
 		Kit.button(pill, {
@@ -247,7 +245,7 @@ function Hud.start()
 			local _, dot = Kit.tile(menu, { name = name, text = entry[4], icon = entry[2], color = entry[3], order = index, onClick = open })
 			dots[name] = { dot }
 		else
-			local card = Kit.card(shelf, { name = name, color = entry[3]:Lerp(C.panel, 0.55), order = index })
+			local card = Kit.card(shelf, { name = name, piece = "card", color = Kit.pastel(entry[3], 0.3), order = index })
 			local tile, dot = Kit.tile(card, {
 				name = "Open",
 				text = entry[4],
@@ -288,16 +286,8 @@ function Hud.start()
 	-- right column: quest, events, potions
 	local right = make("Frame", { Name = "Right", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 66), Size = UDim2.fromOffset(290, 420) }, root)
 	make("UIListLayout", { Padding = UDim.new(0, 9), HorizontalAlignment = Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }, right)
-	local quest =
-		make("TextButton", { Name = "Quest", Text = "", AutoButtonColor = false, BackgroundColor3 = C.ink, BackgroundTransparency = 0.22, Size = UDim2.fromOffset(290, 118), LayoutOrder = 1 }, right)
-	Kit.corner(quest, 20)
-	local questStroke = Kit.stroke(quest, 3, C.gold)
-	make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0, 0.55) }, questStroke)
-	local flag = make("Frame", { Name = "Flag", BackgroundColor3 = C.gold, Position = UDim2.fromOffset(28, -9), Size = UDim2.fromOffset(88, 24), ZIndex = 2 }, quest)
-	Kit.corner(flag, 10)
-	Kit.stroke(flag, 2.6, Kit.deep(C.gold, 0.82))
-	Kit.shade(flag)
-	Kit.label(flag, { text = "QUEST", height = 16, edge = Kit.deep(C.gold, 0.78), z = 2 })
+	local quest, questEdge = Kit.glass(right, { name = "Quest", class = "TextButton", edge = C.gold, size = UDim2.fromOffset(290, 118), order = 1 })
+	Kit.flag(quest, { text = "QUEST", color = C.gold, height = 15, size = UDim2.fromOffset(92, 28), pos = UDim2.fromOffset(28, -11), z = 2 })
 	Kit.icon(quest, "book", { size = UDim2.fromOffset(48, 48), pos = UDim2.fromOffset(-14, -18), rotation = -10, z = 3 })
 	local questReward = Kit.label(quest, { height = 18, color = rgb(150, 224, 255), size = UDim2.new(1, -52, 0, 22), pos = UDim2.fromOffset(12, 5), align = Enum.TextXAlignment.Right })
 	Kit.icon(quest, "gem", { size = UDim2.fromOffset(28, 28), pos = UDim2.new(1, -36, 0, 2), z = 3 })
@@ -314,11 +304,7 @@ function Hud.start()
 		valign = Enum.TextYAlignment.Top,
 	})
 	local questBar = Kit.bar(quest, { size = UDim2.new(1, -66, 0, 24), pos = UDim2.new(0, 14, 1, -33), color = C.green })
-	local go = make("Frame", { Name = "Go", BackgroundColor3 = C.green, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -6), Size = UDim2.fromOffset(32, 32), ZIndex = 3 }, quest)
-	Kit.corner(go, 16)
-	Kit.stroke(go, 2.6, Kit.deep(C.green, 0.8))
-	Kit.shade(go)
-	Kit.icon(go, "arrow", { size = UDim2.fromOffset(24, 24), anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromScale(0.5, 0.5), rotation = 90, z = 4 })
+	Kit.coin(quest, { name = "Go", color = C.green, size = 34, anchor = Vector2.new(1, 1), pos = UDim2.new(1, -11, 1, -6), z = 3, icon = if Art.works then "next" else "arrow", fill = 0.6 })
 	local questScale = make("UIScale", {}, quest)
 	quest.Activated:Connect(function()
 		local def = Config.MainQuests[State.profile.main]
@@ -351,8 +337,7 @@ function Hud.start()
 		questHint.Text = def.hint or "Keep going, you're getting stronger!"
 		questReward.Text = `+{Format.number(def.gems)}`
 		questBar.set(State.profile.mainProgress / def.goal, if done then "TAP TO CLAIM!" else `{Format.number(State.profile.mainProgress)} / {Format.number(def.goal)}`)
-		questStroke.Color = if done then C.green else C.gold
-		quest.BackgroundColor3 = if done then Kit.deep(C.green, 0.62) else C.ink
+		questEdge(if done then C.green else C.gold)
 		if done and not wasDone then
 			questScale.Scale = 1.12
 			Kit.tween(questScale, { Scale = 1 }, TweenInfo.new(0.5, Enum.EasingStyle.Elastic))
@@ -363,19 +348,19 @@ function Hud.start()
 
 	-- things going on right now: small pills that only show when they matter
 	local function eventRow(name, order, icon, onClick)
-		local row, label, set = Kit.chip(right, { name = name, icon = icon, order = order, tall = 34 })
+		local row, label, set, edge = Kit.chip(right, { name = name, icon = icon, order = order, tall = 34 })
 		if onClick then
 			make("TextButton", { Name = "Tap", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4 }, row).Activated:Connect(onClick)
 		end
-		return row, label, set
+		return row, label, set, edge
 	end
-	local meteorRow, _, meteorText = eventRow("Meteor", 2, "meteor", function()
+	local _, _, meteorText, meteorEdge = eventRow("Meteor", 2, "meteor", function()
 		State.fire("Teleport", "meteor")
 	end)
-	local boatRow, _, boatText = eventRow("Boat", 3, "boat", function()
+	local boatRow, _, boatText, boatEdge = eventRow("Boat", 3, "boat", function()
 		Kit.panels.Trips.open()
 	end)
-	boatRow.BackgroundColor3 = Kit.deep(C.green, 0.45)
+	boatEdge(C.green)
 	local weatherRow, _, weatherText = eventRow("Weather", 4, "island")
 	local luckRow, _, luckText = eventRow("Luck", 5, "clover")
 	local coinsRow, _, coinsText = eventRow("Coins", 6, "coin")
@@ -397,13 +382,7 @@ function Hud.start()
 	local flasks = { coins = { "potionCoins", C.gold }, luck = { "potionLuck", C.green }, power = { "potionPower", C.red } }
 	for order, id in { "coins", "luck", "power" } do
 		local tone = flasks[id][2]
-		local tile = make(
-			"TextButton",
-			{ Name = id, Text = "", AutoButtonColor = false, BackgroundColor3 = Kit.deep(tone, 0.72), BackgroundTransparency = 0.18, Size = UDim2.fromOffset(62, 58), LayoutOrder = order },
-			potionRow
-		)
-		Kit.corner(tile, 18)
-		local edge = Kit.stroke(tile, 2.6, tone)
+		local tile, edge, fade = Kit.glass(potionRow, { name = id, class = "TextButton", edge = tone, size = UDim2.fromOffset(62, 58), order = order })
 		Kit.icon(tile, flasks[id][1], { size = UDim2.fromOffset(54, 54), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, -8), z = 2 })
 		local label = Kit.label(tile, { height = 16, stroke = 3, size = UDim2.new(1, 10, 0, 20), pos = UDim2.new(0, -5, 1, -20), z = 3 })
 		tile.Activated:Connect(function()
@@ -412,8 +391,8 @@ function Hud.start()
 		potionTiles[id] = function(left, owned)
 			label.Text = if left > 0 then Format.time(left) else `x{owned}`
 			label.TextColor3 = if left > 0 then rgb(170, 255, 150) else C.white
-			edge.Color = if left > 0 then C.white else tone
-			tile.BackgroundTransparency = if owned > 0 or left > 0 then 0.18 else 0.6
+			edge(if left > 0 then C.white else tone)
+			fade(if owned > 0 or left > 0 then 0 else 0.5)
 		end
 	end
 
@@ -429,19 +408,22 @@ function Hud.start()
 	feed.Parent = root
 	local count = 10
 	local live = {}
-	local STYLES = { good = { C.green, "✓" }, bad = { C.red, "!" }, epic = { C.gold, "★" } }
+	local STYLES = { good = { C.green, "✓", "check" }, bad = { C.red, "!", "close" }, epic = { C.gold, "★", "star" } }
 	function Hud.notify(text, style)
 		count += 1
-		local look = STYLES[style] or { C.blue, "i" }
+		local look = STYLES[style] or { C.blue, "i", "bell" }
 		local color = look[1]
 		local width = math.clamp(96 + (utf8.len(text) or #text) * 10, 220, 620)
-		local row = make("Frame", { Name = "Note", BackgroundColor3 = Kit.deep(color, 0.8), BackgroundTransparency = 0.1, Size = UDim2.fromOffset(width, 42), LayoutOrder = count }, feed)
-		Kit.corner(row, 21)
-		Kit.stroke(row, 2.6, color)
-		local badge = make("Frame", { Name = "Sign", BackgroundColor3 = color, Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(30, 30) }, row)
-		Kit.corner(badge, 15)
-		Kit.shade(badge)
-		Kit.label(badge, { text = look[2], height = 20, edge = Kit.deep(color, 0.75) })
+		local row = Kit.glass(feed, { name = "Note", edge = color, size = UDim2.fromOffset(width, 42), order = count, scale = 42 / 76 })
+		Kit.coin(row, {
+			name = "Sign",
+			color = color,
+			size = 34,
+			pos = UDim2.fromOffset(4, 4),
+			icon = if Art.works then look[3] else nil,
+			text = look[2],
+			fill = if style == "epic" or not STYLES[style] then 0.84 else 0.56,
+		})
 		Kit.label(row, { name = "Text", text = text, height = 19, color = color:Lerp(C.white, 0.62), size = UDim2.new(1, -62, 1, -8), pos = UDim2.fromOffset(46, 4) }).TextScaled = width >= 620
 		local scale = make("UIScale", { Scale = 0.5 }, row)
 		Kit.tween(scale, { Scale = 1 })
@@ -487,10 +469,10 @@ function Hud.start()
 		local ends = workspace:GetAttribute("MeteorEnds") or 0
 		if ends > now then
 			meteorText(`Meteor attack! {Format.time(ends - now)}`)
-			meteorRow.BackgroundColor3 = C.red
+			meteorEdge(C.red)
 		else
 			meteorText(`Titan Meteor {Format.time((workspace:GetAttribute("NextMeteor") or now) - now)}`)
-			meteorRow.BackgroundColor3 = C.ink
+			meteorEdge(nil)
 		end
 		local boats = Expeditions.ready()
 		if boats > 0 and not boatRow.Visible then

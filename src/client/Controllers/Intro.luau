@@ -49,6 +49,7 @@ function Intro.start()
 		height = 56,
 		radius = 34,
 		glint = true,
+		piece = "hero",
 		color = C.green,
 		size = UDim2.fromOffset(330, 104),
 		anchor = Vector2.new(0.5, 0.5),

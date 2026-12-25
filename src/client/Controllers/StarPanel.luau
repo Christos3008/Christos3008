@@ -5,6 +5,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local StarPass = require(ReplicatedStorage.Shared.StarPass)
 local Styles = require(ReplicatedStorage.Shared.Styles)
+local Art = require(script.Parent.Art)
 local Kit = require(script.Parent.Kit)
 local State = require(script.Parent.State)
 local StorePanel = require(script.Parent.StorePanel)
@@ -18,7 +19,7 @@ local POTION_ICONS = { coins = "potionCoins", luck = "potionLuck", power = "poti
 
 local function rewardCard(parent, reward, x, y, gold, state)
 	local card = Kit.card(parent, {
-		color = if state == "claimed" then C.cardDark elseif gold then C.gold:Lerp(C.ink, 0.12) else C.card,
+		color = if state == "claimed" then C.cardDark elseif gold then C.gold else C.card,
 		size = UDim2.fromOffset(CELL, 142),
 		pos = UDim2.fromOffset(x, y),
 	})
@@ -41,16 +42,19 @@ local function rewardCard(parent, reward, x, y, gold, state)
 	end
 	Kit.label(card, { text = text, height = if #text > 13 then 13 else 16, wrap = true, size = UDim2.new(1, -6, 0, 32), pos = UDim2.new(0, 3, 1, -36), z = 3 })
 	if state == "claimed" or state == "locked" then
-		local badge = Kit.make("Frame", { BackgroundColor3 = if state == "claimed" then C.green else C.ink, Size = UDim2.fromOffset(28, 28), Position = UDim2.new(1, -33, 0, 5), ZIndex = 4 }, card)
-		Kit.corner(badge, 14)
-		Kit.stroke(badge, 2)
-		if state == "claimed" then
-			Kit.label(badge, { text = "✓", height = 18, z = 5 })
-		else
-			Kit.icon(badge, "lock", { size = UDim2.fromScale(1, 1), z = 5 })
-		end
+		local done = state == "claimed"
+		Kit.coin(card, {
+			name = "Badge",
+			color = if done then C.green else C.plum,
+			size = 32,
+			pos = UDim2.new(1, -34, 0, 3),
+			z = 4,
+			icon = if not done then "lock" elseif Art.works then "check" else nil,
+			text = "✓",
+			fill = if done then 0.6 else 0.8,
+		})
 	elseif state == "ready" then
-		Kit.stroke(card, 4, C.green)
+		Kit.skin(Kit.make("Frame", { Name = "Ready", Size = UDim2.fromScale(1, 1), ZIndex = 0 }, card), "ring", { color = C.green })
 	end
 end
 
@@ -132,11 +136,10 @@ function StarPanel.start()
 			local reached = star.level >= level
 			rewardCard(track, StarPass.Free[level], x, 6, false, if star.free >= level then "claimed" elseif reached then "ready" else nil)
 			rewardCard(track, StarPass.Gold[level], x, 190, true, if star.gold[volume] >= step then "claimed" elseif not hasGold then "locked" elseif reached then "ready" else nil)
-			local marker =
-				Kit.make("Frame", { BackgroundColor3 = if reached then C.green else C.cardDark, Position = UDim2.fromOffset(x + CELL / 2 - 26, 153), Size = UDim2.fromOffset(52, 30) }, track)
-			Kit.corner(marker, 15)
-			Kit.stroke(marker, 2.5)
-			Kit.label(marker, { text = tostring(level), height = 18 })
+			Kit.flag(
+				track,
+				{ name = "Level", text = tostring(level), height = 18, color = if reached then C.green else C.grey, pos = UDim2.fromOffset(x + CELL / 2 - 28, 152), size = UDim2.fromOffset(56, 32) }
+			)
 		end
 		if jump then
 			local step = math.clamp(star.level - first, 1, StarPass.PER_VOLUME)

@@ -206,7 +206,7 @@ local function window()
 		})
 	end
 	Kit.label(panel.body, {
-		text = "Everyone rides at the same speed. Orbs give a boost!",
+		text = "Same speed for everyone. Orbs boost!",
 		height = 15,
 		font = Kit.Body,
 		stroke = 0,
@@ -242,12 +242,10 @@ local function window()
 				drawMap(card, course)
 				for m, medal in Race.MEDALS do
 					local x = 12 + (m - 1) * 66
-					local slot =
-						make("Frame", { Name = `Medal{m}`, BackgroundColor3 = C.ink, BackgroundTransparency = 0.5, Position = UDim2.fromOffset(x, 202), Size = UDim2.fromOffset(62, 92) }, card)
-					Kit.corner(slot, 12)
+					local slot = Kit.card(card, { name = `Medal{m}`, color = C.cardDark, pos = UDim2.fromOffset(x, 202), size = UDim2.fromOffset(62, 92), scale = 0.4 })
 					local icon = Kit.icon(slot, `medal{m}`, { size = UDim2.fromOffset(56, 56), pos = UDim2.fromOffset(3, 0) })
 					local got = (entry.m or 0) >= m
-					icon.ImageColor3 = if got then C.white else rgb(70, 62, 100)
+					icon.ImageColor3, icon.ImageTransparency = if got then C.white else rgb(150, 142, 186), if got then 0 else 0.35
 					Kit.label(
 						slot,
 						{ text = clockText(course.medals[m]):sub(1, -2), height = 14, color = if got then medal.color else C.soft, size = UDim2.new(1, 0, 0, 18), pos = UDim2.fromOffset(0, 52) }
@@ -255,7 +253,7 @@ local function window()
 					Kit.label(slot, {
 						text = if got then "✓" else `+{Format.number(Race.medalGems(def, m))}`,
 						height = 13,
-						color = if got then C.green else rgb(150, 224, 255),
+						color = if got then C.green else C.blue,
 						size = UDim2.new(1, 0, 0, 18),
 						pos = UDim2.fromOffset(0, 70),
 					})
@@ -315,9 +313,7 @@ end
 
 -- the clock, the rings left and the medal within reach --------------------------------------
 local function panel()
-	local card = make("Frame", { Name = "RacePanel", BackgroundColor3 = rgb(20, 26, 66), BackgroundTransparency = 0.1, Size = UDim2.fromOffset(500, 88), LayoutOrder = 0, Visible = false }, Hud.stack)
-	Kit.corner(card, 24)
-	Kit.stroke(card, 3.4, GOLD)
+	local card = Kit.glass(Hud.stack, { name = "RacePanel", edge = GOLD, size = UDim2.fromOffset(500, 88), visible = false })
 	local time = Kit.label(card, { name = "Time", height = 38, stroke = 3.4, align = LEFT, size = UDim2.fromOffset(190, 46), pos = UDim2.fromOffset(20, 4), z = 2 })
 	local medal = Kit.icon(card, "medal1", { size = UDim2.fromOffset(52, 52), pos = UDim2.fromOffset(212, 0), z = 3 })
 	local goal = Kit.label(card, { name = "Goal", height = 18, align = LEFT, size = UDim2.fromOffset(130, 24), pos = UDim2.fromOffset(266, 14), z = 2 })
@@ -390,13 +386,12 @@ end
 local function result(root, info)
 	local def, course = Race.ById[info.id], Race.course(info.id)
 	local medal = Race.MEDALS[info.medal]
-	local tone = if medal then medal.color else C.blue
+	local tone = if medal then medal.color:Lerp(C.gold, 0.2) else C.blue
 	local old = root:FindFirstChild("Result")
 	if old then
 		old:Destroy()
 	end
-	local card =
-		Kit.window(root, tone, { Name = "Result", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(500, 366), ZIndex = 6, Active = true }, 8)
+	local card = Kit.window(root, tone, { Name = "Result", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(500, 366), ZIndex = 6, Active = true })
 	local scale = make("UIScale", { Scale = 0.6 }, card)
 	Kit.tween(scale, { Scale = 1 }, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out))
 	Kit.label(card, { text = def.name, height = 22, color = C.soft, size = UDim2.new(1, 0, 0, 28), pos = UDim2.fromOffset(0, 14), z = 2 })
@@ -414,7 +409,7 @@ local function result(root, info)
 		local got = info.medal >= m
 		local slot = make("Frame", { Name = `Medal{m}`, BackgroundTransparency = 1, Position = UDim2.fromOffset(46 + (m - 1) * 104, 138), Size = UDim2.fromOffset(96, 112), ZIndex = 2 }, card)
 		local icon = Kit.icon(slot, `medal{m}`, { size = UDim2.fromOffset(88, 88), pos = UDim2.fromOffset(4, 0), z = 3 })
-		icon.ImageColor3 = if got then C.white else rgb(60, 52, 92)
+		icon.ImageColor3, icon.ImageTransparency = if got then C.white else rgb(150, 142, 186), if got then 0 else 0.35
 		Kit.label(
 			slot,
 			{ text = clockText(course.medals[m]):sub(1, -2), height = 15, color = if got then entry.color else C.soft, size = UDim2.new(1, 0, 0, 20), pos = UDim2.fromOffset(0, 88), z = 3 }
@@ -435,7 +430,7 @@ local function result(root, info)
 		name = "Reward",
 		text = `+{Format.number(info.gems)} gems   +{info.bits} Star Bits`,
 		height = 18,
-		color = rgb(150, 224, 255),
+		color = C.blue,
 		size = UDim2.new(1, 0, 0, 24),
 		pos = UDim2.fromOffset(0, 254),
 		z = 2,

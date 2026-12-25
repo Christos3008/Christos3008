@@ -64,11 +64,12 @@ local title = make("TextLabel", {
 }, sky)
 make("UIStroke", { Thickness = 6, Color = rgb(40, 18, 84) }, title)
 make("UIGradient", { Rotation = 90, Color = ColorSequence.new(rgb(255, 250, 210), rgb(255, 184, 44)) }, title)
-local back = make("Frame", { Name = "Bar", BackgroundColor3 = rgb(24, 12, 56), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.6), Size = UDim2.new(0.42, 0, 0, 24) }, sky)
+local back = make("Frame", { Name = "Bar", BackgroundColor3 = rgb(24, 12, 56), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.6), Size = UDim2.new(0.42, 0, 0, 28) }, sky)
 make("UICorner", { CornerRadius = UDim.new(1, 0) }, back)
-make("UIStroke", { Thickness = 3, Color = rgb(255, 214, 120) }, back)
+make("UIStroke", { Thickness = 4, Color = rgb(255, 232, 170) }, back)
 local fill = make("Frame", { Name = "Fill", BackgroundColor3 = rgb(255, 196, 60), Size = UDim2.fromScale(0.05, 1) }, back)
 make("UICorner", { CornerRadius = UDim.new(1, 0) }, fill)
+make("UIGradient", { Rotation = 90, Color = ColorSequence.new(rgb(255, 250, 220), rgb(255, 150, 30)) }, fill)
 local tip = make("TextLabel", {
 	Name = "Tip",
 	BackgroundTransparency = 1,
@@ -78,7 +79,7 @@ local tip = make("TextLabel", {
 	Text = TIPS[1],
 	TextSize = 20,
 	TextWrapped = true,
-	FontFace = Font.fromEnum(Enum.Font.GothamBold),
+	FontFace = Font.new(Font.fromEnum(Enum.Font.Nunito).Family, Enum.FontWeight.ExtraBold),
 	TextColor3 = rgb(236, 222, 255),
 }, sky)
 gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")

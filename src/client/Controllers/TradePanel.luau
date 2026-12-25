@@ -59,7 +59,8 @@ function TradePanel.start()
 	local function side(x, title)
 		local box = Kit.card(panel.body, { color = C.cardDark, size = UDim2.fromOffset(464, 226), pos = UDim2.fromOffset(x, 0) })
 		local name = Kit.label(box, { text = title, height = 19, size = UDim2.new(0.6, 0, 0, 30), pos = UDim2.fromOffset(12, 4), align = LEFT })
-		local gems = Kit.label(box, { height = 19, size = UDim2.new(0.4, -24, 0, 30), pos = UDim2.new(0.6, 12, 0, 4), align = Enum.TextXAlignment.Right })
+		local gems = Kit.label(box, { height = 19, size = UDim2.new(0.4, -54, 0, 30), pos = UDim2.new(0.6, 12, 0, 4), align = Enum.TextXAlignment.Right })
+		Kit.icon(box, "gem", { size = UDim2.fromOffset(32, 32), pos = UDim2.new(1, -40, 0, 3) })
 		local grid = Kit.make("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, -20, 1, -44), Position = UDim2.fromOffset(10, 38) }, box)
 		Kit.make("UIGridLayout", { CellSize = UDim2.fromOffset(68, 84), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
 		return { box = box, name = name, gems = gems, grid = grid }
@@ -89,17 +90,7 @@ function TradePanel.start()
 			refreshBag()
 		end,
 	})
-	local gemBox = Kit.make("TextBox", {
-		BackgroundColor3 = C.ink,
-		Text = "",
-		PlaceholderText = "💎 Gems to offer",
-		TextColor3 = C.white,
-		FontFace = Kit.Title,
-		TextSize = 18,
-		Size = UDim2.fromOffset(210, 50),
-		Position = UDim2.new(0, 124, 1, -54),
-	}, panel.body)
-	Kit.corner(gemBox, 12)
+	local gemBox = Kit.field(panel.body, { hint = "Gems to offer", height = 18, size = UDim2.fromOffset(210, 50), pos = UDim2.new(0, 124, 1, -54) })
 	gemBox.FocusLost:Connect(function()
 		local amount = tonumber(gemBox.Text)
 		if amount then
@@ -140,6 +131,7 @@ function TradePanel.start()
 			local pet = State.profile.pets[uid]
 			Kit.petCard(bag, pet, {
 				order = i,
+				fine = 0.4,
 				text = Format.number(Formulas.petPower(pet)),
 				onClick = function()
 					State.fire("TradePet", uid)
@@ -149,14 +141,14 @@ function TradePanel.start()
 	end
 	local function drawSide(ui, data, clickable)
 		ui.name.Text = `{data.name}{if data.ready then "  ✔ Ready" else ""}`
-		ui.name.TextColor3 = if data.ready then C.green else C.white
-		ui.gems.Text = `💎 {Format.number(data.gems)}`
+		Kit.ink(ui.name, if data.ready then C.green else C.white)
+		ui.gems.Text = Format.number(data.gems)
 		Kit.clear(ui.grid)
 		for order, pet in data.pets do
 			Kit.petCard(
 				ui.grid,
 				pet,
-				{ order = order, text = Format.number(Formulas.petPower(pet)), onClick = if clickable
+				{ order = order, fine = 0.36, text = Format.number(Formulas.petPower(pet)), onClick = if clickable
 					then function()
 						State.fire("TradePet", pet.uid)
 					end

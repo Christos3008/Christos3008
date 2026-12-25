@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Pets = require(ReplicatedStorage.Shared.Pets)
+local Art = require(script.Parent.Art)
 local Hud = require(script.Parent.Hud)
 local Kit = require(script.Parent.Kit)
 local PoolPanel = require(script.Parent.PoolPanel)
@@ -64,9 +65,7 @@ local revealRun = 0
 
 local function newTile(index)
 	local holder = make("Frame", { Name = `Tile{index}`, BackgroundTransparency = 1, Size = UDim2.fromOffset(TILE, 186), Visible = false }, stage)
-	local glow =
-		make("Frame", { Name = "Glow", BackgroundTransparency = 0.6, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(TILE / 2, 58), Size = UDim2.fromOffset(104, 104) }, holder)
-	Kit.corner(glow, 52)
+	local glow = Kit.light(holder, { pos = UDim2.fromOffset(TILE / 2, 58), size = UDim2.fromOffset(104, 104) })
 	local dice = Kit.icon(holder, "dice", { size = UDim2.fromOffset(84, 84), anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromOffset(TILE / 2, 58), z = 3 })
 	local name = Kit.label(holder, { name = "PetName", height = 17, stroke = 3, wrap = true, size = UDim2.new(1, 0, 0, 38), pos = UDim2.fromOffset(0, 114), z = 5 })
 	local odds = Kit.label(holder, { name = "Odds", height = 16, stroke = 3, size = UDim2.new(1, 20, 0, 20), pos = UDim2.fromOffset(-10, 150), z = 5 })
@@ -92,8 +91,7 @@ end
 local function settle(tile, pet)
 	local rarity = rarityOf(pet)
 	tile.dice.Visible = false
-	tile.glow.BackgroundColor3 = rarity.color
-	tile.glow.BackgroundTransparency = if rarity.order >= 3 then 0.45 else 0.7
+	tile.glow(rarity.color, if rarity.order >= 3 then 0.1 else 0.45)
 	-- far down the odds a plain name is enough on weak phones
 	if not State.profile.settings.lowDetail or rarity.order >= 3 then
 		tile.pet, tile.view = pet, takeView(pet, tile.holder)
@@ -133,7 +131,7 @@ local function reveal(zone, results, rollTime)
 		tile.holder.LayoutOrder = if index % 2 == 1 then middle + index // 2 else middle - index // 2
 		tile.holder.Visible = true
 		tile.dice.Visible = true
-		tile.glow.BackgroundTransparency = 1
+		tile.glow(C.white, 1)
 		tile.odds.Text, tile.tag.Text = "", ""
 		tile.scale.Scale = 1
 	end
@@ -193,18 +191,9 @@ local function playScene(pet)
 	end)
 	Kit.tween(dim, { BackgroundTransparency = 0.04 }, TweenInfo.new(0.3))
 	local center = UDim2.fromScale(0.5, 0.45)
-	local orb = make("Frame", { Name = "Orb", BackgroundColor3 = color, AnchorPoint = Vector2.new(0.5, 0.5), Position = center, Size = UDim2.fromOffset(20, 20), ZIndex = 3 }, dim)
+	local orb = make("Frame", { Name = "Orb", BackgroundColor3 = color:Lerp(C.white, 0.45), AnchorPoint = Vector2.new(0.5, 0.5), Position = center, Size = UDim2.fromOffset(20, 20), ZIndex = 3 }, dim)
 	Kit.corner(orb, 200)
-	local halo = make("Frame", {
-		Name = "Halo",
-		BackgroundColor3 = color,
-		BackgroundTransparency = 0.72,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1.7, 1.7),
-		ZIndex = 2,
-	}, orb)
-	Kit.corner(halo, 300)
+	Kit.light(orb, { pos = UDim2.fromScale(0.5, 0.5), size = UDim2.fromScale(3.6, 3.6) })(color, 0.1)
 	local climb = Kit.label(dim, { name = "Climb", height = 44, stroke = 4, size = UDim2.new(1, 0, 0, 60), pos = UDim2.fromScale(0, 0.72), z = 5 })
 	Kit.label(dim, { text = "Something rare is coming...", height = 22, color = C.soft, size = UDim2.new(1, 0, 0, 30), pos = UDim2.fromScale(0, 0.82), z = 5 })
 	-- everything streams into the orb while the odds climb
@@ -246,21 +235,28 @@ local function playScene(pet)
 	Kit.clear(dim)
 	Sound.play("boom")
 	Sound.reveal(rarity.order)
-	local backdrop = make("Frame", { BackgroundColor3 = color:Lerp(Color3.new(), 0.72), Size = UDim2.fromScale(1, 1) }, dim)
-	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.25, 0.2, 0.4)) }, backdrop)
+	-- a rich sky in the colour of the tier; the pale ones get a night of their own
+	local hue, strong = color:ToHSV()
+	local high = if strong < 0.45 then Color3.fromRGB(96, 40, 190) else Color3.fromHSV(hue, 0.86, 0.5)
+	local low = if strong < 0.45 then Color3.fromRGB(255, 120, 190) else Color3.fromHSV((hue + 0.07) % 1, 0.72, 0.92)
+	local backdrop = make("Frame", { BackgroundColor3 = C.white, Size = UDim2.fromScale(1, 1) }, dim)
+	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(high, low) }, backdrop)
 	Kit.rays(dim, color, { pos = center, size = UDim2.fromScale(1.7, 1.7), width = 64 })
-	for ring = 1, 4 do -- a soft light behind the pet
-		local glow = make("Frame", {
-			Name = "Light",
-			BackgroundColor3 = color:Lerp(C.white, 0.25 + ring * 0.12),
-			BackgroundTransparency = 0.8,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = center,
-			Size = UDim2.fromOffset(620 - ring * 110, 620 - ring * 110),
-			ZIndex = 2,
-		}, dim)
-		Kit.corner(glow, 320)
+	if Art.has("spark") then -- slow glitter
+		for _ = 1, 26 do
+			local side = rng:NextNumber(18, 74)
+			local spark = Art.picture(dim, "spark", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(rng:NextNumber(0.04, 0.96), rng:NextNumber(0.05, 0.95)),
+				Size = UDim2.fromOffset(side, side),
+				ImageTransparency = 1,
+				ZIndex = 2,
+			})
+			Kit.tween(spark, { ImageTransparency = 0.1, Rotation = 30 }, TweenInfo.new(rng:NextNumber(0.5, 1.1), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 5, true, rng:NextNumber(0, 1)))
+		end
 	end
+	Kit.light(dim, { pos = center, size = UDim2.fromOffset(760, 760), z = 2 })(color, 0.1) -- a soft light behind the pet
+	Kit.light(dim, { pos = center, size = UDim2.fromOffset(470, 470), z = 2 })(C.white, 0.35)
 	local view, middle = Kit.petView(dim, pet, { importance = 1, size = UDim2.fromOffset(430, 430), pos = center, anchor = Vector2.new(0.5, 0.5), z = 4 })
 	local pop = make("UIScale", { Scale = 0.2 }, view)
 	Kit.tween(pop, { Scale = 1 }, TweenInfo.new(0.55, Enum.EasingStyle.Back))
@@ -318,11 +314,15 @@ local function banners()
 	local function show(entry)
 		local pet = entry.pet
 		local rarity = rarityOf(pet)
-		local row = make("Frame", { Name = "Banner", BackgroundColor3 = rarity.color:Lerp(C.ink, 0.35), Size = UDim2.fromOffset(620, 64), LayoutOrder = 2, ClipsDescendants = false }, Hud.stack)
-		Kit.corner(row, 20)
-		local edge = Kit.stroke(row, 4, C.white)
-		Kit.rainbow(edge)
-		Kit.shade(row)
+		local row = Kit.card(Hud.stack, { name = "Banner", color = rarity.color:Lerp(C.ink, 0.12), piece = "block", size = UDim2.fromOffset(620, 64), order = 2 })
+		local ring = make("Frame", { Name = "Edge", Size = UDim2.fromScale(1, 1), ZIndex = 0 }, row)
+		if Art.has("ring") then
+			local _, picture = Kit.skin(ring, "ring", { color = C.white })
+			Kit.rainbow(picture)
+		else
+			ring.BackgroundTransparency = 1
+			Kit.rainbow(Kit.stroke(row, 4, C.white))
+		end
 		Kit.petView(row, pet, { size = UDim2.fromOffset(92, 92), pos = UDim2.new(0, 48, 0.5, 0), anchor = Vector2.new(0.5, 0.5), z = 3 })
 		Kit.label(row, { name = "Who", text = `{entry.who} rolled {Kit.petText(pet)}`, height = 21, stroke = 3, size = UDim2.new(1, -120, 0, 30), pos = UDim2.fromOffset(104, 6), z = 3 }).TextScaled = #entry.who
 				+ #Kit.petText(pet)
@@ -401,7 +401,7 @@ function RollBar.start()
 		text = "ROLL",
 		color = C.gold,
 		height = 48,
-		radius = 32,
+		piece = "hero",
 		glint = true,
 		size = UDim2.fromOffset(290, 98),
 		anchor = Vector2.new(0.5, 1),
@@ -410,10 +410,11 @@ function RollBar.start()
 	})
 	roll.label.UIStroke.Thickness = 5
 	roll.label.Position = UDim2.fromOffset(40, 0)
-	Kit.rim(roll.frame.Face, 32, 4, nil, 0.3)
 	die = Kit.icon(roll.frame, "dice", { size = UDim2.fromOffset(122, 122), anchor = Vector2.new(0.5, 0.5), pos = UDim2.new(0, 46, 0.5, -10), rotation = -10, z = 4 })
-	fill = make("Frame", { Name = "Cooldown", BackgroundColor3 = C.white, BackgroundTransparency = 0.68, Size = UDim2.fromScale(1, 1), ZIndex = 1 }, roll.frame.Face)
-	Kit.corner(fill, 32)
+	local inset = if Art.works then 11 else 0 -- the painted button has a golden rim
+	local room = make("Frame", { Name = "Room", BackgroundTransparency = 1, Position = UDim2.fromOffset(inset, inset), Size = UDim2.new(1, -inset * 2, 1, -inset * 2 - 3) }, roll.frame.Face)
+	fill = make("Frame", { Name = "Cooldown", BackgroundColor3 = C.white, BackgroundTransparency = 0.62, Size = UDim2.fromScale(1, 1), ZIndex = 1 }, room)
+	Kit.corner(fill, 32 - inset)
 	roll.frame.MouseButton1Down:Connect(function()
 		held = true
 	end)

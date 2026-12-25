@@ -3,6 +3,9 @@
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
+      "Art": {
+        "$path": "assets/Art.rbxm"
+      },
       "Shared": {
         "$path": "src/shared"
       }

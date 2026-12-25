@@ -1,0 +1,41 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#777}</style>
+<script type=importmap>{"imports":{"three":"/three/build/three.module.js","three/examples/":"/three/examples/"}}</script>
+<script type=module>
+// Photographs the models of icons.js: studio light, soft shadows and a dark outline.
+import * as T from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { ICONS, kit } from './icons.js';
+const BIG = 768;
+const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setSize(BIG, BIG); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.NoToneMapping;
+const env = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.03).texture;
+window.names = Object.keys(ICONS);
+// sizes: [side, thickness of the outline] for every picture wanted
+window.shoot = (name, sizes) => {
+	const sc = new T.Scene(); sc.environment = env; sc.environmentIntensity = 0.42;
+	const g = new T.Group(); sc.add(g); ICONS[name](kit(g));
+	const cam = new T.PerspectiveCamera(16, 1, 0.1, 100); cam.position.set(0, 1.6, 13); cam.lookAt(0, 0, 0);
+	const fit = () => { g.updateMatrixWorld(true); cam.updateMatrixWorld(); const lo = new T.Vector2(9, 9), hi = new T.Vector2(-9, -9), v = new T.Vector3(); g.traverse((m) => { if (!m.isMesh) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i += 1) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).project(cam); lo.x = Math.min(lo.x, v.x); lo.y = Math.min(lo.y, v.y); hi.x = Math.max(hi.x, v.x); hi.y = Math.max(hi.y, v.y); } }); return [lo, hi]; };
+	const room = 1 - Math.max(...sizes.map(([size, line]) => (line + 1.5) / size)) * 2;
+	for (let i = 0; i < 3; i++) { const [lo, hi] = fit(); const s = Math.min(room * 2 / (hi.x - lo.x), room * 2 / (hi.y - lo.y)); g.scale.multiplyScalar(s); const [a, b] = fit(); const half = Math.tan(8 * Math.PI / 180) * 13.1; g.position.x -= (a.x + b.x) / 2 * half; g.position.y -= (a.y + b.y) / 2 * half; }
+	const box = new T.Box3().setFromObject(g), R = box.getSize(new T.Vector3()).length() / 2;
+	const key = new T.DirectionalLight('#fff4e0', 1.95); key.position.set(-4, 7, 7); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 30 }); key.shadow.bias = -0.0008; key.shadow.normalBias = 0.03; key.shadow.radius = 7; sc.add(key);
+	const rim = new T.DirectionalLight('#8fb4ff', 1.5); rim.position.set(6, 1, -4); sc.add(rim);
+	const low = new T.DirectionalLight('#ff9ad0', 0.5); low.position.set(3, -5, 3); sc.add(low);
+	sc.add(new T.HemisphereLight('#ffffff', '#8f7fd8', 0.62));
+	r.setClearColor(0, 0); r.render(sc, cam);
+	// outline: the silhouette in ink, moved around in a circle, under the picture
+	return sizes.map(([size, line]) => {
+	const w = line * BIG / size;
+	const ink = document.createElement('canvas'); ink.width = ink.height = BIG; const ic = ink.getContext('2d'); ic.drawImage(r.domElement, 0, 0); ic.globalCompositeOperation = 'source-in'; ic.fillStyle = '#22123f'; ic.fillRect(0, 0, BIG, BIG);
+	const full = document.createElement('canvas'); full.width = full.height = BIG; const fc = full.getContext('2d');
+	for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2; fc.drawImage(ink, Math.cos(a) * w, Math.sin(a) * w); fc.drawImage(ink, Math.cos(a) * w * 0.6, Math.sin(a) * w * 0.6); }
+	if (ICONS[name].pale) { ic.fillStyle = '#d9ecff'; ic.fillRect(0, 0, BIG, BIG); } fc.drawImage(ink, 0, 0); fc.filter = 'saturate(1.22) contrast(1.06)'; fc.drawImage(r.domElement, 0, 0); fc.filter = 'none';
+	let c = full; // halve step by step for a clean small picture
+	const down = (n) => { const d = document.createElement('canvas'); d.width = d.height = n; const x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, n, n); c = d; };
+	while (c.width / 2 > size) down(c.width / 2); if (c.width !== size) down(size);
+	return c.toDataURL('image/png');
+	});
+};
+window.ready = 1;
+</script>

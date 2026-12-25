@@ -253,6 +253,11 @@ Node.__newindex = function(node, key, value)
 		data.props[key] = value
 		return
 	end
+	if type(value) == "table" and Harness.imageOf and Harness.imageOf[value] then -- a picture made by a script
+		assert(typeof((data.real :: any)[key]) == "Content", `{key} doesn't take pictures`)
+		data.props[key] = value
+		return
+	end
 	if key == "Text" and type(value) ~= "string" then
 		error(`Text must be a string, got {type(value)}`, 2)
 	end
@@ -732,7 +737,7 @@ function Harness.build(path)
 			return buffer.fromstring(out)
 		end,
 	})
-	Harness.meshes = false
+	Harness.meshes, Harness.images = false, false
 	Harness.meshCount, Harness.meshRoom, Harness.bakes = 0, math.huge, true
 	local MESH = roblox.Enum.MeshAttribute
 	local function editableMesh()
@@ -801,9 +806,12 @@ function Harness.build(path)
 		end
 		return high - low, (low + high) / 2
 	end
+	local imageOf = setmetatable({}, { __mode = "k" }) -- [EditableImage or content] = image
+	Harness.imageOf = imageOf
+	Harness.imageCount, Harness.imageRoom = 0, math.huge
 	Harness.content = { -- what the global `Content` is inside the game
 		fromObject = function(object)
-			assert(meshOf[object], "Content.fromObject needs a mesh")
+			assert(meshOf[object] or imageOf[object], "Content.fromObject needs a mesh or an image")
 			return object
 		end,
 	}
@@ -819,7 +827,43 @@ function Harness.build(path)
 			meshOf[mesh.object] = mesh
 			return mesh.object
 		end,
+		CreateEditableImage = function(_, options)
+			assert(Harness.images, "EditableImage is not allowed in this experience")
+			if Harness.imageCount >= Harness.imageRoom then
+				return nil
+			end
+			local size = options.Size
+			assert(size.X >= 1 and size.Y >= 1 and size.X <= 1024 and size.Y <= 1024, "bad size for an image")
+			Harness.imageCount += 1
+			Harness.imageMade = (Harness.imageMade or 0) + 1
+			local image = { size = size, open = true, dots = 0, n = Harness.imageMade }
+			image.object = plain({
+				WritePixelsBuffer = function(_, at, area, dots)
+					assert(image.open, "this image was destroyed")
+					assert(at.X >= 0 and at.Y >= 0 and at.X + area.X <= size.X and at.Y + area.Y <= size.Y, "outside of the image")
+					assert(buffer.len(dots) == area.X * area.Y * 4, "wrong number of dots")
+					image.dots += area.X * area.Y
+				end,
+				Destroy = function()
+					if image.open then
+						image.open = false
+						Harness.imageCount -= 1
+					end
+				end,
+			})
+			imageOf[image.object] = image
+			return image.object
+		end,
 		CreateDataModelContentAsync = function(_, content)
+			if imageOf[content] then
+				assert(imageOf[content].open, "this image was destroyed")
+				if not Harness.bakes then
+					return roblox.Enum.CreateContentResult.PermissionDenied, nil
+				end
+				local frozen = {}
+				imageOf[frozen] = imageOf[content]
+				return roblox.Enum.CreateContentResult.Success, frozen
+			end
 			local mesh = assert(meshOf[content], "no mesh in this content")
 			assert(mesh.open, "this mesh was destroyed")
 			task_.wait(0.05)
@@ -1127,6 +1171,7 @@ local function environment(script_, client)
 			"NumberSequenceKeypoint",
 			"ColorSequenceKeypoint",
 			"NumberRange",
+			"Rect",
 			"Region3",
 			"BrickColor",
 			"Enum",
