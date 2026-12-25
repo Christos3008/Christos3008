@@ -91,6 +91,15 @@ for name in Icons.Names do
 	end
 end
 check("every icon has a picture", #without == 0, table.concat(without, " "))
+do -- and every pass has its own
+	local missing = {}
+	for _, pass in H.module("Catalog").Passes do
+		if not Art.has(`i/p_{pass.key}`) or not Art.has(`i/p_{pass.key}@small`) then
+			table.insert(missing, pass.key)
+		end
+	end
+	check("every pass has its own picture", #missing == 0, table.concat(missing, " "))
+end
 local Config = H.module("Config")
 for name in Config.Rarities do
 	check(`a frame for {name}`, Art.has("tier_" .. string.lower(name)))

@@ -23,7 +23,7 @@ You don't need everything on day one. Good first ones: Starter Pack, VIP, Lucky 
 
 | What | Create it as | Where the id goes |
 | --- | --- | --- |
-| 18 passes | Pass | `Catalog.Passes`, `id` |
+| 18 passes | Pass; a finished picture for each one is in `assets/passes` (numbered like the list in the file) | `Catalog.Passes`, `id` |
 | Packs, bundles, Star Pass, gems, potions, tokens, server boosts, store pets, 3 styles | Developer Product | `Catalog.Products`, `id` |
 | Gifting a pass, pack, bundle, Star Pass volume or store pet | A second Developer Product with the same price | `giftId` of that item |
 | Starfall Club (monthly) | Subscription | `Catalog.Club.id` (starts with `EXP-`) |

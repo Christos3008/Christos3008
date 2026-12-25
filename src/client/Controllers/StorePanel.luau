@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local StarPass = require(ReplicatedStorage.Shared.StarPass)
+local Art = require(script.Parent.Art)
 local Kit = require(script.Parent.Kit)
 local State = require(script.Parent.State)
 
@@ -197,8 +198,11 @@ local function tile(parent, kind, item, order, color)
 		Kit.spotlight(card, UDim2.new(0.5, 0, 0.5, -14), 170)
 		Kit.petView(card, { id = item.pet }, { size = UDim2.new(1, 0, 1, -76), pos = UDim2.fromOffset(0, 24) })
 	else
-		Kit.icon(card, item.icon, { size = UDim2.fromOffset(84, 84), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, 28) })
-		Kit.label(card, { text = item.text, height = if #item.text > 80 then 13 else 15, font = Kit.Body, stroke = 0, wrap = true, size = UDim2.new(1, -12, 1, -170), pos = UDim2.fromOffset(6, 112) })
+		-- a pass shows the same picture as on its Roblox page (assets/passes)
+		local own = kind == "pass" and Art.has(`i/p_{item.key}`)
+		local side = if own then 90 else 84
+		Kit.icon(card, if own then `p_{item.key}` else item.icon, { size = UDim2.fromOffset(side, side), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, if own then 33 else 28) })
+		Kit.label(card, { text = item.text, height = if #item.text > 80 then 13 else 15, font = Kit.Body, stroke = 0, wrap = true, size = UDim2.new(1, -12, 1, -180), pos = UDim2.fromOffset(6, 122) })
 	end
 	Kit.label(card, { text = item.name, height = 20, size = UDim2.new(1, -8, 0, 28), pos = UDim2.fromOffset(4, 6), z = 3 })
 	local gift = giftButton(card, item, UDim2.new(1, -8, 1, -8), Vector2.new(1, 1))
