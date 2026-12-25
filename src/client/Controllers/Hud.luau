@@ -8,6 +8,7 @@ local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Skills = require(ReplicatedStorage.Shared.Skills)
 local StarPass = require(ReplicatedStorage.Shared.StarPass)
+local AwardsPanel = require(script.Parent.AwardsPanel)
 local Kit = require(script.Parent.Kit)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
@@ -129,6 +130,7 @@ local MENU = {
 	{ "Foundry", "factory", C.red, "Foundry", "Coins while you sleep" },
 	{ "Index", "book", C.green, "Pet Index", "Every pet you found" },
 	{ "Fishing", "fish", C.blue, "Fishing", "Rods and the fish log" },
+	{ "Awards", "trophy", C.gold, "Awards", "Achievements and titles" },
 	{ "Star", "star", C.gold, "Star Pass", "A reward each level" },
 	{ "Trade", "trade", C.teal, "Trade", "Swap pets with others" },
 	{ "Style", "crown", C.pink, "Style", "Boards, trails, auras" },
@@ -438,6 +440,7 @@ function Hud.start()
 			draw((profile.boosts[id] or 0) - now, profile.potions[id] or 0)
 		end
 		mark("Rewards", canClaimSomething())
+		mark("Awards", AwardsPanel.ready())
 		mark("Star", StarPass.waiting(profile) > 0)
 		mark("Store", StorePanel.freeReady())
 		mark("Rebirth", profile.coins >= Formulas.rebirthCost(profile.rebirths))

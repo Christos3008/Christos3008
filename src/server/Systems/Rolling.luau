@@ -66,6 +66,15 @@ function Rolling.roll(player: Player)
 		if order >= 4 then
 			tally("epic")
 		end
+		if order >= 5 then
+			tally("legendary")
+		end
+		if order >= 7 then
+			tally("secret")
+		end
+		if pet.s == "Huge" then
+			tally("huge")
+		end
 		if pet.s then
 			tally("big")
 		end

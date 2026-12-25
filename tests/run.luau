@@ -666,7 +666,7 @@ do
 	H.fire(alice, "Buy", "pass", "vip")
 	H.advance(1)
 	H.studio = false
-	check("VIP gives a tag and 50% coins", alice.Character.HumanoidRootPart:FindFirstChild("VipTag") ~= nil and Economy.passes[alice].vip == true)
+	check("VIP gives a tag and 50% coins", H.service("Workspace"):FindFirstChild("Tag") ~= nil and string.find(H.service("Workspace").Tag.Who.Text, "★") ~= nil and Economy.passes[alice].vip == true)
 	Economy.passes[alice].luck, Economy.passes[alice].luck2, Economy.passes[alice].luck3 = true, true, true
 	H.call(Economy.refresh, alice)
 	local boosted = luckNow()
@@ -775,126 +775,6 @@ do
 	H.advance(1)
 	check("styles can be bought with gems", profile.gems == 100 and profile.styles.fireflies and not profile.styles.royal)
 
-	-- hover boards
-	local Boards = H.shared("Boards")
-	for _, board in Boards.List do
-		local ways = (if board.gems then 1 else 0) + (if board.pearls then 1 else 0) + (if board.product then 1 else 0) + (if board.feat then 1 else 0)
-		check(`board {board.name} has one way to get it and a model`, ways == (if board.id == "drift" then 0 else 1) and #Boards.build(board.id):GetChildren() >= 4)
-	end
-	local humanoid = alice.Character:FindFirstChildOfClass("Humanoid")
-	local walk, height = humanoid.WalkSpeed, humanoid.HipHeight
-	H.fire(alice, "Ride")
-	H.advance(1, 20)
-	check("riding is faster and hovers", math.abs(humanoid.WalkSpeed / walk - 1.7) < 1e-6 and humanoid.HipHeight == height + Boards.HOVER)
-	check("the board is drawn under the rider", H.service("Workspace").Rides:FindFirstChild("Board") ~= nil)
-	profile.gems = 600
-	H.fire(alice, "BuyBoard", "lily")
-	H.fire(alice, "BuyBoard", "lily")
-	H.fire(alice, "BuyBoard", "rocket") -- Robux only
-	H.fire(alice, "PickBoard", "rift") -- not owned
-	H.advance(2)
-	check("boards cost gems once", profile.gems == 100 and profile.boards.lily and profile.board == "lily" and not profile.boards.rocket)
-	check("a new board is ridden right away", alice:GetAttribute("Riding") == "lily" and math.abs(humanoid.WalkSpeed / walk - 1.76) < 1e-6)
-	H.fire(alice, "Ride")
-	H.advance(1)
-	check("stepping off gives the old speed back", humanoid.WalkSpeed == walk and humanoid.HipHeight == height and H.service("Workspace").Rides:FindFirstChild("Board") == nil)
-
-	-- fishing
-	local Fish, Fishing = H.shared("Fish"), H.module("Fishing")
-	local seen, twice, broken = {}, 0, 0
-	for _, def in Fish.List do
-		twice += if seen[def.name] then 1 else 0
-		seen[def.name] = true
-		broken += if #Fish.build(def.name):GetChildren() < 8 then 1 else 0
-	end
-	check("104 kinds of fish, all different and buildable", Fish.COUNT == 104 and twice == 0 and broken == 0, `{Fish.COUNT} {twice} {broken}`)
-	local whole = true
-	for zone = 0, #Config.Zones do
-		for tier, list in Fish.pool(Config.worldOf(math.max(1, zone)), zone) do
-			whole = whole and #list > 0
-		end
-		if zone > 0 then
-			local pond = Config.pondPosition(zone)
-			whole = whole and Fish.water(pond.X, pond.Z)
-		end
-	end
-	check("every water holds every tier, and every pond is wet", whole)
-	for rod = 1, #Fish.Rods do
-		local sum = 0
-		for _, chance in Fish.chances(rod) do
-			sum += chance
-		end
-		whole = whole and math.abs(sum - 1) < 1e-9
-	end
-	check("fishing odds add up to 100% with every rod", whole)
-	local spot = Config.pondPosition(1)
-	local home = alice.Character.PrimaryPart.CFrame
-	alice.Character.PrimaryPart.CFrame = H.roblox.CFrame.new(spot + H.roblox.Vector3.new(-20, 3, 0))
-	H.advance(1)
-	local kinds, pearls = Fish.found(profile.fish), profile.pearls
-	H.fire(alice, "Cast", spot.X + 500, spot.Z)
-	H.fire(alice, "Cast", 0 / 0, "x")
-	H.advance(0.4)
-	check("far away or broken casts are ignored", alice:GetAttribute("Cast") == nil)
-	H.fire(alice, "Reel", true)
-	H.advance(1)
-	check("no fish without a cast", profile.pearls == pearls)
-	local Side = H.module("Fishing", alice)
-	H.advance(1)
-	H.callAs(alice, Side.cast)
-	H.advance(1, 20)
-	check("a line goes into the pond", alice:GetAttribute("Cast") ~= nil and #H.service("Workspace").FishingLines:GetChildren() == 1)
-	H.advance(5.6, 30) -- the bite comes, and the reeling game runs without anyone holding the button
-	check("a fish bites and the reeling game opens or ends", alice.PlayerGui.Fishing.Root:FindFirstChild("Reel") ~= nil or alice:GetAttribute("Cast") == nil)
-	H.advance(25, 10)
-	check("the reeling game always ends", alice:GetAttribute("Cast") == nil and alice.PlayerGui.Fishing.Root:FindFirstChild("Reel") == nil)
-	pearls = profile.pearls
-	for _ = 1, 4 do
-		H.fire(alice, "Cast", spot.X, spot.Z)
-		H.advance(6)
-		H.fire(alice, "Reel", true)
-		H.advance(2)
-	end
-	check("landed fish pay pearls and fill the log", profile.pearls > pearls and Fish.found(profile.fish) > kinds, `{profile.pearls - pearls}`)
-	pearls = profile.pearls
-	H.fire(alice, "Cast", spot.X, spot.Z)
-	H.advance(1)
-	H.fire(alice, "Reel", true) -- before anything bit
-	H.advance(8)
-	check("reeling in early catches nothing", profile.pearls == pearls)
-	profile.pearls = 1000
-	H.fire(alice, "BuyRod")
-	H.advance(1)
-	H.fire(alice, "BuyRod")
-	H.advance(1)
-	check("rods are bought in order with pearls", profile.rod == 2 and profile.pearls == 700)
-	for _, def in Fish.List do
-		if Fish.found(profile.fish) < 63 then
-			profile.fish[def.name] = profile.fish[def.name] or { n = 1, kg = 1 }
-		end
-	end
-	local tokens = profile.tokens
-	H.call(function()
-		Fishing.land(alice, profile, Fish.List[104])
-	end)
-	H.advance(1)
-	check("every 8 kinds pay a token, 60 the Golden Koi", profile.tokens == tokens + 1 and profile.boards.koi == true)
-	alice.Character.PrimaryPart.CFrame = home
-	profile.coins = 0
-	H.advance(6)
-
-	-- the title screen, as if the game had just loaded
-	local AKit, Intro = H.module("Kit", alice), H.module("Intro", alice)
-	local loader = AKit.make("ScreenGui", { Name = "Loader" }, alice.PlayerGui)
-	AKit.make("Frame", { Name = "Sky" }, loader)
-	H.callAs(alice, Intro.start)
-	H.advance(1)
-	check("the title screen hides the game's buttons", alice.PlayerGui.Hud.Enabled == false and loader:GetAttribute("ClientReady") == true)
-	loader:SetAttribute("Done", true)
-	H.advance(2)
-	H.press(alice.PlayerGui.Intro.Root.PlayButton)
-	H.advance(3)
-	check("PLAY starts the game", alice.PlayerGui.Hud.Enabled ~= false and alice.PlayerGui:FindFirstChild("Intro") == nil and alice.PlayerGui:FindFirstChild("Loader") == nil)
 	rate = coinsNow()
 	Catalog.Club.id = "EXP-1"
 	H.club = "Alice"

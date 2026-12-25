@@ -336,6 +336,14 @@ function Config.chestPosition(zone: number): Vector3
 	local angle = math.rad(({ 70, 250, 110, 290, 215, 330 })[zone % 6 + 1] + (zone * 37) % 19)
 	return Config.zoneCenter(zone) + Vector3.new(math.sin(angle), 0, math.cos(angle)) * (Config.ZONE_RADIUS - 9)
 end
+-- Lost stars: three on every island. The wild isles out at sea hold more (see LostStars).
+function Config.starSpot(zone: number, index: number): Vector3
+	local seed = zone * 53 + index * 131
+	local angle = math.rad(({ 35, 160, 285 })[index] + seed % 40)
+	local out = ({ Config.ZONE_RADIUS - 14, Config.ZONE_RADIUS + 34, Config.ZONE_RADIUS + 12 })[index]
+	local offset = Vector3.new(math.sin(angle) * out, 0, math.cos(angle) * math.min(out, 78))
+	return Config.zoneCenter(zone) + offset
+end
 function Config.plotCFrame(index: number): CFrame
 	local angle = math.rad(42.5 + (index - 1) * 25) -- leaves the +Z side free for the island chain
 	local pos = Vector3.new(math.sin(angle) * Config.PLOT_RING, 0, math.cos(angle) * Config.PLOT_RING)

@@ -3,6 +3,7 @@
 local Config = require(script.Parent.Config)
 local Catalog = require(script.Parent.Catalog)
 local Fish = require(script.Parent.Fish)
+local LostStars = require(script.Parent.LostStars)
 local Pets = require(script.Parent.Pets)
 local Skills = require(script.Parent.Skills)
 
@@ -143,6 +144,7 @@ function Formulas.stats(profile: any, ctx: Context): Stats
 			* (1 + skill.luck)
 			* (1 + enchant.luck)
 			* mastery
+			* (1 + LostStars.STEP_LUCK * (LostStars.found(profile.lost) // LostStars.STEP))
 			* (1 + Config.INDEX_LUCK * profile.indexClaimed)
 			* boost("luck")
 			* (weather.luck or 1)

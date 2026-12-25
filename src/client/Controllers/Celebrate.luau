@@ -1,6 +1,7 @@
 -- The big moments: a new island, a rebirth, a new board. A ribbon with rays and confetti that never blocks the game.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local Awards = require(ReplicatedStorage.Shared.Awards)
 local Boards = require(ReplicatedStorage.Shared.Boards)
 local Kit = require(script.Parent.Kit)
 local Shake = require(script.Parent.Shake)
@@ -134,6 +135,9 @@ Celebrate.kinds = {
 	end,
 	rebirth = function(name, count)
 		return { top = `REBIRTH {count}`, title = name, sub = "Everything you earn is stronger now", color = C.purple, sound = "jackpot" }
+	end,
+	title = function(name, id)
+		return { top = "NEW TITLE", title = name, sub = "Everyone can see it over your head", color = Awards.ById[id].color, sound = "jackpot" }
 	end,
 	board = function(name, id)
 		return {

@@ -47,9 +47,12 @@ return {
 		PickBoard = { rate = 4, burst = 8 }, -- id
 		Cast = { rate = 1, burst = 3 }, -- x, z
 		Reel = { rate = 2, burst = 4 }, -- won
+		TakeStar = { rate = 3, burst = 8 }, -- id of a lost star
+		ClaimAward = { rate = 5, burst = 10 }, -- achievement
+		WearTitle = { rate = 3, burst = 6 }, -- achievement
 		BuyRod = { rate = 2, burst = 4 },
 		BuyBoard = { rate = 2, burst = 4 }, -- id
 		Dev = { rate = 5, burst = 10 }, -- command
 	},
-	ToClient = { "State", "Loot", "Rolled", "RareRoll", "Enchanted", "Notify", "Weather", "Meteor", "Trade", "TradeAsk", "Offline", "Celebrate", "Bite", "Caught" },
+	ToClient = { "State", "Loot", "Rolled", "RareRoll", "Enchanted", "Notify", "Weather", "Meteor", "Trade", "TradeAsk", "Offline", "Celebrate", "Bite", "Caught", "StarTaken" },
 }

@@ -25,47 +25,11 @@ local MAX_RECEIPTS = 60
 local MAX_WAITING = 2 -- bought events that may queue up
 
 -- The golden tag VIPs and Club members wear above their heads.
-local function nameTag(player: Player)
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not root then
-		return
-	end
-	local old = root:FindFirstChild("VipTag")
-	if old then
-		old:Destroy()
-	end
-	local vip, club = Economy.passes[player] and Economy.passes[player].vip, player:GetAttribute("Club")
-	if not vip and not club then
-		return
-	end
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "VipTag"
-	gui.Size = UDim2.fromScale(if vip and club then 6.5 else 4, 1.3)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 4.6, 0)
-	gui.MaxDistance = 90
-	gui.LightInfluence = 0
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Text = if vip and club then "★ VIP CLUB ★" elseif vip then "★ VIP ★" else "★ CLUB ★"
-	label.TextScaled = true
-	label.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
-	label.TextColor3 = Color3.fromRGB(255, 206, 70)
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 2
-	stroke.Color = Color3.fromRGB(80, 44, 10)
-	stroke.Parent = label
-	label.Parent = gui
-	gui.Parent = root
-end
-
 local function grantPass(player: Player, key: string)
 	Economy.passes[player] = Economy.passes[player] or {}
 	Economy.passes[player][key] = true
 	player:SetAttribute(`Pass_{key}`, true)
 	Economy.refresh(player)
-	nameTag(player)
 end
 local function refreshAll()
 	for _, other in Players:GetPlayers() do
@@ -244,7 +208,6 @@ local function checkClub(player: Player)
 	if ok and Data.get(player) then
 		player:SetAttribute("Club", status.IsSubscribed == true)
 		Economy.refresh(player)
-		nameTag(player)
 	end
 end
 
@@ -253,7 +216,6 @@ function Store.init()
 	Data.onLoaded(function(player, profile)
 		player.CharacterAdded:Connect(function(character)
 			character:WaitForChild("HumanoidRootPart", 10)
-			nameTag(player)
 		end)
 		-- Some countries restrict paid random items or trading bought things.
 		-- Both are only switched on once Roblox says they are fine for this player.
@@ -345,7 +307,6 @@ function Store.init()
 		elseif RunService:IsStudio() and Data.get(player) then
 			player:SetAttribute("Club", true)
 			Economy.refresh(player)
-			nameTag(player)
 		end
 	end)
 	Net.on("WatchAd", function(player)

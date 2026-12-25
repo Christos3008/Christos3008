@@ -60,6 +60,11 @@ local DEFAULT = {
 	board = "drift", -- the one to ride
 	pearls = 0, -- from fishing
 	rod = 1,
+	lost = {}, -- lost stars found
+	tally = {}, -- how often things were done, for achievements
+	awards = {}, -- [achievement] = tiers claimed
+	charms = {}, -- [charm] = level
+	title = "", -- the achievement whose title is worn
 	fish = {}, -- [name] = { n = how many, kg = the biggest }
 	passes = {}, -- passes that came from bundles or gifts
 	gifting = {}, -- who a gift purchase in progress is for

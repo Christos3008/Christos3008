@@ -2,6 +2,7 @@
 -- Main quest line, daily quests, login streak, playtime gifts, index milestones and codes.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Awards = require(ReplicatedStorage.Shared.Awards)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Fish = require(ReplicatedStorage.Shared.Fish)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
@@ -12,6 +13,12 @@ local Net = require(script.Parent.Net)
 local Quests = {}
 Quests.givePet = function(_player: Player, _id: string): boolean -- replaced by PetService
 	return false
+end
+local TALLIED = {} -- actions that achievements count over a lifetime
+for _, award in Awards.List do
+	if award.tally then
+		TALLIED[award.tally] = true
+	end
 end
 local STREAK_PETS = { [7] = "Lucky Cat", [14] = "Birthday Bear" }
 local joinedAt: { [Player]: number } = {}
@@ -62,6 +69,7 @@ local function syncTotal(player: Player, profile: any)
 	end
 end
 
+Quests.tallied = {} :: { [Player]: boolean }
 Quests.onAction = function(_player: Player, _kind: string, _amount: number) end -- replaced by Stars
 
 -- Every system reports actions here.
@@ -72,6 +80,10 @@ function Quests.track(player: Player, kind: string, amount: number?)
 	end
 	local count = amount or 1
 	Quests.onAction(player, kind, count)
+	if count > 0 and TALLIED[kind] then
+		profile.tally[kind] = (profile.tally[kind] or 0) + count
+		Quests.tallied[player] = true -- sent to the player now and then, not with every hit
+	end
 	local quest = Config.MainQuests[profile.main] :: any
 	if quest and quest.kind == kind and not quest.total and profile.mainProgress < quest.goal then
 		profile.mainProgress = math.min(quest.goal, profile.mainProgress + count)
