@@ -26,10 +26,19 @@ L["Paper Lantern"] = function(k)
 	k.oo(1.3, 0.9, -0.1, 0.5, 0.3, 0.3, k.b)
 end
 L["Tanuki"] = function(k)
-	local h = R.biped(k, { girth = 1.75, tall = 1.55, leg = 0.35, head = 1.55, ears = "round", ear = k.c, snout = "dog", arms = "down", tail = "bushy", tip = k.c })
-	k.oo(0.34, h.y + 0.03, h.front + 0.14, 0.62, 0.5, 0.3, k.c, 0, 0, -18)
-	k.oo(0.34, h.y + 0.07, h.front - 0.03, 0.24, 0.3, 0.2, k.white)
-	k.oo(0.34, h.y + 0.07, h.front - 0.12, 0.14, 0.2, 0.1, k.black)
+	local h = R.biped(k, {
+		girth = 1.75,
+		tall = 1.55,
+		leg = 0.35,
+		head = 1.55,
+		ears = "round",
+		ear = k.c,
+		snout = "dog",
+		arms = "down",
+		tail = "bushy",
+		tip = k.c,
+		face = { eye = 0.9, iris = k.white, patch = { k.c, 0.74, 0.66, -18 } },
+	})
 	k.o(0, h.top + 0.14, h.z, 1.05, 0.12, 0.66, k.d, 0, 20, 8)
 	k.o(0.38, h.top + 0.22, h.z - 0.1, 0.4, 0.08, 0.1, k.dark(k.d))
 	k.o(1.35, -0.45, -0.3, 0.7, 0.85, 0.7, k.b)
@@ -260,9 +269,7 @@ L["Deckhand Rat"] = function(k)
 	R.sword(k, 0.98, 1.05, -0.2, 0.7)
 end
 L["Powder Parrot"] = function(k)
-	local h = R.bird(k, { size = 1.5, wing = { k.c, k.b }, legs = k.d, tail = 4, tailLong = 1.5, tailColor = { k.a, k.c, k.b }, head = 1.3, nose = k.b })
-	k.oo(0.3, h.y + 0.08, h.front + 0.14, 0.52, 0.55, 0.24, k.white)
-	k.oo(0.3, h.y + 0.08, h.front - 0.02, 0.26, 0.34, 0.14, k.black)
+	local h = R.bird(k, { size = 1.5, wing = { k.c, k.b }, legs = k.d, tail = 4, tailLong = 1.5, tailColor = { k.a, k.c, k.b }, head = 1.3, nose = k.b, face = { patch = { k.white, 0.6, 0.72 } } })
 	R.brim(k, h, k.d, 1.25)
 	k.o(0, h.top + 0.12, h.z, 1.05, 0.62, 0.95, k.d)
 	k.oo(0.5, h.top + 0.1, h.z - 0.4, 0.85, 0.42, 0.24, k.d, 0, 0, 22)
@@ -1056,10 +1063,22 @@ end
 L["Temple Macaw"] = function(k)
 	local h = R.bird(
 		k,
-		{ size = 1.45, spread = "open", span = 2.1, feathers = 6, wing = { k.a, k.b, k.c }, legs = k.d, tail = 5, tailLong = 1.9, tailColor = { k.a, k.c, k.b }, head = 1.35, nose = k.d, pale = k.a }
+		{
+			size = 1.45,
+			spread = "open",
+			span = 2.1,
+			feathers = 6,
+			wing = { k.a, k.b, k.c },
+			legs = k.d,
+			tail = 5,
+			tailLong = 1.9,
+			tailColor = { k.a, k.c, k.b },
+			head = 1.35,
+			nose = k.d,
+			pale = k.a,
+			face = { patch = { k.white, 0.62, 0.76 } },
+		}
 	)
-	k.oo(0.34, h.y - 0.02, h.front + 0.14, 0.55, 0.62, 0.24, k.white)
-	k.oo(0.34, h.y + 0.04, h.front - 0.01, 0.27, 0.36, 0.14, k.black)
 	k.fan(0, h.top - 0.1, h.z, 5, 0.95, 0.24, -44, 44, { k.b, k.c, k.a }, { sweep = 0 })
 	k.o(0, h.top - 0.12, h.z, h.w * 0.95, 0.24, h.d * 0.95, k.gold, 0, 0, 0, METAL)
 end
@@ -1191,10 +1210,7 @@ end
 
 -- 21 Olympus Heights
 L["Laurel Owl"] = function(k)
-	local h = R.bird(k, { size = 1.8, wing = { k.c, k.a }, legs = k.gold, tail = 3, head = 1.75, nose = k.gold, face = { eye = 1.35, mouth = "none" } })
-	k.oo(0.4, h.y + 0.05, h.front + 0.2, 0.95, 0.95, 0.24, k.b)
-	k.oo(0.4, h.y + 0.06, h.front + 0.03, 0.55, 0.6, 0.2, k.gold)
-	k.oo(0.4, h.y + 0.06, h.front - 0.06, 0.36, 0.42, 0.15, k.black)
+	local h = R.bird(k, { size = 1.8, wing = { k.c, k.a }, legs = k.gold, tail = 3, head = 1.75, nose = k.gold, face = { eye = 1.2, mouth = "none", iris = k.gold, patch = { k.b, 0.92, 0.98 } } })
 	k.oo(0.62, h.top - 0.05, h.z, 0.3, 0.62, 0.24, k.c, 0, 0, -24)
 	k.ring(0, h.top - 0.32, h.z, h.w * 0.46, 13, "flat", function(x, y, z, a, i)
 		k.o(x, y + i % 2 * 0.1, z, 0.2, 0.2, 0.42, k.d, 0, a + 20)
@@ -1691,11 +1707,10 @@ L["Meltdown"] = function(k)
 		local t = i / 8 * math.pi * 2
 		k.box(math.sin(t) * 0.85, 0.55, 0.3 + math.cos(t) * 0.85, 0.24, 0.36, 0.1, k.black, 0, math.deg(t), 28)
 	end
-	for i, p in { v(0.5, -0.2, -0.78), v(-0.6, 0, -0.68), v(0.75, 1.15, -0.35), v(-0.55, 1.2, -0.48) } do
-		k.box(p.X, p.Y, p.Z, 0.13, 0.62, 0.13, k.d, 0, 0, i * 48, k.neon)
+	for i, p in { v(0.72, -0.1, -0.7), v(-0.78, -0.12, -0.62), v(0.9, -0.42, -0.6), v(-0.55, 1.62, -0.6) } do -- glowing cracks
+		k.box(p.X, p.Y, p.Z, 0.1, 0.5, 0.13, k.d, 0, 0, i * 48, k.neon)
 	end
-	k.oo(0.38, 1.12, -0.52, 0.55, 0.46, 0.24, k.d, 0, 0, 16, k.neon)
-	k.oo(0.38, 1.12, -0.63, 0.2, 0.3, 0.12, k.black)
+	k.face(0, 0.75, 0.3, 1.72, 2.1, 1.75, { iris = k.d, up = 0.17, wide = 0.42, lid = k.dark(k.a), mouth = "none", blush = false })
 	k.box(0, 0.12, -0.72, 0.9, 0.42, 0.24, k.black)
 	for i = -2, 2 do
 		k.o(i * 0.18, 0.26 - (i % 2) * 0.26, -0.85, 0.16, 0.24, 0.12, k.c, 0, 0, 0, k.neon)

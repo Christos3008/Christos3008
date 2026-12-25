@@ -96,9 +96,10 @@ L["Moon Moth"] = function(k)
 		k.o(i * 0.2, 1.1, 0.1 + math.abs(i) * 0.08, 0.5, 0.5, 0.5, k.b)
 	end
 	local h = R.head(k, 0, 1.6, 0, 1.35, { skin = k.b, snout = "none", face = { iris = k.c } })
+	k.chains(5, v(0.3, h.top - 0.12, -0.1), v(0.55, h.top + 0.45, -0.1), v(0.95, h.top + 0.95, -0.1), 0.1, 0.06, k.a)
 	for side = -1, 1, 2 do
-		for i = 0, 4 do
-			k.o(side * (0.36 + i * 0.13), h.top + 0.05 + i * 0.2, -0.1, 0.36 - i * 0.04, 0.12, 0.1, k.a, 0, 0, side * -20)
+		for i = 0, 4 do -- feathery antennae
+			k.o(side * (0.38 + i * 0.13), h.top + 0.1 + i * 0.2, -0.1, 0.4 - i * 0.04, 0.13, 0.1, k.a, 0, 0, side * -20)
 		end
 	end
 	for i = -4, 4 do -- a crescent on its brow
@@ -1047,10 +1048,25 @@ end
 
 -- 31 Golden Savanna
 L["Meerkat Scout"] = function(k)
-	local h = R.biped(k, { girth = 1.05, tall = 2, leg = 0.4, armw = 0.32, legw = 0.46, head = 1.35, ears = "round", ear = k.c, inner = k.b, snout = "dog", arms = "hold", tail = "long", tip = k.c })
-	k.oo(0.33, h.y + 0.04, h.front + 0.16, 0.5, 0.42, 0.24, k.c)
-	k.oo(0.33, h.y + 0.06, h.front + 0.02, 0.24, 0.3, 0.17, k.white)
-	k.oo(0.33, h.y + 0.06, h.front - 0.06, 0.15, 0.22, 0.1, k.black)
+	local h = R.biped(
+		k,
+		{
+			girth = 1.05,
+			tall = 2,
+			leg = 0.4,
+			armw = 0.32,
+			legw = 0.46,
+			head = 1.35,
+			ears = "round",
+			ear = k.c,
+			inner = k.b,
+			snout = "dog",
+			arms = "hold",
+			tail = "long",
+			tip = k.c,
+			face = { patch = { k.c, 0.56, 0.66 } },
+		}
+	)
 	k.o(0, h.top - 0.02, h.z, 1.5, 0.15, 1.5, k.d)
 	k.o(0, h.top + 0.18, h.z, 1, 0.55, 1, k.d)
 	k.boxes(0.17, 0.75, -0.85, 0.24, 0.24, 0.5, k.black)

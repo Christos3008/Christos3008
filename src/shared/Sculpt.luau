@@ -8,6 +8,12 @@ local rad = math.rad
 
 -- colors become k.a, k.b, k.c and k.d.
 return function(model: Model, colors: { Color3 }): any
+	-- For the sculpting tool: parts that move on their own remember which limb they belong to and where it turns.
+	local tagged = model:GetAttribute("Recipe") == true
+	local limb: string? = nil
+	local function joint(name: string, x: number, y: number, z: number)
+		limb = if tagged then string.format("%s@%.3f,%.3f,%.3f", name, x, y, z) else nil
+	end
 	local function add(shape: string, cf: CFrame, x: number, y: number, z: number, color: Color3, material: Enum.Material?, clear: number?): BasePart
 		local part: BasePart = if shape == "Wedge" then Instance.new("WedgePart") else Instance.new("Part")
 		part.Name = "Part"
@@ -29,6 +35,9 @@ return function(model: Model, colors: { Color3 }): any
 		part.CanQuery = false
 		part.CanTouch = false
 		part.CastShadow = x * y * z > 1.2
+		if limb then
+			part:SetAttribute("Limb", limb)
+		end
 		if shape == "Round" then -- an ellipsoid: a sphere mesh stretches to the part's size
 			local mesh = Instance.new("SpecialMesh")
 			mesh.MeshType = Enum.MeshType.Sphere
@@ -69,6 +78,21 @@ return function(model: Model, colors: { Color3 }): any
 		wedge = maker("Wedge", false),
 		wedges = maker("Wedge", true),
 	}
+	-- Flat markings such as veins and spots: the sculpting tool paints them onto whatever they touch.
+	local function painter(mirrored: boolean)
+		local draw = maker("Round", mirrored)
+		return function(x: number, y: number, z: number, sx: number, sy: number, sz: number, ...)
+			local before = #model:GetChildren()
+			draw(x, y, z, sx, sy, if tagged then math.max(sz, 0.5) else sz, ...)
+			if tagged then
+				local parts = model:GetChildren()
+				for i = before + 1, #parts do
+					parts[i]:SetAttribute("Form", "P")
+				end
+			end
+		end
+	end
+	k.paint, k.paints = painter(false), painter(true)
 	function k.dark(color: Color3, amount: number?): Color3
 		return color:Lerp(BLACK, amount or 0.3)
 	end
@@ -76,10 +100,48 @@ return function(model: Model, colors: { Color3 }): any
 		return color:Lerp(WHITE, amount or 0.4)
 	end
 
+	-- The sculpting tool gets chains as smooth tubes, striped when there are several colours.
+	local function tube(count: number, p: Vector3, q: Vector3, r: Vector3, from: number, to: number, color: any, material: Enum.Material?, flat: number?)
+		local striped = typeof(color) == "table" and #color > 1
+		local pieces = if striped then count else 1
+		local first = 0
+		for last = 0, pieces - 1 do
+			local tint = if typeof(color) == "table" then color[first % #color + 1] else color
+			if last < pieces - 1 and tint == color[(last + 1) % #color + 1] then
+				continue -- neighbours of one colour are one stripe
+			end
+			local points = {}
+			local steps = if striped then 4 * (last - first + 1) else math.max(10, count * 2)
+			for i = 0, steps do
+				local t = (first + (last - first + 1) * i / steps) / pieces
+				local spot = p:Lerp(q, t):Lerp(q:Lerp(r, t), t)
+				table.insert(points, string.format("%.3f,%.3f,%.3f,%.3f", spot.X, spot.Y, spot.Z, (from + (to - from) * t) / 2))
+			end
+			local function heading(at: number): string -- stripes are cut straight across the curve
+				local way = (q - p):Lerp(r - q, at / pieces)
+				return string.format("%.4f,%.4f,%.4f", way.X, way.Y, way.Z)
+			end
+			local cuts = `{if first > 0 then heading(first) else "-"} {if last < pieces - 1 then heading(last + 1) else "-"}`
+			local part = add("Block", CFrame.identity, 1, 1, 1, tint, material)
+			part:SetAttribute("Form", `T {table.concat(points, ";")} {flat or 1} {cuts}`)
+			first = last + 1
+		end
+	end
 	-- `count` balls along a curve from p to r that bends towards q: tails, necks, tentacles, horns...
 	-- `color` may be a list, used in turn.
 	function k.chain(count: number, p: Vector3, q: Vector3, r: Vector3, from: number, to: number, color: any, material: Enum.Material?, flat: number?)
 		local reach = (q - p).Magnitude + (r - q).Magnitude
+		if tagged then
+			local tail = not limb and count >= 4 and p.Z > 0.3 and r.Z > p.Z + 0.25 and math.abs(p.X) < 0.6
+			if tail then
+				joint("Tail", p.X, p.Y, p.Z)
+			end
+			tube(count, p, q, r, from, to, color, material, flat)
+			if tail then
+				limb = nil
+			end
+			return
+		end
 		for i = 0, count - 1 do
 			local t = if count > 1 then i / (count - 1) else 0
 			local spot = p:Lerp(q, t):Lerp(q:Lerp(r, t), t)
@@ -113,15 +175,19 @@ return function(model: Model, colors: { Color3 }): any
 	function k.fan(...)
 		fan(1, ...)
 	end
-	function k.wings(...)
-		fan(1, ...)
-		fan(-1, ...)
+	function k.wings(x: number, y: number, z: number, ...)
+		for side = 1, -1, -2 do
+			joint(if side > 0 then "WingR" else "WingL", x * side, y, z)
+			fan(side, x, y, z, ...)
+			limb = nil
+		end
 	end
 	-- Leathery wings: an arm, fingers and skin between them.
 	function k.batwings(x: number, y: number, z: number, size: number, bone: Color3, skin: Color3, sweep: number?)
 		local s = sweep or 25
-		k.wings(x, y, z, 1, size * 0.75, 0.2, 48, 48, bone, { sweep = s, thick = 0.2 })
 		for side = -1, 1, 2 do
+			joint(if side > 0 then "WingR" else "WingL", x * side, y, z)
+			fan(side, x, y, z, 1, size * 0.75, 0.2, 48, 48, bone, { sweep = s, thick = 0.2 })
 			local tip = CFrame.new(x * side, y, z) * CFrame.Angles(0, rad(-s * side), 0) * CFrame.new(math.sin(rad(48)) * size * 0.7 * side, math.cos(rad(48)) * size * 0.7, 0)
 			for i = 0, 3 do
 				local length = size * (1.05 - i * 0.12)
@@ -131,6 +197,7 @@ return function(model: Model, colors: { Color3 }): any
 			end
 			add("Round", tip * CFrame.new(-side * size * 0.32, -size * 0.32, 0.08), size * 0.8, size * 0.75, 0.08, skin)
 			add("Round", tip * CFrame.new(0, 0.14, 0), 0.14, 0.42, 0.14, bone)
+			limb = nil
 		end
 	end
 	-- Calls fn(x, y, z, degrees, i) around a circle: "front" faces the viewer, "flat" lies down.
@@ -148,6 +215,12 @@ return function(model: Model, colors: { Color3 }): any
 	-- A closed hoop.
 	function k.hoop(x: number, y: number, z: number, radius: number, thick: number, plane: string, color: Color3, material: Enum.Material?, tilt: CFrame?, count: number?)
 		local n = count or 14
+		if tagged then
+			local cf = CFrame.new(x, y, z) * (tilt or CFrame.identity) * (if plane == "flat" then CFrame.identity else CFrame.Angles(math.pi / 2, 0, 0))
+			local part = add("Block", cf, radius * 2 + thick, thick, radius * 2 + thick, color, material)
+			part:SetAttribute("Form", string.format("H %.4f,%.4f,%.4f", radius, thick, thick * (if plane == "flat" then 0.6 else 0.8)))
+			return
+		end
 		for i = 0, n - 1 do
 			local t = i / n * math.pi * 2
 			local spin = if plane == "flat" then CFrame.Angles(0, t, 0) else CFrame.Angles(0, 0, t)
@@ -157,20 +230,68 @@ return function(model: Model, colors: { Color3 }): any
 		end
 	end
 
+	-- A closed band through a list of points: scarves and belts that follow any body.
+	function k.band(points: { Vector3 }, thick: number, color: Color3, material: Enum.Material?)
+		if tagged then
+			local spots = {}
+			for i = 0, #points do
+				local p = points[i % #points + 1]
+				table.insert(spots, string.format("%.3f,%.3f,%.3f,%.3f", p.X, p.Y, p.Z, thick / 2))
+			end
+			add("Block", CFrame.identity, 1, 1, 1, color, material):SetAttribute("Form", `T {table.concat(spots, ";")} 1 - -`)
+			return
+		end
+		for i = 1, #points, 2 do
+			local p, q = points[i], points[(i + 1) % #points + 1]
+			add("Round", CFrame.lookAt((p + q) / 2, q), thick, thick, (q - p).Magnitude * 1.5, color, material)
+		end
+	end
+
+	-- The colour that glows in the lower half of the eyes: the liveliest one the creature has.
+	local function spark(iris: Color3?): Color3
+		if iris then
+			return iris:Lerp(WHITE, 0.3)
+		end
+		for _, color in colors do
+			local hue, strength, value = color:ToHSV()
+			if strength > 0.3 and value > 0.35 then
+				return Color3.fromHSV(hue, math.clamp(strength, 0.5, 0.75), 1)
+			end
+		end
+		return Color3.fromHSV(0.58, 0.55, 1)
+	end
+	local cheerful = (colors[1].R * 7 + colors[1].G * 13 + colors[1].B * 29) % 1 < 0.45
+
 	-- Eyes, cheeks and mouth on a head-shaped ellipsoid. opts:
-	-- eye (size), wide (0..1 spread), up, glow (neon colour), iris, lid (angry eyelids), sleepy, mouth ("smile", "fangs", "none"), blush = false
+	-- eye (size), wide (0..1 spread), up, glow (neon colour), iris, lid (angry eyelids), sleepy, mouth ("smile", "fangs", "none"), blush = false,
+	-- patch ({ colour, width, height, tilt }: a marking around each eye)
 	function k.face(x: number, y: number, z: number, w: number, h: number, d: number, opts: any?)
 		local o = opts or {}
 		local s, wide, up = o.eye or 1, o.wide or 0.48, o.up or 0.05
+		if tagged and s < 0.1 then
+			return -- this creature draws its own eyes
+		end
 		local function skin(px: number, py: number): number
 			return z - math.sqrt(math.max(0.06, 1 - (px / (w / 2)) ^ 2 - (py / (h / 2)) ^ 2)) * d / 2
 		end
 		local function put(name: string, px: number, py: number, out: number, sx: number, sy: number, sz: number, color: Color3, rz: number?, material: Enum.Material?, shape: string?)
 			local turn = math.atan2(px / (w / 2), 1.6) * 0.75
-			add(shape or "Round", CFrame.new(x + px, y + py, skin(px, py) - out) * CFrame.Angles(0, -turn, rad(rz or 0)), sx, sy, sz, color, material).Name = name
+			local part = add(shape or "Round", CFrame.new(x + px, y + py, skin(px, py) - out) * CFrame.Angles(0, -turn, rad(rz or 0)), sx, sy, sz, color, material)
+			part.Name = name
+			return part
+		end
+		-- For the sculpting tool: painted on the skin, minus the same shape moved up. A crescent, so a smile.
+		local function crescent(name: string, px: number, py: number, out: number, sx: number, sy: number, sz: number, color: Color3, up: number)
+			put(name, px, py, out, sx, sy, sz, color):SetAttribute("Form", string.format("C 0,%.4f", up))
 		end
 		for side = -1, 1, 2 do
 			local ex, ey = side * w / 2 * wide, up * h
+			if o.patch then
+				local part = put("Patch", ex, ey, -0.06, o.patch[2], o.patch[3], if tagged then 0.5 else 0.24, o.patch[1], side * (o.patch[4] or 0))
+				if tagged then
+					part:SetAttribute("Form", "P")
+				end
+			end
 			if o.glow then
 				put("Eye", ex, ey, 0, 0.44 * s, 0.36 * s, 0.2, o.glow, side * (if o.lid then 22 else 0), NEON)
 			else
@@ -178,6 +299,9 @@ return function(model: Model, colors: { Color3 }): any
 					put("Eye", ex, ey, -0.03, 0.54 * s, 0.66 * s, 0.22, o.iris)
 				end
 				put("Eye", ex, ey, 0, 0.4 * s, 0.54 * s, 0.24, BLACK)
+				if tagged then
+					crescent("Iris", ex, ey - 0.035 * s, 0.1, 0.32 * s, 0.4 * s, 0.2, spark(o.iris), 0.12 * s)
+				end
 				put("Glint", ex + 0.07 * s, ey + 0.12 * s, 0.1, 0.17 * s, 0.2 * s, 0.1, WHITE, 0, NEON)
 				put("Glint", ex - 0.07 * s, ey - 0.12 * s, 0.1, 0.09 * s, 0.1 * s, 0.08, WHITE, 0, NEON)
 			end
@@ -190,7 +314,19 @@ return function(model: Model, colors: { Color3 }): any
 				put("Cheek", side * w / 2 * math.min(0.8, wide + 0.24), ey - 0.32 * s, -0.02, 0.3, 0.18, 0.12, PINK)
 			end
 			local my = up * h - 0.4 * s
-			if o.mouth == "fangs" then
+			if tagged and o.mouth ~= "none" then
+				if side == 1 and o.mouth == "fangs" then
+					crescent("Mouth", 0, my + 0.08, 0, 0.52, 0.26, 0.4, BLACK, 0.075)
+				elseif side == 1 and cheerful and not o.lid and not o.sleepy then
+					crescent("Mouth", 0, my + 0.03, 0, 0.32, 0.3, 0.4, Color3.fromRGB(112, 34, 58), 0.17)
+					put("Tongue", 0, my - 0.075, 0, 0.17, 0.09, 0.3, Color3.fromRGB(255, 120, 140))
+				elseif side == 1 then
+					crescent("Mouth", 0, my + 0.09, 0, 0.34, 0.27, 0.4, BLACK, 0.065)
+				end
+				if o.mouth == "fangs" then
+					put("Fang", side * 0.17, my - 0.09, 0.03, 0.11, 0.24, 0.1, WHITE)
+				end
+			elseif o.mouth == "fangs" then
 				put("Mouth", side * 0.11, my, 0.02, 0.24, 0.06, 0.08, BLACK, side * 12, nil, "Block")
 				put("Fang", side * 0.17, my - 0.09, 0.03, 0.11, 0.24, 0.1, WHITE)
 			elseif o.mouth ~= "none" then
@@ -201,16 +337,22 @@ return function(model: Model, colors: { Color3 }): any
 	function k.ears(x: number, y: number, z: number, size: number, color: Color3, inner: Color3, lean: number?)
 		for side = -1, 1, 2 do -- two wedges make one triangular ear
 			local ear = CFrame.new(x * side, y, z) * CFrame.Angles(0, 0, rad(-(lean or 16) * side))
+			joint(if side > 0 then "EarR" else "EarL", x * side, y - 0.35 * size, z)
 			for half = -1, 1, 2 do
 				add("Wedge", ear * CFrame.new(half * 0.18 * size, 0, 0) * CFrame.Angles(0, -half * math.pi / 2, 0), 0.24, 0.8 * size, 0.36 * size, color)
 				add("Wedge", ear * CFrame.new(half * 0.1 * size, -0.08, -0.12) * CFrame.Angles(0, -half * math.pi / 2, 0), 0.08, 0.48 * size, 0.2 * size, inner)
 			end
+			limb = nil
 		end
 	end
 	function k.legs(x: number, front: number, back: number, height: number, width: number, color: Color3, hoof: Color3?)
-		for _, z in { front, back } do
-			k.oo(x, -1 + height / 2 + 0.08, z, width, height + 0.2, width, color)
-			k.oo(x, -0.88, z - 0.06, width * 1.15, 0.28, width * 1.3, hoof or color)
+		for index, z in { front, back } do
+			for side = 1, -1, -2 do
+				joint(`Leg{if index == 1 then "F" else "B"}{if side > 0 then "R" else "L"}`, x * side, -1 + height, z)
+				k.o(x * side, -1 + height / 2 + 0.08, z, width, height + 0.2, width, color)
+				k.o(x * side, -0.88, z - 0.06, width * 1.15, 0.28, width * 1.3, hoof or color)
+				limb = nil
+			end
 		end
 	end
 	function k.crown(x: number, y: number, z: number, size: number, color: Color3?, gem: Color3?)

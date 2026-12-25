@@ -2,6 +2,7 @@
 -- The monster of every island, drawn with the same kit as the pets. Each player's screen builds its own copies (see
 -- MonsterFx), so the server only keeps track of one invisible part per monster.
 local Sculpt = require(script.Parent.Sculpt)
+local KEEP = { Eye = true, Glint = true, Mouth = true, Iris = true, Tongue = true } -- faces keep their colours
 local MonsterModel = {}
 
 type Foe = { name: string, colors: string, draw: (any, any) -> number } -- draw returns the height of the head
@@ -12,8 +13,9 @@ local function blob(k: any, face: any, w: number, h: number, color: Color3?): nu
 	local c = color or k.a
 	k.o(0, -1 + h / 2, 0, w, h, w * 0.94, c)
 	k.o(0, -0.9, 0, w * 1.12, 0.42, w * 1.04, k.dark(c, 0.16))
-	k.o(0, -1 + h * 0.3, -w * 0.13, w * 0.76, h * 0.5, w * 0.72, k.light(c, 0.3))
+	k.paint(0, -1 + h * 0.2, -w * 0.2, w * 0.74, h * 0.46, w * 0.72, k.light(c, 0.35))
 	k.o(-w * 0.24, -1 + h * 0.83, -w * 0.2, w * 0.2, h * 0.1, w * 0.12, k.white, 20, 0, 24)
+	face.up = 0.08
 	k.face(0, -1 + h * 0.52, 0, w, h, w * 0.94, face)
 	return -1 + h
 end
@@ -26,8 +28,8 @@ end
 
 local FOES: { Foe } = {
 	{
-		name = "Mossling",
-		colors = "7fd16a 4fa64a ffe27a 3c7a3c",
+		name = "Sproutling",
+		colors = "ffd84f 56b848 ff9a5a 3c8a3c",
 		draw = function(k, f)
 			local top = blob(k, f, 2.9, 2.3)
 			k.chain(3, V(0, top - 0.1, 0), V(0, top + 0.4, 0), V(0.1, top + 0.7, 0), 0.22, 0.18, k.d)
@@ -37,7 +39,7 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Shellkin",
-		colors = "ff9a86 fff0d8 ffc2d6 e0604e",
+		colors = "ff7f6b fff0d8 ffc2d6 d9483c",
 		draw = function(k, f)
 			local top = blob(k, f, 2.8, 2)
 			for i = 0, 3 do
@@ -64,7 +66,7 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Frostbit",
-		colors = "a8e4ff ffffff 5fb8f0 dff6ff",
+		colors = "62bdff ffffff 2f8df0 dff6ff",
 		draw = function(k, f)
 			local top = blob(k, f, 2.8, 2.1)
 			for i, spot in { { 0, 1.5, 0 }, { 0.7, 1, 24 }, { -0.7, 1.1, -24 }, { 0.3, 0.8, 10 } } do
@@ -75,7 +77,7 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Cinder",
-		colors = "5a4448 ff7a2a ffd24a 3a2c30",
+		colors = "e8452c ff9a2a ffe04a 5a1a20",
 		draw = function(k, f)
 			f.glow = f.glow or k.c
 			local top = blob(k, f, 2.8, 2.1)
@@ -102,7 +104,7 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Prismite",
-		colors = "d9a6ff ff9fe8 8fe0ff ffffff",
+		colors = "ffc8f2 ff62c4 6fe6ff ffffff",
 		draw = function(k, f)
 			k.box(0, 0.45, 0.45, 1.6, 1.6, 1.6, k.a, 45, 0, 45, Enum.Material.Glass, 0.05)
 			k.o(0, 0.35, 0, 1.9, 1.9, 1.9, k.b)
@@ -114,7 +116,7 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Sugarpop",
-		colors = "ff8fc4 fff2fa 7fe6d8 ffd76a",
+		colors = "6fdccb fff2fa ff6fae ffd76a",
 		draw = function(k, f)
 			local top = blob(k, f, 2.7, 2.4)
 			for i = 0, 8 do
@@ -129,7 +131,7 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Stormpuff",
-		colors = "c4d2ec ffffff ffe14a 8fa2c8",
+		colors = "dfe8ff ffffff ffe14a 8fa2c8",
 		draw = function(k, f)
 			k.o(0, 0.3, 0, 2.6, 1.9, 2, k.a)
 			k.oo(1.1, 0.1, 0.1, 1.5, 1.4, 1.5, k.b)
@@ -159,7 +161,7 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Bitbot",
-		colors = "4a4f7a 27e0ff ff4fd0 1c1e36",
+		colors = "f2f4ff 27e0ff ff4fd0 1c1e36",
 		draw = function(k, f)
 			k.box(0, 0.2, 0, 2.4, 2, 2, k.a)
 			k.box(0, 0.35, -1, 1.9, 1.1, 0.2, k.d)
@@ -173,7 +175,7 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Stardrop",
-		colors = "5a5fc8 ffe88a ffffff b8a0ff",
+		colors = "3a2f9c ffe88a ffffff b8a0ff",
 		draw = function(k, f)
 			local top = blob(k, f, 2.6, 2.2)
 			k.hoop(0, 0.35, 0, 1.75, 0.16, "flat", k.b, k.neon, CFrame.Angles(0.25, 0, 0.2), 12)
@@ -184,7 +186,7 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Petalpuff",
-		colors = "ffd9e6 ff7fae ffe08a ffffff",
+		colors = "fff3c9 9a5cf0 ffe08a ffffff",
 		draw = function(k, f)
 			k.ring(0, 0.4, 0.25, 1.25, 8, "front", function(x, y, z, angle, i)
 				k.o(x, y, z, 1, 0.75, 0.4, if i % 2 == 0 then k.b else k.light(k.b, 0.35), 0, 0, angle)
@@ -246,7 +248,7 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Cogling",
-		colors = "d9a24a 8a5a30 fff0c0 b07a34",
+		colors = "46c0ae b5622c fff3cf 2a8a7c",
 		draw = function(k, f)
 			k.ring(0, 0.45, 0.1, 1.42, 8, "front", function(x, y, z, angle)
 				k.box(x, y, z, 0.6, 0.55, 0.8, k.b, 0, 0, angle, Enum.Material.Metal)
@@ -259,14 +261,15 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Haybale",
-		colors = "f0cf6a c07a3a e0584a d8ac46",
+		colors = "ffdf6e b8692e 3f74dc e0a838",
 		draw = function(k, f)
 			local top = crate(k, f, 2.6, 1.9)
-			k.box(0.75, -0.05, 0, 0.2, 1.95, 2.4, k.c)
-			k.box(-0.75, -0.05, 0, 0.2, 1.95, 2.4, k.c)
+			k.box(0, -0.78, 0, 2.7, 0.52, 2.44, k.c) -- blue dungarees
+			k.boxes(1.05, -0.05, 0, 0.24, 1.95, 2.42, k.c)
+			k.oo(1.05, -0.45, -1.22, 0.24, 0.24, 0.1, k.white)
 			k.o(0, top + 0.08, 0, 2.6, 0.26, 2.5, k.b)
 			k.o(0, top + 0.4, 0, 1.4, 1, 1.4, k.b)
-			k.hoop(0, top + 0.24, 0, 0.7, 0.16, "flat", k.c, nil, nil, 10)
+			k.hoop(0, top + 0.24, 0, 0.7, 0.16, "flat", Color3.fromRGB(224, 70, 70), nil, nil, 10)
 			for i = -1, 1 do
 				k.oo(1.4, -0.3 + i * 0.3, 0.2, 0.8, 0.12, 0.12, k.d, 0, i * 20, i * 24)
 			end
@@ -290,7 +293,7 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Jadekin",
-		colors = "6fd8a6 2f8f68 ffd45c dffff0",
+		colors = "ffcb52 1f8f62 fff4dc dffff0",
 		draw = function(k, f)
 			k.ring(0, 0.6, 0.35, 1.2, 9, "front", function(x, y, z)
 				k.o(x, y, z, 0.85, 0.85, 0.7, k.b)
@@ -357,7 +360,7 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Craterling",
-		colors = "d6dae8 a4aac0 7fe0ff f4f6ff",
+		colors = "6d8bff 4f63d6 8ff0ff f4f6ff",
 		draw = function(k, f)
 			k.o(0, 0.35, 0, 2.6, 2.6, 2.5, k.a)
 			for i = 0, 5 do
@@ -372,7 +375,7 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Rustbug",
-		colors = "c8683a 8a4a34 ffd24a 5a5668",
+		colors = "2fae9c 1c766c ffd24a 45405c",
 		draw = function(k, f)
 			k.o(0, 0.2, 0.3, 2.9, 2.1, 2.6, k.a, 0, 0, 0, Enum.Material.Metal)
 			k.box(0, 1.1, 0.3, 0.16, 0.5, 2, k.b)
@@ -388,7 +391,7 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Boombip",
-		colors = "7a5af0 ff7fd0 2c2450 7fe8ff",
+		colors = "ff5c9e 8ff0ff 2c2450 ffe05a",
 		draw = function(k, f)
 			k.box(0, 0.35, 0, 2.3, 2.7, 1.8, k.a)
 			k.o(0, -0.25, -0.9, 1.5, 1.5, 0.4, k.c)
@@ -401,7 +404,7 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Foldling",
-		colors = "fff6ea ff8f86 7fc8ff ffd98a",
+		colors = "f2404f ffd15c 4fb0ff fff6ea",
 		draw = function(k, f)
 			k.box(0, 0.1, 0, 1.75, 1.75, 1.7, k.a, 0, 0, 45)
 			k.wedges(1.25, -0.2, 0, 1.6, 1.2, 1.5, k.b, 0, 90)
@@ -428,20 +431,22 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Runeling",
-		colors = "a0a8bc 5fd0ff c8965a 767e94",
+		colors = "6a6fb8 6fe6ff c8965a 4a4f8e",
 		draw = function(k, f)
-			k.box(0, 0.25, 0, 2.2, 2.4, 1.8, k.a, 0, 8, 0, Enum.Material.Slate)
+			k.box(0, 0.25, 0, 2.2, 2.4, 1.8, k.a, 0, 0, 0, Enum.Material.Slate)
 			k.box(0, 1.4, 0, 1.7, 0.7, 1.5, k.d, 0, -6, 6, Enum.Material.Slate)
 			k.face(0, 0.4, -0.55, 2.2, 2.4, 0.7, f)
-			k.box(0, -0.55, -0.98, 0.2, 0.8, 0.12, k.b, 0, 8, 0, k.neon)
-			k.box(0.2, -0.4, -0.96, 0.5, 0.16, 0.12, k.b, 0, 8, 35, k.neon)
+			for side = -1, 1, 2 do -- glowing runes on its cheeks
+				k.box(side * 0.86, -0.42, -0.9, 0.12, 0.62, 0.1, k.b, 0, 0, 0, k.neon)
+				k.box(side * 0.76, -0.34, -0.9, 0.34, 0.12, 0.1, k.b, 0, 0, side * 40, k.neon)
+			end
 			k.chains(4, V(0.8, 1.5, 0), V(1.7, 1.5, 0), V(1.6, 2.4, 0), 0.4, 0.14, k.white)
 			return 1.9
 		end,
 	},
 	{
 		name = "Tusklet",
-		colors = "e8a84a 8a4a2a fff4d8 c4803a",
+		colors = "a4502c ffdf9a fff8e8 7a3820",
 		draw = function(k, f)
 			k.ring(0, 0.45, 0.4, 1.25, 10, "front", function(x, y, z, angle)
 				k.o(x, y, z, 0.95, 0.6, 0.5, k.b, 0, 0, angle)
@@ -454,7 +459,7 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Voidling",
-		colors = "2a1a48 b04aff ff6ae8 120a22",
+		colors = "1c1236 c85cff ff6ae8 0c0618",
 		draw = function(k, f)
 			f.glow = f.glow or k.b
 			local top = blob(k, f, 2.6, 2.4)
@@ -469,7 +474,7 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Tick-Tock",
-		colors = "ffe6b0 a0683a ffb84a fff8ea",
+		colors = "9be8ff 8a4a2a ffcf5a fff8ea",
 		draw = function(k, f)
 			k.o(0, -0.85, 0, 2.5, 0.42, 2.4, k.b)
 			k.o(0, 1.9, 0, 2.5, 0.42, 2.4, k.b)
@@ -483,13 +488,13 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Halolet",
-		colors = "ffffff ffe89a cfe4ff ffd1e6",
+		colors = "6fbcff ffdf6a ffffff ffd1e6",
 		draw = function(k, f)
 			k.o(0, 0.35, 0, 2.3, 2, 1.9, k.a)
 			k.oo(1, 0, 0.1, 1.3, 1.1, 1.3, k.c)
 			k.o(0, -0.4, 0.1, 1.8, 0.9, 1.5, k.c)
 			k.face(0, 0.4, 0, 2.3, 2, 1.9, f)
-			k.wings(1, 0.7, 0.6, 3, 1.5, 0.55, 30, 95, { k.a, k.c, k.a }, { sweep = 15, taper = 0.7 })
+			k.wings(1, 0.7, 0.6, 3, 1.5, 0.55, 30, 95, { k.c, k.light(k.a, 0.6), k.c }, { sweep = 15, taper = 0.7 })
 			k.hoop(0, 1.85, 0, 0.72, 0.18, "flat", k.b, k.neon, CFrame.Angles(0.2, 0, 0), 12)
 			return 1.7
 		end,
@@ -511,10 +516,12 @@ local FOES: { Foe } = {
 	},
 	{
 		name = "Protostar",
-		colors = "fff0b8 ff8fe0 7fd8ff ffffff",
+		colors = "ffab38 ff7fd6 6fd0ff ffffff",
 		draw = function(k, f)
 			k.o(0, 0.45, 0, 2.1, 2.1, 2, k.a)
-			k.o(0, 0.45, 0.15, 2.5, 2.5, 2.2, k.b, 0, 0, 0, k.neon, 0.55)
+			k.ring(0, 0.45, 0.35, 1.02, 10, "front", function(x, y, z, angle, i) -- flares
+				k.o(x, y, z, if i % 2 == 0 then 0.9 else 0.62, 0.42, 0.36, if i % 2 == 0 then k.b else k.d, 0, 0, angle, k.neon)
+			end)
 			k.face(0, 0.45, 0, 2.1, 2.1, 2, f)
 			k.hoop(0, 0.45, 0, 1.65, 0.14, "flat", k.c, k.neon, CFrame.Angles(0.5, 0, 0.35), 12)
 			k.hoop(0, 0.45, 0, 1.9, 0.12, "flat", k.b, k.neon, CFrame.Angles(-0.4, 0, -0.5), 12)
@@ -531,8 +538,83 @@ function MonsterModel.name(zone: number, kind: string?): string
 	return if kind == "Golden" then `Golden {name}` elseif kind == "Captain" then `Captain {name}` elseif kind == "Brute" then `Big {name}` else name
 end
 
+-- where a line enters and leaves a part
+local function through(part: BasePart, from: Vector3, way: Vector3): (number?, number)
+	local half = part.Size / 2
+	local o, d = part.CFrame:PointToObjectSpace(from) / half, part.CFrame:VectorToObjectSpace(way) / half
+	if part:FindFirstChildOfClass("SpecialMesh") then -- a ball
+		local a, b = d:Dot(d), o:Dot(d)
+		local q = b * b - a * (o:Dot(o) - 1)
+		if q <= 0 then
+			return nil, 0
+		end
+		return (-b - math.sqrt(q)) / a, (-b + math.sqrt(q)) / a
+	end
+	local enter, leave = -math.huge, math.huge
+	for _, axis in { { o.X, d.X }, { o.Y, d.Y }, { o.Z, d.Z } } do
+		local speed = if math.abs(axis[2]) < 1e-6 then 1e-6 else axis[2]
+		local a, b = (-1 - axis[1]) / speed, (1 - axis[1]) / speed
+		enter, leave = math.max(enter, math.min(a, b)), math.min(leave, math.max(a, b))
+	end
+	return if leave > enter then enter else nil, leave
+end
+-- the parts that make up most of a creature, without horns, spikes and glows
+local function bulky(model: Model, least: number): { BasePart }
+	local function volume(part: BasePart): number
+		return part.Size.X * part.Size.Y * part.Size.Z
+	end
+	local most, list = 0, {}
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") and part.Material ~= Enum.Material.Neon and not part:GetAttribute("Form") then
+			most = math.max(most, volume(part))
+		end
+	end
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") and part.Material ~= Enum.Material.Neon and not part:GetAttribute("Form") and volume(part) > most * least then
+			table.insert(list, part)
+		end
+	end
+	return list
+end
+-- a red scarf that follows the body, with a knot and two loose ends
+local function scarf(k: any, parts: { BasePart })
+	local red = Color3.fromRGB(232, 48, 68)
+	local low, high = math.huge, -math.huge
+	for _, part in parts do
+		local up = part.CFrame.UpVector.Y * part.Size.Y / 2
+		low, high = math.min(low, part.CFrame.Position.Y - math.abs(up)), math.max(high, part.CFrame.Position.Y + math.abs(up))
+	end
+	low = math.max(low, -1)
+	local y = low + (math.min(high, 1.4) - low) * 0.2
+	local count = 32
+	local far = {}
+	for i = 1, count do
+		local t = (i - 1) / count * math.pi * 2
+		far[i] = 0.5
+		for _, part in parts do
+			local enter, leave = through(part, V(0, y, 0), V(math.sin(t), 0, -math.cos(t)))
+			if enter then
+				far[i] = math.max(far[i], leave)
+			end
+		end
+	end
+	local points = {}
+	for i = 1, count do
+		local t = (i - 1) / count * math.pi * 2
+		local r = math.max(far[i], (far[i % count + 1] + far[(i - 2) % count + 1]) / 2) + 0.05
+		points[i] = V(math.sin(t) * r, y, -math.cos(t) * r)
+	end
+	k.band(points, 0.32, red)
+	local knot = points[3]
+	local out = V(knot.X, 0, knot.Z).Unit
+	knot += out * 0.12
+	k.o(knot.X, y, knot.Z, 0.36, 0.36, 0.3, red)
+	k.o(knot.X + 0.13, y - 0.32, knot.Z + out.Z * 0.02, 0.26, 0.64, 0.13, k.dark(red, 0.14), 0, 0, 18)
+	k.o(knot.X - 0.13, y - 0.28, knot.Z + out.Z * 0.04, 0.24, 0.56, 0.13, red, 0, 0, -16)
+end
+
 -- Small enough to stand on y = -1 like the pets; the caller scales it up.
-function MonsterModel.build(zone: number, kind: string): Model
+function MonsterModel.build(zone: number, kind: string, recipe: boolean?): Model
 	local foe = FOES[zone]
 	local colors = {}
 	for _, hex in string.split(foe.colors, " ") do
@@ -540,21 +622,34 @@ function MonsterModel.build(zone: number, kind: string): Model
 	end
 	local model = Instance.new("Model")
 	model.Name = foe.name
+	if recipe then
+		model:SetAttribute("Recipe", true)
+	end
 	local k = Sculpt(model, colors)
 	local angry = kind == "Brute" or kind == "Captain" or kind == "Giant"
 	local top = foe.draw(k, { mouth = if angry then "fangs" else "smile", lid = if angry then k.dark(colors[1], 0.25) else nil, blush = not angry, eye = 1.1 })
 	if kind == "Golden" then
 		for _, part in model:GetChildren() do
-			if part:IsA("BasePart") and part.Name ~= "Eye" and part.Name ~= "Glint" and part.Name ~= "Mouth" then
+			if part:IsA("BasePart") and not KEEP[part.Name] then
 				local shade = part.Color.R * 0.3 + part.Color.G * 0.55 + part.Color.B * 0.15
 				part.Color = Color3.fromRGB(196, 120, 16):Lerp(Color3.fromRGB(255, 236, 140), shade)
 				part.Reflectance = if part.Material == Enum.Material.Neon then 0 else 0.2
 			end
 		end
-	elseif kind == "Captain" then -- a red scarf
-		k.hoop(0, -0.45, 0, 1.3, 0.34, "flat", Color3.fromRGB(230, 50, 70), nil, nil, 12)
-	elseif kind == "Giant" then
-		k.crown(0, top + 0.2, 0, 1.7)
+	elseif kind == "Captain" then
+		scarf(k, bulky(model, 0.12))
+	elseif kind == "Giant" then -- the crown fits around whatever grows on the head
+		local rest = -1
+		for _, part in bulky(model, 0.06) do
+			for i = 0, 7 do
+				local t = i * math.pi / 4
+				local enter = through(part, V(math.cos(t) * 0.58, 9, math.sin(t) * 0.58), V(0, -1, 0))
+				if enter then
+					rest = math.max(rest, 9 - enter)
+				end
+			end
+		end
+		k.crown(0, (if rest > 0 then rest else top) + 0.14, 0, 1.6)
 	end
 	return model
 end

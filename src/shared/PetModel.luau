@@ -12,7 +12,7 @@ local Pets = require(script.Parent.Pets)
 local PetModel = {}
 
 local GOLD = Color3.fromRGB(255, 200, 60)
-local KEEP = { Eye = true, Glint = true, Mouth = true } -- never recoloured, except by Inverted
+local KEEP = { Eye = true, Glint = true, Mouth = true, Iris = true, Tongue = true } -- never recoloured, except by Inverted
 
 -- How each finish repaints a part.
 local PAINT: { [string]: (BasePart) -> () } = {
@@ -35,13 +35,22 @@ local PAINT: { [string]: (BasePart) -> () } = {
 	end,
 }
 
+-- Just the drawing. `recipe` marks the limbs for the sculpting tool.
+function PetModel.draw(petId: string, recipe: boolean?): Model
+	local model = Instance.new("Model")
+	model.Name = petId
+	if recipe then
+		model:SetAttribute("Recipe", true)
+	end
+	PetLooks[petId](Sculpt(model, Pets.Defs[petId].colors))
+	return model
+end
+
 -- The pet faces -Z and stands on y = -1. Its PrimaryPart is the first part that was drawn.
 -- All parts are anchored; move the model with PivotTo or per-part offsets. Sizes are up to the caller: see PetModel.scale.
 function PetModel.build(petId: string, variant: string?, mutation: string?): Model
 	local def = Pets.Defs[petId]
-	local model = Instance.new("Model")
-	model.Name = petId
-	PetLooks[petId](Sculpt(model, def.colors))
+	local model = PetModel.draw(petId)
 
 	local paint = variant and PAINT[variant]
 	if paint then
