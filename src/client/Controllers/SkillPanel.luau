@@ -23,7 +23,7 @@ local function place(skill)
 end
 
 function SkillPanel.start()
-	local panel = Kit.panel("Skills", { title = "Skill Tree", icon = "tree", color = C.purple, size = UDim2.fromOffset(1120, 610) })
+	local panel = Kit.panel("Skills", { title = "Skill Tree", icon = "tree", color = C.blue, size = UDim2.fromOffset(1120, 610) })
 	local view = make("Frame", { Name = "Tree", BackgroundColor3 = C.ink, ClipsDescendants = true, Active = true, Size = UDim2.new(1, -290, 1, 0) }, panel.body)
 	Kit.corner(view, 18)
 	Kit.stroke(view, 3)

@@ -17,6 +17,7 @@ local State = require(script.Parent.State)
 local RollBar = {}
 local C = Kit.Colors
 local make = Kit.make
+local rgb = Color3.fromRGB
 local rng = Random.new()
 
 local function rarityOf(pet)
@@ -247,6 +248,18 @@ local function playScene(pet)
 	local backdrop = make("Frame", { BackgroundColor3 = color:Lerp(Color3.new(), 0.72), Size = UDim2.fromScale(1, 1) }, dim)
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.25, 0.2, 0.4)) }, backdrop)
 	Kit.rays(dim, color, { pos = center, size = UDim2.fromScale(1.7, 1.7), width = 64 })
+	for ring = 1, 4 do -- a soft light behind the pet
+		local glow = make("Frame", {
+			Name = "Light",
+			BackgroundColor3 = color:Lerp(C.white, 0.25 + ring * 0.12),
+			BackgroundTransparency = 0.8,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = center,
+			Size = UDim2.fromOffset(620 - ring * 110, 620 - ring * 110),
+			ZIndex = 2,
+		}, dim)
+		Kit.corner(glow, 320)
+	end
 	local view, model = Kit.petView(dim, pet, { size = UDim2.fromOffset(430, 430), pos = center, anchor = Vector2.new(0.5, 0.5), z = 4 })
 	local pop = make("UIScale", { Scale = 0.2 }, view)
 	Kit.tween(pop, { Scale = 1 }, TweenInfo.new(0.55, Enum.EasingStyle.Back))
@@ -347,9 +360,9 @@ end
 
 -- the bar --------------------------------------------------------------------------
 function RollBar.start()
-	local root = Kit.screen("Roll", 2)
+	local root = Kit.screen("Roll", 2, 580)
 	sceneRoot = Kit.screen("Cutscene", 25)
-	stage = make("Frame", { Name = "Reveal", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -146), Size = UDim2.fromOffset(1200, 190) }, root)
+	stage = make("Frame", { Name = "Reveal", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -152), Size = UDim2.fromOffset(1200, 190) }, root)
 	stageScale = make("UIScale", {}, stage)
 	make("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
@@ -358,13 +371,19 @@ function RollBar.start()
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, stage)
 
-	local bar = make("Frame", { Name = "Bar", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(812, 128) }, root)
-	local streak = Kit.bar(bar, { size = UDim2.fromOffset(300, 24), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, 0), color = C.gold, height = 14 })
+	local bar = make("Frame", { Name = "Bar", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(760, 134) }, root)
+	local streak = Kit.bar(bar, { size = UDim2.fromOffset(290, 26), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, 0), color = C.gold, height = 15 })
 	streak.frame.Name = "Streak"
+	-- the bar makes room for windows
+	local out = TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+	Kit.onWindow(function(open)
+		Kit.tween(bar, { Position = UDim2.new(0.5, 0, 1, if open then 170 else -10) }, out)
+		stage.Visible = not open
+	end)
 
 	local nextAt, sentAt, held = 0, 0, false
 	local rollTime = Config.Roll.COOLDOWN
-	local roll, fill
+	local roll, fill, die
 	local function ask()
 		if os.clock() < nextAt then
 			return
@@ -374,16 +393,27 @@ function RollBar.start()
 		State.fire("Roll")
 		fill.Size = UDim2.fromScale(0, 1)
 		Kit.tween(fill, { Size = UDim2.fromScale(1, 1) }, TweenInfo.new(rollTime, Enum.EasingStyle.Linear))
+		die.Rotation = -10
+		Kit.tween(die, { Rotation = 350 }, TweenInfo.new(math.min(rollTime * 0.8, 0.7), Enum.EasingStyle.Back, Enum.EasingDirection.Out))
 	end
-	roll = Kit.button(
-		bar,
-		{ name = "RollButton", text = "ROLL", color = C.gold, height = 44, radius = 26, size = UDim2.fromOffset(300, 94), anchor = Vector2.new(0.5, 1), pos = UDim2.new(0.5, 0, 1, 0), onClick = ask }
-	)
-	roll.label.UIStroke.Thickness = 4
-	roll.label.Position = UDim2.fromOffset(34, 0)
-	Kit.icon(roll.frame, "dice", { size = UDim2.fromOffset(108, 108), anchor = Vector2.new(0.5, 0.5), pos = UDim2.new(0, 48, 0.5, -8), rotation = -10, z = 4 })
-	fill = make("Frame", { Name = "Cooldown", BackgroundColor3 = C.white, BackgroundTransparency = 0.62, Size = UDim2.fromScale(1, 1), ZIndex = 1 }, roll.frame.Face)
-	Kit.corner(fill, 26)
+	roll = Kit.button(bar, {
+		name = "RollButton",
+		text = "ROLL",
+		color = C.gold,
+		height = 48,
+		radius = 32,
+		glint = true,
+		size = UDim2.fromOffset(290, 98),
+		anchor = Vector2.new(0.5, 1),
+		pos = UDim2.new(0.5, 0, 1, 0),
+		onClick = ask,
+	})
+	roll.label.UIStroke.Thickness = 5
+	roll.label.Position = UDim2.fromOffset(40, 0)
+	Kit.rim(roll.frame.Face, 32, 4, nil, 0.3)
+	die = Kit.icon(roll.frame, "dice", { size = UDim2.fromOffset(122, 122), anchor = Vector2.new(0.5, 0.5), pos = UDim2.new(0, 46, 0.5, -10), rotation = -10, z = 4 })
+	fill = make("Frame", { Name = "Cooldown", BackgroundColor3 = C.white, BackgroundTransparency = 0.68, Size = UDim2.fromScale(1, 1), ZIndex = 1 }, roll.frame.Face)
+	Kit.corner(fill, 32)
 	roll.frame.MouseButton1Down:Connect(function()
 		held = true
 	end)
@@ -398,13 +428,23 @@ function RollBar.start()
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.KeyCode.R, Enum.KeyCode.ButtonY)
 
+	-- two square buttons on each side
 	local function side(name, x, icon, onClick)
 		local button =
-			Kit.button(bar, { name = name, text = "", icon = icon, height = 16, size = UDim2.fromOffset(118, 62), anchor = Vector2.new(0, 1), pos = UDim2.new(0, x, 1, 0), onClick = onClick })
+			Kit.button(bar, { name = name, text = "", height = 17, radius = 24, size = UDim2.fromOffset(104, 80), anchor = Vector2.new(0, 1), pos = UDim2.new(0, x, 1, 0), onClick = onClick })
+		Kit.icon(button.frame, icon, { size = UDim2.fromOffset(66, 66), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, -12), z = 3 })
+		button.label.Position = UDim2.new(0, -4, 1, -34)
+		button.label.Size = UDim2.new(1, 8, 0, 24)
+		button.label.TextWrapped = false
+		button.label.ZIndex = 4
+		button.label.UIStroke.Thickness = 3
 		return button
 	end
 	local autoRoll, fight, pool
-	autoRoll = side("AutoRoll", 130, "dice", function()
+	fight = side("AutoFarm", 4, "sword", function()
+		State.fire("Setting", "autoFarm", not State.profile.settings.autoFarm)
+	end)
+	autoRoll = side("AutoRoll", 118, "dice", function()
 		if State.stats().autoRoll then
 			State.fire("Setting", "autoRoll", not State.profile.settings.autoRoll)
 		else
@@ -412,35 +452,23 @@ function RollBar.start()
 			Kit.panels.Upgrades.open()
 		end
 	end)
-	fight = side("AutoFarm", 4, "sword", function()
-		State.fire("Setting", "autoFarm", not State.profile.settings.autoFarm)
-	end)
-	pool = side("Pool", 564, "island", function()
+	pool = side("Pool", 538, "clover", function()
 		PoolPanel.show()
 	end)
-	Kit.button(bar, {
-		name = "Hub",
-		icon = "home",
-		text = "Hub",
-		color = C.blue,
-		size = UDim2.fromOffset(118, 62),
-		anchor = Vector2.new(0, 1),
-		pos = UDim2.new(0, 690, 1, 0),
-		onClick = function()
-			State.fire("Teleport", "hub")
-		end,
-	})
-	local luck = Kit.label(bar, { name = "Luck", height = 18, stroke = 3, color = C.green, size = UDim2.fromOffset(244, 24), pos = UDim2.fromOffset(4, 34) })
-	local pace = Kit.label(bar, { name = "Pace", height = 18, stroke = 3, color = C.white, size = UDim2.fromOffset(244, 24), pos = UDim2.fromOffset(564, 34) })
+	side("Hub", 652, "home", function()
+		State.fire("Teleport", "hub")
+	end).set("Hub", true, C.blue)
+	local _, _, luckText = Kit.chip(bar, { name = "Luck", icon = "clover", ink = rgb(170, 255, 150), tall = 30, height = 16, anchor = Vector2.new(0.5, 0), pos = UDim2.fromOffset(113, 0) })
+	local _, _, paceText = Kit.chip(bar, { name = "Pace", icon = "paw", tall = 30, height = 16, anchor = Vector2.new(0.5, 0), pos = UDim2.fromOffset(647, 0) })
 
 	local function draw()
 		local profile, stats = State.profile, State.stats()
 		rollTime = stats.rollTime
-		luck.Text = `Luck x{Format.number(stats.luck)}`
-		pace.Text = `{stats.hatch} pet{if stats.hatch == 1 then "" else "s"} every {string.format("%.1f", stats.rollTime)}s`
+		luckText(`Luck x{Format.number(stats.luck)}`)
+		paceText(`{stats.hatch} per {string.format("%.1f", stats.rollTime)}s`)
 		local autoOn = stats.autoRoll and profile.settings.autoRoll
-		autoRoll.set(if not stats.autoRoll then "Auto\nLocked" elseif autoOn then "Auto\nON" else "Auto\nOFF", true, if not stats.autoRoll then C.grey elseif autoOn then C.green else C.red)
-		fight.set(if profile.settings.autoFarm then "Fight\nON" else "Fight\nOFF", true, if profile.settings.autoFarm then C.green else C.red)
+		autoRoll.set(if not stats.autoRoll then "Auto" elseif autoOn then "Auto ON" else "Auto OFF", true, if autoOn then C.green else C.grey)
+		fight.set(if profile.settings.autoFarm then "Fight ON" else "Fight OFF", true, if profile.settings.autoFarm then C.green else C.grey)
 		pool.set("Odds", true, C.purple)
 		local n = profile.rolls
 		local toLucky, toRainbow = 10 - n % 10, 100 - n % 100
@@ -448,7 +476,7 @@ function RollBar.start()
 		if bonus then
 			streak.set(1, `NEXT: {bonus.name}! {Format.number(bonus.luck * stats.bonus)}x LUCK`)
 		else
-			streak.set(n % 10 / 10, `Lucky Roll in {toLucky}   Rainbow in {toRainbow}`)
+			streak.set(n % 10 / 10, `Lucky in {toLucky}   Rainbow in {toRainbow}`)
 		end
 		roll.set("ROLL", true, if not bonus then C.gold elseif bonus.every == 100 then C.pink else C.green)
 	end

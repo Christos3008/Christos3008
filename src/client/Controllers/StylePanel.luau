@@ -39,7 +39,7 @@ function StylePanel.swatch(parent, style, size, pos)
 end
 
 function StylePanel.start()
-	local panel = Kit.panel("Style", { title = "Style", icon = "crown", color = C.teal, size = UDim2.fromOffset(960, 600) })
+	local panel = Kit.panel("Style", { title = "Style", icon = "crown", color = C.pink, size = UDim2.fromOffset(960, 600) })
 	local kind = "trail"
 	local list
 	local draw

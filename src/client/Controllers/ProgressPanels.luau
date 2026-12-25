@@ -119,7 +119,7 @@ end
 
 local TONES = { C.red, C.gold, C.green, C.purple, C.pink, C.teal, C.blue }
 local function upgrades()
-	local panel = Kit.panel("Upgrades", { title = "Gem Upgrades", icon = "arrow", color = C.blue })
+	local panel = Kit.panel("Upgrades", { title = "Gem Upgrades", icon = "arrow", color = C.gold })
 	local list = Kit.scroll(panel.body, { cell = UDim2.fromOffset(266, 146) })
 	local tiles = {}
 	for index, def in Config.Upgrades do
@@ -168,7 +168,7 @@ local function upgrades()
 end
 
 local function rebirth()
-	local panel = Kit.panel("Rebirth", { title = "Rebirth", icon = "star", color = C.gold, size = UDim2.fromOffset(660, 480) })
+	local panel = Kit.panel("Rebirth", { title = "Rebirth", icon = "star", color = C.purple, size = UDim2.fromOffset(660, 480) })
 	Kit.icon(panel.body, "star", { size = UDim2.fromOffset(150, 150), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, -6) })
 	local headline = Kit.label(panel.body, { height = 34, stroke = 3, size = UDim2.new(1, 0, 0, 42), pos = UDim2.fromOffset(0, 138) })
 	local reward = Kit.label(panel.body, { height = 20, color = C.gold, size = UDim2.new(1, 0, 0, 28), pos = UDim2.fromOffset(0, 180) })
@@ -215,7 +215,7 @@ local function rebirth()
 end
 
 local function foundry()
-	local panel = Kit.panel("Foundry", { title = "Foundry", icon = "factory", color = C.gold })
+	local panel = Kit.panel("Foundry", { title = "Foundry", icon = "factory", color = C.red })
 	local income = Kit.label(panel.body, { height = 22, size = UDim2.fromOffset(500, 44), pos = UDim2.fromOffset(8, 0), align = LEFT })
 	Kit.button(panel.body, {
 		text = "Go to my foundry",
@@ -404,27 +404,22 @@ local function settings()
 		local key, choices = entry[1], entry[3]
 		local row = Kit.card(list, { name = key, size = UDim2.new(1, 0, 0, 50), order = order })
 		Kit.label(row, { text = entry[2], height = 18, size = UDim2.new(1, -160, 1, 0), pos = UDim2.fromOffset(16, 0), align = LEFT })
-		local button = Kit.button(row, {
-			name = "Toggle",
-			text = "",
-			height = 17,
-			size = UDim2.fromOffset(120, 38),
-			pos = UDim2.new(1, -130, 0, 6),
-			onClick = function()
-				local now = State.profile.settings[key]
-				if choices then
-					State.fire("Setting", key, choices[(table.find(choices, now) or 0) % #choices + 1])
-				else
-					State.fire("Setting", key, not now)
-				end
-			end,
-		})
-		toggles[key] = function(value)
+		local function press()
+			local now = State.profile.settings[key]
 			if choices then
-				button.set(TIERS[value], true, if value == 0 then C.red else C.blue)
+				State.fire("Setting", key, choices[(table.find(choices, now) or 0) % #choices + 1])
 			else
-				button.set(if value then "ON" else "OFF", true, if value then C.green else C.red)
+				State.fire("Setting", key, not now)
 			end
+		end
+		if choices then
+			local button = Kit.button(row, { name = "Toggle", text = "", height = 17, size = UDim2.fromOffset(130, 40), anchor = Vector2.new(1, 0.5), pos = UDim2.new(1, -8, 0.5, 0), onClick = press })
+			toggles[key] = function(value)
+				button.set(TIERS[value], true, if value == 0 then C.grey else C.blue)
+			end
+		else
+			local _, set = Kit.toggle(row, { name = "Toggle", anchor = Vector2.new(1, 0.5), pos = UDim2.new(1, -10, 0.5, 0), onClick = press })
+			toggles[key] = set
 		end
 	end
 	Kit.label(panel.body, { text = "Have a code?", height = 20, size = UDim2.new(1, 0, 0, 28), pos = UDim2.new(0, 4, 1, -90), align = LEFT })
@@ -458,8 +453,25 @@ local function settings()
 end
 
 local function dev()
+	-- cheats for testing, only in Studio: one small button that opens the rest
 	local root = Kit.screen("Dev", 2)
-	local bar = Kit.make("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -14), Size = UDim2.fromOffset(230, 144) }, root)
+	local bar = Kit.make(
+		"Frame",
+		{ Name = "Tools", Visible = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -52), Size = UDim2.fromOffset(230, 180) },
+		root
+	)
+	Kit.button(root, {
+		name = "Open",
+		text = "DEV",
+		height = 14,
+		color = C.grey,
+		size = UDim2.fromOffset(70, 30),
+		anchor = Vector2.new(1, 1),
+		pos = UDim2.new(1, -12, 1, -14),
+		onClick = function()
+			bar.Visible = not bar.Visible
+		end,
+	})
 	Kit.make("UIGridLayout", {
 		CellSize = UDim2.fromOffset(70, 30),
 		CellPadding = UDim2.fromOffset(6, 6),

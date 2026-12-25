@@ -32,7 +32,7 @@ local function list(entries, special)
 end
 
 function PoolPanel.start()
-	panel = Kit.panel("Rolls", { title = "Roll Odds", icon = "dice", color = C.gold, size = UDim2.fromOffset(1060, 640) })
+	panel = Kit.panel("Rolls", { title = "Roll Odds", icon = "dice", color = C.purple, size = UDim2.fromOffset(1060, 640) })
 	local refresh
 	local draw = Kit.islandPicker(panel.body, {
 		size = UDim2.new(0, 190, 1, 0),

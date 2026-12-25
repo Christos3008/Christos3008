@@ -213,7 +213,7 @@ local function tile(parent, kind, item, order, color)
 end
 
 function StorePanel.start()
-	local panel = Kit.panel("Store", { title = "Store", icon = "cart", color = C.pink, size = UDim2.fromOffset(980, 600) })
+	local panel = Kit.panel("Store", { title = "Store", icon = "cart", color = C.green, size = UDim2.fromOffset(980, 600) })
 	local content = Kit.make("Frame", { Name = "Content", BackgroundTransparency = 1, Position = UDim2.fromOffset(176, 0), Size = UDim2.new(1, -176, 1, 0) }, panel.body)
 	local current = "Featured"
 	local adReady = false

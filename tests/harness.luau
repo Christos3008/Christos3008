@@ -358,7 +358,10 @@ function methods.GetAttribute(node, name)
 end
 function methods.SetAttribute(node, name, value)
 	assert(string.match(name, "^[%w_]+$"), `bad attribute name {name}`)
-	assert(value == nil or type(value) == "number" or type(value) == "string" or type(value) == "boolean", "bad attribute value")
+	assert(
+		value == nil or type(value) == "number" or type(value) == "string" or type(value) == "boolean" or table.find({ "Color3", "Vector3", "Vector2", "UDim2" }, typeof(value)) ~= nil,
+		"bad attribute value"
+	)
 	local before = raw(node).attributes[name]
 	raw(node).attributes[name] = value
 	if before ~= value then
