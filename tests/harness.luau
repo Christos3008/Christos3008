@@ -409,6 +409,8 @@ function methods.GetPivot(node)
 	local primary = raw(node).props.PrimaryPart
 	if primary then
 		return primary.CFrame
+	elseif raw(node).pivot then
+		return raw(node).pivot
 	end
 	local first = methods.FindFirstChildOfClass(node, "Part") -- close enough to the middle of a small model
 	return if first then roblox.CFrame.new(first.CFrame.Position) else roblox.CFrame.identity
@@ -447,6 +449,9 @@ function methods.PivotTo(node, target)
 		if part:IsA("BasePart") then
 			part.CFrame = target * pivot:ToObjectSpace(part.CFrame)
 		end
+	end
+	if raw(node).pivot then
+		raw(node).pivot = target
 	end
 end
 -- remotes: arguments are copied the way Roblox would serialize them
@@ -603,6 +608,11 @@ function Harness.build(path)
 		end)
 		if ok and isPart then
 			raw(node).props.CFrame = real.CFrame
+		elseif real.ClassName == "Model" then
+			raw(node).pivot = real.WorldPivotData
+		end
+		for name, value in real:GetAttributes() do
+			raw(node).attributes[name] = value
 		end
 		return node
 	end
@@ -896,6 +906,8 @@ function Harness.build(path)
 		end,
 	})
 	services.UserInputService = plain({
+		TouchEnabled = false,
+		KeyboardEnabled = true,
 		InputBegan = signal(),
 		InputEnded = signal(),
 		InputChanged = signal(),

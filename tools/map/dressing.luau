@@ -8,7 +8,35 @@ local v, rgb, M = Vector3.new, Color3.fromRGB, Enum.Material
 local part, rod, rand, GHOST, SOFT, UP, WHITE = Kit.part, Kit.rod, Kit.rand, Kit.GHOST, Kit.SOFT, Kit.UP, Kit.WHITE
 local D = Scenery.D
 local BLACK = Color3.new()
+local GOLD = rgb(255, 204, 82)
+local fine, turn, vine, OFF = Kit.fine, Kit.turn, Kit.vine, Kit.SKIP
 local Dressing = {}
+
+-- a hanging lantern: cf is the middle of its light
+local function lantern(g, cf, s, tone, metal)
+	turn(g, cf, { { 0, -0.9 * s }, { 0.4 * s, -0.86 * s }, { 0.5 * s, -0.66 * s }, { 0.3 * s, -0.6 * s } }, metal, M.Metal, 8)
+	turn(g, cf, { { 0, -0.64 * s }, { 0.46 * s, -0.64 * s }, { 0.66 * s, 0 }, { 0.5 * s, 0.6 * s }, { 0, 0.6 * s } }, tone, M.Neon, 8)
+	turn(g, cf, { { 0.78 * s, 0.54 * s, 0.8 }, { 0.8 * s, 0.68 * s, 1.2 }, { 0.42 * s, 1 * s }, { 0.16 * s, 1.12 * s }, { 0.16 * s, 1.3 * s }, { 0, 1.34 * s } }, metal, M.Metal, 8)
+	for i = 0, 3 do
+		local t = i * math.pi / 2 + 0.4
+		local x, z = math.cos(t), math.sin(t)
+		vine(
+			g,
+			{ { cf * v(x * 0.5 * s, -0.7 * s, z * 0.5 * s), 0.09 * s }, { cf * v(x * 0.7 * s, 0, z * 0.7 * s), 0.09 * s }, { cf * v(x * 0.56 * s, 0.62 * s, z * 0.56 * s), 0.09 * s } },
+			metal,
+			M.Metal,
+			4
+		)
+	end
+end
+-- a fluted column with a moulded foot and head
+function Dressing.column(g, cf, height, radius, color, _, trim)
+	local r = radius
+	turn(g, cf, { { r * 1.34, 0 }, { r * 1.34, 0.3 }, { r * 1.22, 0.42 }, { r * 1.3, 0.62 }, { r * 1.1, 0.84 }, { r * 1.02, 1 } }, color, M.SmoothPlastic, 20)
+	turn(g, cf * CFrame.new(0, 0.95, 0), { { r, 0, 0.94 }, { r * 1.02, height * 0.35 }, { r * 0.86, height - 2, 1.04 } }, color:Lerp(WHITE, 0.1), M.SmoothPlastic, 40, 10, 0.16)
+	turn(g, cf * CFrame.new(0, height - 1.1, 0), { { r * 0.86, 0 }, { r * 0.98, 0.1 }, { r * 0.92, 0.24 } }, trim or color, M.Metal, 20)
+	turn(g, cf * CFrame.new(0, height - 0.9, 0), { { r * 0.88, 0 }, { r * 1.3, 0.62 }, { r * 1.36, 0.9 } }, color, M.SmoothPlastic, 20)
+end
 
 -- lanterns: at is a point on the ground, tone the light, b the island's build style { kind, material, body, trim }
 local LAMPS = {}
@@ -16,8 +44,12 @@ local function classic(g, at, tone, b, bright)
 	local post = b[3]:Lerp(BLACK, 0.25)
 	rod(g, at - v(0, 1.5, 0), at + v(0, 7, 0), 0.6, post, M.Wood, SOFT)
 	rod(g, at + v(0, 6.6, 0), at + v(1.9, 7.4, 0), 0.45, post, M.Wood, GHOST)
-	local bulb = part(g, "Round", v(1.7, 2.1, 1.7), CFrame.new(at + v(1.9, 5.7, 0)), tone, M.Neon, GHOST)
-	part(g, "Cylinder", v(0.4, 1.9, 1.9), CFrame.new(at + v(1.9, 6.8, 0)) * UP, post, M.Wood, GHOST)
+	local bulb = part(g, "Round", v(1.7, 2.1, 1.7), CFrame.new(at + v(1.9, 5.7, 0)), tone, M.Neon, OFF)
+	part(g, "Cylinder", v(0.4, 1.9, 1.9), CFrame.new(at + v(1.9, 6.8, 0)) * UP, post, M.Wood, OFF)
+	lantern(g, CFrame.new(at + v(1.9, 5.6, 0)), 1.15, tone, rgb(70, 60, 74))
+	vine(g, { { at + v(0, 5.4, 0), 0.3 }, { at + v(0.8, 6.3, 0), 0.26 }, { at + v(1.5, 7.1, 0), 0.24 } }, post, M.Wood, 6)
+	turn(g, CFrame.new(at), { { 0.42, 5 }, { 0.5, 5.08 }, { 0.5, 5.3 }, { 0.42, 5.4 } }, rgb(236, 214, 168), M.Fabric, 10)
+	fine(g, "Round", v(1.7, 0.9, 1.5), CFrame.new(at + v(0.2, 0.2, 0.3)), b[4]:Lerp(BLACK, 0.15), M.LeafyGrass, "leaf 0.45")
 	return bulb
 end
 LAMPS.log = classic
@@ -25,7 +57,7 @@ function LAMPS.stone(g, at, tone, b)
 	part(g, "Block", v(2.6, 1.4, 2.6), CFrame.new(at + v(0, 0.5, 0)), b[3]:Lerp(BLACK, 0.12), b[2], SOFT)
 	part(g, "Block", v(1.7, 4.6, 1.7), CFrame.new(at + v(0, 3.2, 0)), b[3], b[2], SOFT)
 	part(g, "Block", v(3, 0.7, 3), CFrame.new(at + v(0, 5.7, 0)), b[3]:Lerp(WHITE, 0.15), b[2], GHOST)
-	return part(g, "Round", v(2, 2.6, 2), CFrame.new(at + v(0, 7, 0)), tone, M.Neon, GHOST)
+	return part(g, "Round", v(2, 2.6, 2), CFrame.new(at + v(0, 7, 0)), tone, M.Neon, Kit.as("flame", GHOST))
 end
 LAMPS.temple = LAMPS.stone
 function LAMPS.castle(g, at, tone, b)
@@ -61,7 +93,12 @@ function LAMPS.torii(g, at, tone, b)
 	for _, y in { 4.6, 6.6 } do
 		part(g, "Cylinder", v(0.22, 1.2, 1.2), CFrame.new(at + v(1.8, y, 0)) * UP, b[4], nil, GHOST)
 	end
-	return part(g, "Round", v(2.1, 2, 2.1), CFrame.new(at + v(1.8, 5.6, 0)), tone, M.Neon, GHOST)
+	turn(g, CFrame.new(at + v(1.8, 5.6, 0)), { { 0, -1 }, { 0.6, -0.96 }, { 0.98, -0.5 }, { 1.02, -0.3, 0.9 }, { 1.1, 0 }, { 1.02, 0.3 }, { 0.98, 0.5 }, { 0.6, 0.96 }, { 0, 1 } }, tone, M.Neon, 14)
+	for i = -2, 2 do -- ribs of a paper lantern
+		local w = 1.08 - math.abs(i) ^ 2 * 0.07
+		turn(g, CFrame.new(at + v(1.8, 5.6 + i * 0.36, 0)), { { w, -0.03 }, { w + 0.06, 0 }, { w, 0.03 } }, b[4], nil, 14)
+	end
+	return part(g, "Round", v(2.1, 2, 2.1), CFrame.new(at + v(1.8, 5.6, 0)), tone, M.Neon, OFF)
 end
 function LAMPS.toy(g, at, tone, b)
 	for i = 0, 2 do
@@ -75,13 +112,15 @@ function LAMPS.bone(g, at, tone, b)
 		local t = i / 3 * math.pi * 2
 		rod(g, at + v(math.sin(t) * 0.4, 4.6, math.cos(t) * 0.4), at + v(math.sin(t) * 1.4, 7, math.cos(t) * 1.4), 0.42, b[3], nil, GHOST)
 	end
-	return part(g, "Round", v(1.8, 2.8, 1.8), CFrame.new(at + v(0, 7, 0)), tone, M.Neon, GHOST)
+	return part(g, "Round", v(1.8, 2.8, 1.8), CFrame.new(at + v(0, 7, 0)), tone, M.Neon, Kit.as("flame", GHOST))
 end
-function Dressing.lamp(g, at, tone, b, bright)
-	local bulb = LAMPS[b[1]](g, at, tone, b)
-	if bright then
-		Kit.glow(bulb, tone, 30, 1.2)
-	end
+function Dressing.lamp(parent, at, tone, b, bright)
+	Kit.prop(parent, `lamp {b[1]}{if bright then "+" else ""}:{Kit.hex(tone, b[3], b[4])}`, CFrame.new(at), 1, 1, function(g, cf)
+		local bulb = LAMPS[b[1]](g, cf.Position, tone, b)
+		if bright then
+			Kit.glow(bulb, tone, 30, 1.2)
+		end
+	end)
 end
 
 -- behind the pet on its stage; cf stands on the stage's back edge and looks at the path
@@ -123,10 +162,18 @@ function BACKS.castle(g, cf, b, tone)
 	for side = -1, 1, 2 do
 		part(g, "Cylinder", v(19, 5, 5), cf * CFrame.new(side * 9.6, 9.5, 0.4) * UP, b[3]:Lerp(BLACK, 0.1), b[2], GHOST)
 		for k = 0, 3 do -- a pointed roof
-			part(g, "Cylinder", v(1.9, 6.4 - k * 1.6, 6.4 - k * 1.6), cf * CFrame.new(side * 9.6, 19.9 + k * 1.8, 0.4) * UP, b[4]:Lerp(BLACK, 0.12 + k * 0.03), M.Slate, GHOST)
+			part(g, "Cylinder", v(1.9, 6.4 - k * 1.6, 6.4 - k * 1.6), cf * CFrame.new(side * 9.6, 19.9 + k * 1.8, 0.4) * UP, b[4]:Lerp(BLACK, 0.12 + k * 0.03), M.Slate, OFF)
 		end
+		turn(
+			g,
+			cf * CFrame.new(side * 9.6, 18.8, 0.4),
+			{ { 2.2, 0, 0.6 }, { 3.6, 0, 0.7 }, { 3.6, 0.3, 1.2 }, { 2.7, 2 }, { 1.7, 4.4 }, { 0.8, 7.2 }, { 0.16, 9.4 }, { 0.4, 9.6 }, { 0.4, 10 }, { 0, 10.3 } },
+			b[4]:Lerp(BLACK, 0.12),
+			M.SmoothPlastic,
+			16
+		)
 		part(g, "Block", v(1.2, 2.6, 0.4), cf * CFrame.new(side * 9.6, 13, -2.2), tone, M.Neon, GHOST)
-		part(g, "Block", v(3.4, 8.4, 0.3), cf * CFrame.new(side * 4.4, 6.4, -1), b[4], M.Fabric, GHOST)
+		part(g, "Block", v(3.4, 8.4, 0.3), cf * CFrame.new(side * 4.4, 6.4, -1.3), b[4], M.Fabric, GHOST)
 	end
 	Kit.star(g, cf * CFrame.new(0, 7.4, -1), 2.8, 0.5, tone, M.Neon, GHOST)
 end
@@ -201,7 +248,8 @@ function BACKS.toy(g, cf, b, tone)
 end
 function BACKS.temple(g, cf, b, tone)
 	for i = -1.5, 1.5 do
-		part(g, "Cylinder", v(15, 2.2, 2.2), cf * CFrame.new(i * 5.4, 7.5, 0) * UP, b[3], b[2], GHOST)
+		part(g, "Cylinder", v(15, 2.2, 2.2), cf * CFrame.new(i * 5.4, 7.5, 0) * UP, b[3], b[2], OFF)
+		Dressing.column(g, cf * CFrame.new(i * 5.4, 0.9, 0), 14, 1.1, b[3], b[2], b[4])
 		part(g, "Block", v(3, 0.9, 3), cf * CFrame.new(i * 5.4, 15.2, 0), b[3]:Lerp(BLACK, 0.05), b[2], GHOST)
 		part(g, "Block", v(3, 1, 3), cf * CFrame.new(i * 5.4, 0.5, 0), b[3]:Lerp(BLACK, 0.08), b[2], GHOST)
 	end
@@ -214,12 +262,15 @@ function BACKS.bone(g, cf, b, tone)
 	for side = -1, 1, 2 do
 		for k = 0, 2 do -- ribs
 			local last = cf * v(side * (10 - k * 1.4), 0, k * 1.6)
+			local line = { { last, 1.8 } }
 			for i = 1, 6 do
 				local t = i / 6
 				local next = cf * v(side * (10 - k * 1.4 + math.sin(t * math.pi) * 1.6 - t ^ 2.4 * 7.4), t * (20 - k * 1.5), k * 1.6)
-				rod(g, last, next, 1.7 - t * 1.1, b[3]:Lerp(BLACK, k * 0.06), nil, GHOST)
+				rod(g, last, next, 1.7 - t * 1.1, b[3]:Lerp(BLACK, k * 0.06), nil, OFF)
 				last = next
+				table.insert(line, { next, 1.8 - t * 1.3 })
 			end
+			vine(g, line, b[3]:Lerp(BLACK, k * 0.06), nil, 9)
 		end
 	end
 	part(g, "Round", v(6, 5.4, 4.6), cf * CFrame.new(0, 19, 0.6), b[3], nil, GHOST) -- a skull above it all
@@ -233,7 +284,12 @@ function Dressing.back(g, cf, b, tone)
 end
 
 -- the winding path is paved: slabs, planks or tiles, each a little askew
-function Dressing.path(g, c, b, zone, bend)
+function Dressing.path(parent, c, b, zone, bend)
+	Kit.single(parent, "Path", CFrame.new(c), function(g)
+		Dressing.slabs(g, c, b, zone, bend)
+	end)
+end
+function Dressing.slabs(g, c, b, zone, bend)
 	local style = b[1]
 	local base = b[3]:Lerp(zone.color, 0.35)
 	base = base:Lerp(WHITE, math.clamp(0.95 - (base.R + base.G + base.B) / 2.2, 0.12, 0.5)) -- paths shine a little on dark islands
@@ -271,7 +327,7 @@ function Dressing.path(g, c, b, zone, bend)
 						cf * CFrame.new(side * (wide / 2 + 0.2), 0.08, rand(-0.4, 0.4)) * CFrame.Angles(0, rand(-0.06, 0.06), 0),
 						tone:Lerp(WHITE, side * 0.05 + 0.05),
 						mat,
-						GHOST
+						if mat == M.Metal then GHOST else Kit.as("flags 2", GHOST)
 					)
 				end
 			end
@@ -293,8 +349,16 @@ function Dressing.patches(g, c, zone, open, grow)
 			done += 1
 			local w, d, turn = rand(15, 27), rand(12, 20), rand(0, 3.1)
 			local cf = CFrame.new(at.X, 0, at.Z) * CFrame.Angles(0, turn, 0)
-			part(g, "Round", v(w, 0.8, d), cf * CFrame.new(0, -0.12, 0), tones[done % 3 + 1], zone.material, GHOST)
-			part(g, "Round", v(w * 0.6, 0.8, d * 0.66), cf * CFrame.new(w * 0.34, -0.14, d * 0.28), tones[done % 3 + 1]:Lerp(WHITE, 0.07), zone.material, GHOST)
+			local green = zone.material == M.Grass or zone.material == M.LeafyGrass
+			local tone = tones[done % 3 + 1]
+			Kit.single(g, "Patch", cf, function(group)
+				local props = if green then OFF else Kit.as("smooth", GHOST)
+				part(group, "Round", v(w, 0.8, d), cf * CFrame.new(0, -0.12, 0), tone, zone.material, props)
+				part(group, "Round", v(w * 0.6, 0.8, d * 0.66), cf * CFrame.new(w * 0.34, -0.14, d * 0.28), tone:Lerp(WHITE, 0.07), zone.material, props)
+				if green then -- a carpet of clover and small blossoms
+					fine(group, "Round", v(w, 0.5, d), cf, tone:Lerp(BLACK, 0.12), zone.material, `cover {math.floor(w * d / 4.4)} {Kit.hex(zone.accent:Lerp(WHITE, 0.55))}`)
+				end
+			end)
 			for k = 0, 6 do
 				local a = k * 0.9 + rand(-0.3, 0.3)
 				grow(done * 7 + k, cf * CFrame.new(math.sin(a) * w * rand(0.3, 0.5), 0.15, math.cos(a) * d * rand(0.3, 0.5)) * CFrame.Angles(0, rand(0, 6), 0))

@@ -301,6 +301,13 @@ local function assemble(entry)
 	end
 	local lines = {} -- [limb] = shapes
 	local body, most = nil, 0
+	local palette = nil -- things of the map: many colours in one piece, and no outline
+	if header.c then
+		palette = {}
+		for i = 1, #header.c, 6 do
+			table.insert(palette, Color3.fromHex(string.sub(header.c, i, i + 5)))
+		end
+	end
 	for index, g in header.g do
 		local name, limb, at, size = g[2], g[3], Vector3.new(g[10], g[11], g[12]), Vector3.new(g[13], g[14], g[15])
 		local source = header.p[g[1]]
@@ -318,6 +325,12 @@ local function assemble(entry)
 			local colors
 			if own then
 				colors = rainbow(shape, at.Y, at.Z)
+			elseif palette then
+				colors = table.create(#shape.light)
+				for i, light in shape.light do
+					local color, tint = palette[shape.rims[i] + 1], TINTS[light]
+					colors[i] = Color3.new(color.R * tint.R, color.G * tint.G, color.B * tint.B)
+				end
 			else
 				colors = table.create(#shape.light)
 				for i, light in shape.light do
@@ -350,7 +363,7 @@ local function assemble(entry)
 			end
 			arrived(why)
 		end)
-		if not FACE[name] and not glows and g[8] <= 0.05 then
+		if not palette and not FACE[name] and not glows and g[8] <= 0.05 then
 			lines[limb] = lines[limb] or {}
 			table.insert(lines[limb], { unfold = unfold, at = at })
 		end
@@ -457,6 +470,14 @@ end
 function Meshes.make(key, paint)
 	local entry = entries[nameOf(key, paint)]
 	return if entry and entry.model then entry.model:Clone() else nil
+end
+function Meshes.ready(key, paint)
+	local entry = entries[nameOf(key, paint)]
+	return entry ~= nil and entry.state == "ready"
+end
+function Meshes.failed(key, paint)
+	local entry = entries[nameOf(key, paint)]
+	return Meshes.works == false or (entry ~= nil and entry.state == "failed")
 end
 -- Calls fn once when the model gets ready. Never calls if it's ready already.
 function Meshes.when(key, paint, importance, fn)

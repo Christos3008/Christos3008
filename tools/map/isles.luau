@@ -4,12 +4,14 @@ local Kit = require("./kit")
 local Scenery = require("./scenery")
 local Dressing = require("./dressing")
 local Races = require("./races")
+local Ships = require("./ships")
 local Instance, CFrame, Vector3, Color3, Enum, UDim2 = roblox.Instance, roblox.CFrame, roblox.Vector3, roblox.Color3, roblox.Enum, roblox.UDim2
 local v, rgb = Vector3.new, Color3.fromRGB
 local M = Enum.Material
 local Config, Landscape, D = Kit.Config, Kit.Landscape, Scenery.D
 local part, rod, disc, group, rand, ring = Kit.part, Kit.rod, Kit.disc, Kit.group, Kit.rand, Kit.ring
 local UP, GHOST, WHITE = Kit.UP, Kit.GHOST, Kit.WHITE
+local fine, turn, vine, OFF = Kit.fine, Kit.turn, Kit.vine, Kit.SKIP
 local BLACK = Color3.new()
 local Isles = {}
 
@@ -61,19 +63,53 @@ local DECK = { temple = M.Marble, metal = M.Metal, castle = M.Slate, crystal = M
 -- a lantern on a post
 function Isles.lamp(g, at, tone, post, height, bright)
 	local h = height or 8
-	rod(g, at - v(0, 1.5, 0), at + v(0, h, 0), 0.55, post, M.Wood, Kit.SOFT)
-	part(g, "Block", v(2, 0.35, 2), CFrame.new(at + v(0, h + 0.1, 0)), post, M.Wood, GHOST)
-	local bulb = part(g, "Block", v(1.3, 1.7, 1.3), CFrame.new(at + v(0, h + 1.1, 0)), tone, M.Neon, GHOST)
-	part(g, "Block", v(2.2, 0.4, 2.2), CFrame.new(at + v(0, h + 2.1, 0)), post, M.Wood, GHOST)
-	part(g, "Block", v(1.2, 0.4, 1.2), CFrame.new(at + v(0, h + 2.4, 0)), post, M.Wood, GHOST)
-	if bright then
-		Kit.glow(bulb, tone, 20, 0.9)
-	end
-	return bulb
+	return Kit.prop(g, `lantern{h}{if bright then "b" else ""}:{Kit.hex(tone, post)}`, CFrame.new(at), 1, 1, function(group, cf)
+		rod(group, cf * v(0, -1.5, 0), cf * v(0, h, 0), 0.55, post, M.Wood, OFF)
+		part(group, "Block", v(2, 0.35, 2), cf * CFrame.new(0, h + 0.1, 0), post, M.Wood, OFF)
+		local bulb = part(group, "Block", v(1.3, 1.7, 1.3), cf * CFrame.new(0, h + 1.1, 0), tone, M.Neon, OFF)
+		part(group, "Block", v(2.2, 0.4, 2.2), cf * CFrame.new(0, h + 2.1, 0), post, M.Wood, OFF)
+		part(group, "Block", v(1.2, 0.4, 1.2), cf * CFrame.new(0, h + 2.4, 0), post, M.Wood, OFF)
+		-- cast iron: a foot with mouldings, a slim post, arms and a lantern with a little roof
+		if h > 5 then
+			turn(
+				group,
+				cf,
+				{ { 0.9, -1 }, { 0.9, 0.3 }, { 0.72, 0.46 }, { 0.62, 0.9 }, { 0.74, 1.02 }, { 0.66, 1.2 }, { 0.36, 1.7 }, { 0.3, 2.4 }, { 0.42, 2.5 }, { 0.42, 2.66 }, { 0.28, 2.8 } },
+				post,
+				M.Metal,
+				10
+			)
+		end
+		turn(group, cf, { { 0.27, if h > 5 then 2.4 else -1.5 }, { 0.2, h - 0.9 }, { 0.36, h - 0.8 }, { 0.36, h - 0.6 }, { 0.2, h - 0.5 }, { 0.22, h - 0.1 } }, post, M.Metal, 9)
+		for side = -1, 1, 2 do
+			vine(group, { { cf * v(side * 0.2, h - 1.3, 0), 0.14 }, { cf * v(side * 0.86, h - 0.9, 0), 0.14 }, { cf * v(side * 0.8, h - 0.1, 0), 0.12 } }, post, M.Metal, 5)
+		end
+		turn(group, cf, { { 0.24, h - 0.1 }, { 1.02, h + 0.06 }, { 1.02, h + 0.26 }, { 0.86, h + 0.3 }, { 0, h + 0.3 } }, post, M.Metal, 6)
+		turn(group, cf, { { 0, h + 0.28 }, { 0.62, h + 0.28 }, { 0.84, h + 1.86 }, { 0, h + 1.86 } }, tone, M.Neon, 6)
+		for i = 0, 5 do
+			local t = i / 6 * math.pi * 2
+			vine(group, { { cf * v(math.cos(t) * 0.7, h + 0.26, math.sin(t) * 0.7), 0.13 }, { cf * v(math.cos(t) * 0.93, h + 1.9, math.sin(t) * 0.93), 0.13 } }, post, M.Metal, 4)
+		end
+		turn(group, cf, {
+			{ 0, h + 1.8, 0.7 },
+			{ 1.24, h + 1.8, 0.8 },
+			{ 1.24, h + 1.98, 1.25 },
+			{ 0.9, h + 2.2 },
+			{ 0.42, h + 2.66 },
+			{ 0.34, h + 2.96 },
+			{ 0.46, h + 3.02 },
+			{ 0.16, h + 3.2 },
+			{ 0.2, h + 3.4 },
+			{ 0, h + 3.6 },
+		}, post, M.Metal, 6)
+		if bright then
+			Kit.glow(bulb, tone, 20, 0.9)
+		end
+	end)
 end
 
 -- an arched bridge: planks, rope rails, posts down to the sea floor and lanterns
-function Isles.bridge(g, from, to, width, built, tone)
+function Isles.bridge(home, from, to, width, built, tone)
 	local length = (to - from).Magnitude
 	local flat = CFrame.lookAt(from, to)
 	local rise = math.min(3.2, length * 0.036)
@@ -82,60 +118,83 @@ function Isles.bridge(g, from, to, width, built, tone)
 	end
 	local stone = DECK[built[1]]
 	local deck = if stone then built[3] else built[3]:Lerp(WOOD, 0.45)
+	local g, lamps = home, {}
 	local n = math.max(4, math.floor(length / (if stone then 5.2 else 3.1)))
-	for i = 0, n - 1 do
-		local t = (i + 0.5) / n
-		local slope = (level(t + 0.02) - level(t - 0.02)) / (0.04 * length)
-		part(
-			g,
-			"Block",
-			v(width + (if stone then 0 else rand(-0.6, 0.6)), 0.7, length / n * (if stone then 1.01 else 0.94)),
-			flat * CFrame.new(0, level(t) - 0.35, -t * length) * CFrame.Angles(math.atan(slope), 0, 0),
-			deck:Lerp(if i % 2 == 0 then BLACK else WHITE, rand(0.02, 0.1)),
-			stone or M.WoodPlanks
-		)
-	end
-	local bents = math.max(2, math.floor(length / 11))
-	local rope = if stone then built[4] else rgb(236, 214, 168)
-	for side = -1, 1, 2 do
-		local last
-		for i = 0, bents do
-			local t = 0.02 + i / bents * 0.96
-			local foot = (flat * CFrame.new(side * (width / 2 + 0.2), 0, -t * length)).Position
-			local head = foot + v(0, level(t) + 3.4, 0)
-			rod(g, foot - v(0, if i == 0 or i == bents then 3 else 16, 0), head, 0.95, built[3]:Lerp(BLACK, 0.25), if stone then built[2] else M.Wood, Kit.SOFT)
-			part(g, "Round", v(1.5, 1.1, 1.5), CFrame.new(head), if stone then built[4] else built[3], if stone then M.Neon else M.Wood, GHOST)
-			if last then
-				local dip = (last + head) / 2 - v(0, 1.1, 0)
-				rod(g, last - v(0, 0.3, 0), dip, 0.32, rope, M.Fabric, GHOST)
-				rod(g, dip, head - v(0, 0.3, 0), 0.32, rope, M.Fabric, GHOST)
-			end
-			last = head
-			if i == math.floor(bents / 2) or bents < 4 and i == 0 then
-				Isles.lamp(g, head - v(0, 2.4, 0), tone, built[3]:Lerp(BLACK, 0.3), 3.2)
-			end
-		end
-	end
-	for i = 0, 5 do -- long beams under the deck
-		local a, b = i / 6, (i + 1) / 6
-		for side = -1, 1, 2 do
-			Kit.beam(
+	Kit.single(home, "Bridge", flat, function(group)
+		g = group
+		for i = 0, n - 1 do
+			local t = (i + 0.5) / n
+			local slope = (level(t + 0.02) - level(t - 0.02)) / (0.04 * length)
+			part(
 				g,
-				(flat * CFrame.new(side * width * 0.36, level(a) - 1.2, -a * length)).Position,
-				(flat * CFrame.new(side * width * 0.36, level(b) - 1.2, -b * length)).Position,
-				1,
-				1.1,
-				built[3]:Lerp(BLACK, 0.35),
-				if stone then built[2] else M.Wood,
-				Kit.SOFT
+				"Block",
+				v(width + (if stone then 0 else rand(-0.6, 0.6)), 0.7, length / n * (if stone then 1.01 else 0.94)),
+				flat * CFrame.new(0, level(t) - 0.35, -t * length) * CFrame.Angles(math.atan(slope), 0, 0),
+				deck:Lerp(if i % 2 == 0 then BLACK else WHITE, rand(0.02, 0.1)),
+				stone or M.WoodPlanks
 			)
 		end
+		local bents = math.max(2, math.floor(length / 11))
+		local rope = if stone then built[4] else rgb(236, 214, 168)
+		for side = -1, 1, 2 do
+			local last
+			for i = 0, bents do
+				local t = 0.02 + i / bents * 0.96
+				local foot = (flat * CFrame.new(side * (width / 2 + 0.2), 0, -t * length)).Position
+				local head = foot + v(0, level(t) + 3.4, 0)
+				rod(g, foot - v(0, if i == 0 or i == bents then 3 else 16, 0), head, 0.95, built[3]:Lerp(BLACK, 0.25), if stone then built[2] else M.Wood, Kit.SOFT)
+				part(g, "Round", v(1.5, 1.1, 1.5), CFrame.new(head), if stone then built[4] else built[3], if stone then M.Neon else M.Wood, if stone then GHOST else OFF)
+				for _, y in { 0.35, 1.55 } do -- the ropes are wound around the posts
+					turn(g, CFrame.new(head - v(0, y, 0)), { { 0.46, -0.24 }, { 0.62, -0.2 }, { 0.56, -0.08 }, { 0.64, 0 }, { 0.56, 0.08 }, { 0.62, 0.2 }, { 0.46, 0.24 } }, rope, M.Fabric, 10)
+				end
+				if last then
+					local dip = (last + head) / 2 - v(0, 1.1, 0)
+					Kit.limb(g, { { last - v(0, 0.3, 0), 0.32 }, { dip, 0.32 }, { head - v(0, 0.3, 0), 0.32 } }, rope, M.Fabric, GHOST, 6)
+					local low = v(0, 1.5, 0)
+					vine(g, { { last - low, 0.24 }, { dip - low * 0.9, 0.24 }, { head - low, 0.24 } }, rope, M.Fabric, 6)
+				end
+				last = head
+				if i == math.floor(bents / 2) or bents < 4 and i == 0 then
+					table.insert(lamps, head - v(0, 2.4, 0))
+				end
+			end
+		end
+		for i = 0, 5 do -- long beams under the deck
+			local a, b = i / 6, (i + 1) / 6
+			for side = -1, 1, 2 do
+				Kit.beam(
+					g,
+					(flat * CFrame.new(side * width * 0.36, level(a) - 1.2, -a * length)).Position,
+					(flat * CFrame.new(side * width * 0.36, level(b) - 1.2, -b * length)).Position,
+					1,
+					1.1,
+					built[3]:Lerp(BLACK, 0.35),
+					if stone then built[2] else M.Wood,
+					Kit.SOFT
+				)
+			end
+		end
+	end)
+	for _, at in lamps do
+		Isles.lamp(home, at, tone, built[3]:Lerp(BLACK, 0.3), 3.2)
 	end
 	return level
 end
 
 -- The gate of an island. Eight ways to build one, all with the same opening and sign.
 local GATES = {}
+function Isles.eaves(g, cf, half, depth, color) -- the curved roof of a torii
+	local text = {}
+	for i = 0, 10 do
+		local x = -half + i * half / 5
+		table.insert(text, { v(x * 0.965, math.abs(x / half) ^ 2.4 * 1.7, 0) })
+	end
+	for i = 10, 0, -1 do
+		local x = -half + i * half / 5
+		table.insert(text, { v(x, 1.35 + math.abs(x / half) ^ 2.4 * 2.1, 0) })
+	end
+	fine(g, "Block", v(half * 2, 2, depth), cf, color, nil, `cut 0.14 {Kit.path(text)}`)
+end
 local W = 12.6 -- half the distance between the posts
 function GATES.log(g, cf, b, tone)
 	for side = -1, 1, 2 do
@@ -146,10 +205,30 @@ function GATES.log(g, cf, b, tone)
 		end
 		rod(g, (cf * CFrame.new(side * W, 12.5, 0)).Position, (cf * CFrame.new(side * (W - 4.6), 17, 0)).Position, 0.9, b[3]:Lerp(BLACK, 0.12), b[2], GHOST)
 		for i = 0, 2 do -- something growing on top
-			part(g, "Round", v(3.6 - i * 0.5, 2.4, 3.4 - i * 0.5), cf * CFrame.new(side * (W + 0.6 - i * 1.7), 19 + i * 0.5, i % 2 * 0.8 - 0.4), b[4]:Lerp(WHITE, i * 0.1), M.LeafyGrass, GHOST)
+			part(
+				g,
+				"Round",
+				v(3.6 - i * 0.5, 2.4, 3.4 - i * 0.5),
+				cf * CFrame.new(side * (W + 0.6 - i * 1.7), 19 + i * 0.5, i % 2 * 0.8 - 0.4),
+				b[4]:Lerp(WHITE, i * 0.1),
+				M.LeafyGrass,
+				Kit.as("leaf 0.9", GHOST)
+			)
 		end
+		for i = 0, 6 do -- and down the posts
+			local t = i * 1.9
+			fine(g, "Round", v(1.5, 1.2, 1.5), cf * CFrame.new(side * W + math.cos(t) * 1.1, 16.4 - i * 1.7, math.sin(t) * 1.1 - 0.3), b[4]:Lerp(BLACK, i * 0.04), M.LeafyGrass, "leaf 0.6")
+		end
+		vine(g, { { cf * v(side * (W - 3.4), 17, 0), 0.16 }, { cf * v(side * (W - 3.4), 15.2, -0.4), 0.14 } }, rgb(236, 214, 168), M.Fabric, 5)
+		turn(g, cf * CFrame.new(side * (W - 3.4), 12.9, -0.4), { { 0, 0 }, { 0.62, 0.1 }, { 0.9, 1 }, { 0.7, 1.9 }, { 0, 2 } }, tone, M.Neon, 8)
+		turn(g, cf * CFrame.new(side * (W - 3.4), 12.9, -0.4), { { 1.05, 1.84 }, { 1.05, 2 }, { 0.3, 2.5 }, { 0, 2.6 } }, b[3]:Lerp(BLACK, 0.3), M.Wood, 8)
 	end
 	rod(g, (cf * CFrame.new(-W - 3, 17.6, 0)).Position, (cf * CFrame.new(W + 3, 17.6, 0)).Position, 1.9, b[3]:Lerp(WHITE, 0.08), b[2], GHOST)
+	for x = -1, 1, 2 do -- rope around the crossing of post and beam
+		for i = 0, 3 do
+			turn(g, cf * CFrame.new(x * W * 1.02 + (i - 1.5) * 0.34, 17.6, 0) * CFrame.Angles(0, 0, math.pi / 2), { { 0.9, -0.17 }, { 1.12, 0 }, { 0.9, 0.17 } }, rgb(236, 214, 168), M.Fabric, 12)
+		end
+	end
 	return 13.6
 end
 function GATES.stone(g, cf, b, tone)
@@ -170,17 +249,17 @@ function GATES.stone(g, cf, b, tone)
 end
 function GATES.castle(g, cf, b, tone)
 	for side = -1, 1, 2 do
-		part(g, "Cylinder", v(28, 7.4, 7.4), cf * CFrame.new(side * (W + 1.6), 5, 0) * UP, b[3], b[2])
+		part(g, "Cylinder", v(28, 7.4, 7.4), cf * CFrame.new(side * (W + 1.6), 5, 0) * UP, b[3], b[2], { Form = "bricks 1.7 3 0.22" })
 		part(g, "Cylinder", v(1.6, 8.8, 8.8), cf * CFrame.new(side * (W + 1.6), 19.4, 0) * UP, b[3]:Lerp(BLACK, 0.16), b[2])
 		for i = 0, 7 do
 			local t = i / 8 * math.pi * 2
 			part(g, "Block", v(1.9, 2, 1.2), cf * CFrame.new(side * (W + 1.6) + math.sin(t) * 3.7, 21, math.cos(t) * 3.7) * CFrame.Angles(0, t, 0), b[3]:Lerp(WHITE, 0.06), b[2], GHOST)
 		end
 		part(g, "Block", v(1.3, 3, 0.4), cf * CFrame.new(side * (W + 1.6), 12, -3.7), rgb(255, 206, 110), M.Neon, GHOST)
-		part(g, "Block", v(3, 8, 0.3), cf * CFrame.new(side * (W + 1.6), 4.6, -3.9), b[4], M.Fabric, GHOST)
-		Kit.triangle(g, cf * CFrame.new(side * (W + 1.6), 0.6, -3.9) * CFrame.Angles(0, 0, math.pi), 3, 2.2, 0.3, b[4], M.Fabric, GHOST)
+		part(g, "Block", v(3, 8, 0.3), cf * CFrame.new(side * (W + 1.6), 4.6, -4.5), b[4], M.Fabric, GHOST)
+		Kit.triangle(g, cf * CFrame.new(side * (W + 1.6), 0.6, -4.5) * CFrame.Angles(0, 0, math.pi), 3, 2.2, 0.3, b[4], M.Fabric, GHOST)
 	end
-	part(g, "Block", v(19, 4, 3.4), cf * CFrame.new(0, 18, 0), b[3]:Lerp(BLACK, 0.08), b[2], GHOST)
+	part(g, "Block", v(19, 4, 3.4), cf * CFrame.new(0, 18, 0), b[3]:Lerp(BLACK, 0.08), b[2], Kit.as("bricks 1.3 2.7 0.2", GHOST))
 	for i = -3, 3 do
 		part(g, "Block", v(1.7, 1.8, 3.4), cf * CFrame.new(i * 2.7, 20.9, 0), b[3], b[2], GHOST)
 	end
@@ -197,7 +276,7 @@ function GATES.crystal(g, cf, b, tone)
 				base * CFrame.new(0, (o[3] + 5) / 2, 0),
 				if i % 2 == 1 then b[3] else b[4],
 				if i % 2 == 1 then M.Glass else M.Neon,
-				{ Transparency = if i % 2 == 1 then 0.12 else 0, CanCollide = i == 1 }
+				{ Transparency = if i % 2 == 1 then 0.12 else 0, CanCollide = i == 1, Form = "gem" }
 			)
 			part(
 				g,
@@ -206,13 +285,21 @@ function GATES.crystal(g, cf, b, tone)
 				base * CFrame.new(0, o[3] + 5, 0) * CFrame.Angles(-0.6155, 0, 0) * CFrame.Angles(0, 0, math.pi / 4),
 				if i % 2 == 1 then b[3] else b[4],
 				if i % 2 == 1 then M.Glass else M.Neon,
-				GHOST
+				OFF
 			)
 		end
 	end
 	for i = -3, 3 do -- a crown of floating shards
 		local t = i / 3 * 0.55
-		part(g, "Block", v(1.4, 4.2 - math.abs(i) * 0.6, 1.4), cf * CFrame.new(math.sin(t) * 22, 22 * math.cos(t), 0) * CFrame.Angles(0, 0.785, -t), if i % 2 == 0 then b[4] else b[3], M.Neon, GHOST)
+		part(
+			g,
+			"Block",
+			v(1.4, 4.2 - math.abs(i) * 0.6, 1.4),
+			cf * CFrame.new(math.sin(t) * 22, 22 * math.cos(t), 0) * CFrame.Angles(0, 0.785, -t),
+			if i % 2 == 0 then b[4] else b[3],
+			M.Neon,
+			Kit.as("gem", GHOST)
+		)
 	end
 	return 15
 end
@@ -262,11 +349,12 @@ function GATES.torii(g, cf, b, tone)
 	for side = -1, 1, 2 do
 		rod(g, (cf * CFrame.new(side * (W + 0.6), -9, 0)).Position, (cf * CFrame.new(side * (W - 0.6), 17.4, 0)).Position, 2.4, b[3], b[2])
 		part(g, "Cylinder", v(2.4, 3.6, 3.6), cf * CFrame.new(side * (W + 0.4), 1, 0) * UP, b[4], M.Slate)
-		part(g, "Block", v(6, 1.5, 3.2), cf * CFrame.new(side * (W + 2.2), 20.1, 0) * CFrame.Angles(0, 0, side * 0.2), b[4], nil, GHOST) -- the lifted ends of the roof
+		part(g, "Block", v(6, 1.5, 3.2), cf * CFrame.new(side * (W + 2.2), 20.1, 0) * CFrame.Angles(0, 0, side * 0.2), b[4], nil, OFF) -- the lifted ends of the roof
 		part(g, "Round", v(2.4, 3, 2.4), cf * CFrame.new(side * (W - 4.4), 13.6, 0), tone, M.Neon, GHOST)
 		part(g, "Cylinder", v(1.2, 0.2, 0.2), cf * CFrame.new(side * (W - 4.4), 15.6, 0) * UP, b[4], nil, GHOST)
 	end
-	part(g, "Block", v(W * 2 + 2, 1.5, 3.2), cf * CFrame.new(0, 19.6, 0), b[4], nil, GHOST)
+	part(g, "Block", v(W * 2 + 2, 1.5, 3.2), cf * CFrame.new(0, 19.6, 0), b[4], nil, OFF)
+	Isles.eaves(g, cf * CFrame.new(0, 19, 0), W + 5.4, 3.4, b[4])
 	part(g, "Block", v(W * 2 + 3, 1.5, 2.2), cf * CFrame.new(0, 18.2, 0), b[3], b[2], GHOST)
 	part(g, "Block", v(W * 2 + 1.6, 1.3, 1.6), cf * CFrame.new(0, 14.8, 0), b[3], b[2], GHOST)
 	return 11.6
@@ -300,10 +388,11 @@ end
 function GATES.temple(g, cf, b, tone)
 	for side = -1, 1, 2 do
 		for _, z in { -2.2, 2.2 } do
-			part(g, "Cylinder", v(24, 2.9, 2.9), cf * CFrame.new(side * W, 4, z) * UP, b[3], b[2])
+			part(g, "Cylinder", v(24, 2.9, 2.9), cf * CFrame.new(side * W, 4, z) * UP, b[3], b[2], { Form = "off" })
+			Dressing.column(g, cf * CFrame.new(side * W, 1.2, z), 14.8, 1.5, b[3], b[2], b[4])
 			for i = 0, 5 do
 				local t = i / 6 * math.pi * 2
-				part(g, "Cylinder", v(15, 0.55, 0.55), cf * CFrame.new(side * W + math.cos(t) * 1.4, 8, z + math.sin(t) * 1.4) * UP, b[3]:Lerp(WHITE, 0.4), b[2], GHOST)
+				part(g, "Cylinder", v(15, 0.55, 0.55), cf * CFrame.new(side * W + math.cos(t) * 1.4, 8, z + math.sin(t) * 1.4) * UP, b[3]:Lerp(WHITE, 0.4), b[2], OFF)
 			end
 			part(g, "Block", v(3.8, 1.1, 3.8), cf * CFrame.new(side * W, 16.4, z), b[3], b[2], GHOST)
 			part(g, "Block", v(4, 1.6, 4), cf * CFrame.new(side * W, 0.6, z), b[3]:Lerp(BLACK, 0.06), b[2])
@@ -318,11 +407,24 @@ end
 function GATES.bone(g, cf, b, tone)
 	for side = -1, 1, 2 do -- two great tusks
 		local last = cf * v(side * (W + 1), -7, 0)
+		local line = { { last, 3.3 } }
 		for i = 1, 9 do
 			local t = i / 9
 			local next = cf * v(side * (W + 1 + math.sin(t * math.pi) * 2.4 - t ^ 3 * 9), -7 + t * 30, 0)
-			rod(g, last, next, 3.3 - t * 2.3, b[3]:Lerp(BLACK, 0.03 * (i % 2)), nil, { CanCollide = i < 6 })
+			rod(g, last, next, 3.3 - t * 2.3, b[3]:Lerp(BLACK, 0.03 * (i % 2)), nil, { CanCollide = i < 6, Form = "off" })
 			last = next
+			table.insert(line, { next, 3.4 - t * 2.7 })
+		end
+		vine(g, line, b[3], nil, 12)
+		for i = 2, 6, 2 do
+			turn(
+				g,
+				CFrame.new(line[i][1]) * CFrame.Angles(0, 0, side * -0.1),
+				{ { line[i][2] * 0.46, -0.5 }, { line[i][2] * 0.6, -0.3 }, { line[i][2] * 0.6, 0.3 }, { line[i][2] * 0.46, 0.5 } },
+				if i == 4 then b[4] else GOLD,
+				M.Metal,
+				14
+			)
 		end
 		part(g, "Round", v(7, 3.4, 6), cf * CFrame.new(side * (W + 1), 0.2, 0), rgb(120, 110, 100), M.Slate)
 		for i = 0, 2 do
@@ -337,15 +439,28 @@ end
 local function gate(g, X, z, floor, zone, index)
 	local built, pale = BUILT[index], zone.accent:Lerp(WHITE, 0.35)
 	local cf = CFrame.new(X, floor, z)
-	local signY = GATES[built[1]](g, cf, built, pale)
+	local signY
+	Kit.single(g, "GateWay", cf, function(group)
+		signY = GATES[built[1]](group, cf, built, pale)
+		for _, y in { -2.5, 2.5 } do
+			part(group, "Block", v(19.4, 0.5, 1.2), cf * CFrame.new(0, signY + y, -2.2), built[4], if built[1] == "metal" or built[1] == "crystal" then M.Neon else M.SmoothPlastic, GHOST)
+		end
+		for side = -1, 1, 2 do
+			part(group, "Block", v(0.5, 5.4, 1.2), cf * CFrame.new(side * 9.5, signY, -2.2), built[4], nil, GHOST)
+			rod(group, (cf * CFrame.new(side * 7.6, signY + 2.4, -2.2)).Position, (cf * CFrame.new(side * 7.6, signY + 5, -0.6)).Position, 0.25, rgb(70, 60, 70), M.Metal, GHOST)
+			for y = -1, 1, 2 do -- bolts at the corners of the sign
+				turn(
+					group,
+					cf * CFrame.new(side * 9.5, signY + y * 2.5, -2.8) * CFrame.Angles(-math.pi / 2, 0, 0),
+					{ { 0, 0 }, { 0.5, 0 }, { 0.46, 0.2 }, { 0.24, 0.36 }, { 0, 0.4 } },
+					GOLD,
+					M.Metal,
+					10
+				)
+			end
+		end
+	end)
 	local board = part(g, "Block", v(18.6, 4.8, 0.9), cf * CFrame.new(0, signY, -2.2), rgb(54, 40, 66):Lerp(built[3], 0.12), M.WoodPlanks, { Name = "Arch", CanCollide = false })
-	for _, y in { -2.5, 2.5 } do
-		part(g, "Block", v(19.4, 0.5, 1.2), cf * CFrame.new(0, signY + y, -2.2), built[4], if built[1] == "metal" or built[1] == "crystal" then M.Neon else M.SmoothPlastic, GHOST)
-	end
-	for side = -1, 1, 2 do
-		part(g, "Block", v(0.5, 5.4, 1.2), cf * CFrame.new(side * 9.5, signY, -2.2), built[4], nil, GHOST)
-		rod(g, (cf * CFrame.new(side * 7.6, signY + 2.4, -2.2)).Position, (cf * CFrame.new(side * 7.6, signY + 5, -0.6)).Position, 0.25, rgb(70, 60, 70), M.Metal, GHOST)
-	end
 	Kit.text(Kit.surface(board, Enum.NormalId.Front), { Name = "Label", Size = UDim2.fromScale(0.94, 0.8), Position = UDim2.fromScale(0.03, 0.1), Text = zone.name, TextColor3 = pale })
 	if index > 1 then
 		part(g, "Block", v(W * 2 - 2.6, 9.6, 0.5), cf * CFrame.new(0, 4.8, 0), zone.accent, M.ForceField, { Name = "Gate", CastShadow = false, Transparency = 0.2 })
@@ -356,36 +471,77 @@ end
 local function stage(g, i, zone)
 	local e, built = Config.stagePosition(i), BUILT[i]
 	local pale = zone.accent:Lerp(WHITE, 0.35)
-	local stand = group("Stage", g)
-	local rock = zone.rock:Lerp(WHITE, 0.4)
-	disc(stand, e, 15, 0.7, 2.4, zone.rock:Lerp(BLACK, 0.1), M.Slate)
-	disc(stand, e, 13.6, 1.05, 1.4, zone.accent, M.Neon, GHOST)
-	disc(stand, e, 13.1, 1.6, 2, rock, M.Marble)
-	disc(stand, e, 10.4, 2.5, 1.6, rock:Lerp(WHITE, 0.25), M.Marble)
-	disc(stand, e, 7.6, 2.75, 0.6, built[4], M.SmoothPlastic, GHOST)
-	disc(stand, e, 6.8, 2.9, 0.6, zone.accent:Lerp(WHITE, 0.2), M.Neon, GHOST)
 	local home = CFrame.lookAt(e, v(Config.zoneCenter(i).X, 0, Config.zoneCenter(i).Z))
-	Dressing.back(stand, home * CFrame.new(0, 1.4, 7.4), built, pale)
-	for k = 0, 3 do -- fire bowls
-		local side, front = if k % 2 == 0 then 1 else -1, if k < 2 then 1 else -1
-		local at = home * CFrame.new(side * (if front > 0 then 11.4 else 11.2), 1.6, if front > 0 then -5.6 else 4.4)
-		part(stand, "Cylinder", v(3.4, 1.4, 1.4), at * CFrame.new(0, 1.7, 0) * UP, built[3], built[2], GHOST)
-		part(stand, "Round", v(3.4, 1.8, 3.4), at * CFrame.new(0, 3.9, 0), built[3]:Lerp(BLACK, 0.12), M.Slate, GHOST)
-		local flame = part(stand, "Round", v(2.2, 2.6, 2.2), at * CFrame.new(0, 5.1, 0), pale, M.Neon, GHOST)
-		if front > 0 then
-			Kit.glow(flame, zone.accent, 18, 0.8)
+	local base = group("Stage", g)
+	Kit.single(base, "Stand", CFrame.new(e), function(stand)
+		local rock = zone.rock:Lerp(WHITE, 0.4)
+		disc(stand, e, 15, 0.7, 2.4, zone.rock:Lerp(BLACK, 0.1), M.Slate, { Form = "bricks 1.15 3.4 0.25" })
+		disc(stand, e, 13.6, 1.05, 1.4, zone.accent, M.Neon, GHOST)
+		disc(stand, e, 13.1, 1.6, 2, rock, M.Marble, { Form = "off" })
+		disc(stand, e, 10.4, 2.5, 1.6, rock:Lerp(WHITE, 0.25), M.Marble, { Form = "off" })
+		turn(stand, CFrame.new(e.X, 0, e.Z), { { 12.8, 0.6 }, { 12.8, 1.3 }, { 13.2, 1.42 }, { 13.2, 1.62 }, { 13, 1.7, 1.1 }, { 9.8, 1.7 } }, rock, M.SmoothPlastic, 56)
+		turn(stand, CFrame.new(e.X, 0, e.Z), { { 10.1, 1.6 }, { 10.1, 2.2 }, { 10.5, 2.32 }, { 10.5, 2.5 }, { 10.3, 2.58, 1.1 }, { 0, 2.58 } }, rock:Lerp(WHITE, 0.25), M.SmoothPlastic, 52)
+		for k = 0, 23 do -- tiles set into the step
+			local t = k / 24 * math.pi * 2
+			fine(
+				stand,
+				"Block",
+				v(2.7, 0.3, 1.9),
+				CFrame.new(e.X, 1.66, e.Z) * CFrame.Angles(0, t, 0) * CFrame.new(0, 0, 11.7),
+				if k % 2 == 0 then built[4]:Lerp(WHITE, 0.2) else rock:Lerp(BLACK, 0.12),
+				nil,
+				"smooth"
+			)
 		end
-	end
-	local tag = Kit.anchor(stand, e + v(0, 26.5, 0), "Tag")
+		disc(stand, e, 7.6, 2.75, 0.6, built[4], M.SmoothPlastic, GHOST)
+		disc(stand, e, 6.8, 2.9, 0.6, zone.accent:Lerp(WHITE, 0.2), M.Neon, GHOST)
+		Dressing.back(stand, home * CFrame.new(0, 1.4, 7.4), built, pale)
+		for k = 0, 3 do -- fire bowls
+			local side, front = if k % 2 == 0 then 1 else -1, if k < 2 then 1 else -1
+			local at = home * CFrame.new(side * (if front > 0 then 11.4 else 11.2), 1.6, if front > 0 then -5.6 else 4.4)
+			part(stand, "Cylinder", v(3.4, 1.4, 1.4), at * CFrame.new(0, 1.7, 0) * UP, built[3], built[2], OFF)
+			turn(stand, at, {
+				{ 1.3, 0 },
+				{ 1.3, 0.3 },
+				{ 0.8, 0.7 },
+				{ 0.46, 1.4 },
+				{ 0.62, 1.9 },
+				{ 0.46, 2.3 },
+				{ 0.7, 2.9 },
+				{ 1.5, 3.3 },
+				{ 1.86, 4 },
+				{ 1.96, 4.4 },
+				{ 1.7, 4.4 },
+				{ 1.4, 4, 0.7 },
+				{ 0, 3.8, 0.6 },
+			}, built[3]:Lerp(BLACK, 0.12), M.Metal, 16)
+			turn(stand, at, { { 1.9, 3.94 }, { 2.04, 4.02 }, { 2.04, 4.24 }, { 1.9, 4.3 } }, GOLD, M.Metal, 16)
+			part(stand, "Round", v(3.4, 1.8, 3.4), at * CFrame.new(0, 3.9, 0), built[3]:Lerp(BLACK, 0.12), M.Slate, OFF)
+			local flame = part(stand, "Round", v(2.2, 2.6, 2.2), at * CFrame.new(0, 5.1, 0), pale, M.Neon, Kit.as("flame", GHOST))
+			if front > 0 then
+				Kit.glow(flame, zone.accent, 18, 0.8)
+			end
+		end
+	end)
+	local tag = Kit.anchor(base, e + v(0, 26.5, 0), "Tag")
 	Kit.text(Kit.billboard(tag, v(22, 6.4, 0), Vector3.zero, 220), { Name = "Label", Size = UDim2.fromScale(1, 1), Text = `{zone.name} pets`, TextColor3 = pale })
 end
 
+function Isles.stone(g, cf, s, tone, soft)
+	Kit.prop(g, `{if soft then "pebble" else "stone"}:{Kit.hex(tone)}`, cf, s, 4, function(group, at, size)
+		part(group, "Round", v(1.1, 0.68, 0.94) * size, at, tone, M.Slate, if soft then GHOST else nil)
+	end)
+end
 local function searock(g, at, s, tone) -- a rock with its feet in the water
 	if Races.crosses(at, 16 + 9 * s) then
 		return
 	end
-	part(g, "Round", v(9, 11, 8) * s, CFrame.new(at.X, -5, at.Z) * CFrame.Angles(0.2, rand(0, 6), 0.15), tone, M.Slate)
-	part(g, "Round", v(6, 6.4, 6) * s, CFrame.new(at.X + 4.6 * s, -4.6, at.Z + 1.6 * s) * CFrame.Angles(0.1, 1, 0.3), tone:Lerp(WHITE, 0.1), M.Slate)
+	Kit.prop(g, `searock:{Kit.hex(tone)}`, CFrame.new(at.X, -5, at.Z) * CFrame.Angles(0, rand(0, 6), 0), s, 3, function(group, cf, size)
+		part(group, "Round", v(9, 11, 8) * size, cf * CFrame.Angles(0.2, 0, 0.15), tone, M.Slate)
+		part(group, "Round", v(6, 6.4, 6) * size, cf * CFrame.new(4.6 * size, 0.4 * size, 1.6 * size) * CFrame.Angles(0.1, 1, 0.3), tone:Lerp(WHITE, 0.1), M.Slate)
+		fine(group, "Round", v(3.4, 3.2, 3) * size, cf * CFrame.new(-4.2 * size, 0.2 * size, 2.4 * size), tone:Lerp(BLACK, 0.1), M.Slate, "-")
+		fine(group, "Round", v(4.4, 1, 4) * size, cf * CFrame.new(-0.6 * size, 5.1 * size, 0.2 * size) * CFrame.Angles(0.2, 0, 0.15), rgb(116, 168, 92), M.LeafyGrass, "leaf 0.8")
+	end)
 	disc(g, v(at.X + 1.4 * s, 0, at.Z), 7.4 * s, -3.86, 0.12, rgb(255, 255, 255), nil, { CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Transparency = 0.62 })
 end
 
@@ -428,24 +584,21 @@ local function islands(map)
 			local z = c.Z - 74 + k * 7 + rand(-1, 1)
 			local side = if k % 2 == 0 then 1 else -1
 			if math.abs(z - c.Z) > 19 then
-				part(
-					detail,
-					"Round",
-					v(rand(1.4, 2.6), rand(0.9, 1.5), rand(1.3, 2.2)),
-					CFrame.new(X + 6 * math.sin((z - c.Z) * 0.05) + side * rand(6.6, 7.8), 0.1, z) * CFrame.Angles(0, rand(0, 6), 0),
-					zone.rock:Lerp(WHITE, rand(0.2, 0.45)),
-					M.Slate,
-					GHOST
-				)
+				Isles.stone(detail, CFrame.new(X + 6 * math.sin((z - c.Z) * 0.05) + side * rand(6.6, 7.8), 0.1, z) * CFrame.Angles(0, rand(0, 6), 0), rand(1.3, 2.3), zone.rock:Lerp(WHITE, 0.32), true)
 			end
 		end
-		for k = 0, 11 do -- a ring of stones where giants land
-			local t = k / 12 * math.pi * 2
-			part(detail, "Block", v(3.6, 0.7, 2.2), CFrame.new(c + v(math.sin(t) * 15.6, 0, math.cos(t) * 15.6)) * CFrame.Angles(0, t, 0), zone.rock:Lerp(WHITE, 0.3 + k % 2 * 0.1), M.Slate, GHOST)
-			if k % 3 == 0 then
-				part(detail, "Block", v(1.6, 0.8, 0.8), CFrame.new(c + v(math.sin(t) * 15.6, 0.1, math.cos(t) * 15.6)) * CFrame.Angles(0, t, 0), zone.accent, M.Neon, GHOST)
+		Kit.prop(detail, `ring:{Kit.hex(zone.rock, zone.accent)}`, CFrame.new(c), 1, 1, function(group, cf)
+			for k = 0, 11 do -- a ring of stones where giants land
+				local at = cf * CFrame.Angles(0, k / 12 * math.pi * 2, 0) * CFrame.new(0, 0, 15.6)
+				part(group, "Block", v(3.6, 0.7, 2.2), at, zone.rock:Lerp(WHITE, 0.3 + k % 2 * 0.1), M.Slate, GHOST)
+				if k % 3 == 0 then
+					part(group, "Block", v(1.6, 0.8, 0.8), at * CFrame.new(0, 0.1, 0), zone.accent, M.Neon, GHOST)
+				end
 			end
-		end
+			for k = 0, 47 do -- and a fine circle of cobbles
+				fine(group, "Block", v(1.5, 0.5, 0.9), cf * CFrame.Angles(0, (k + 0.5) / 48 * math.pi * 2, 0) * CFrame.new(0, -0.1, 13.4), zone.rock:Lerp(WHITE, 0.2 + k % 3 * 0.1), M.Slate, "-")
+			end
+		end)
 
 		-- coloured water where the island asks for it
 		if zone.water and not home.hot then
@@ -469,7 +622,7 @@ local function islands(map)
 			local way = v(math.cos(t), 0, math.sin(t))
 			if way:Dot(flow) < 0.78 then
 				local at = pond + way * (Config.POND_RADIUS + 1.4)
-				part(g, "Round", v(rand(2.8, 5), rand(1.8, 3.4), rand(2.6, 4.2)), CFrame.new(at.X, -0.7, at.Z) * CFrame.Angles(0, t, 0), zone.rock:Lerp(WHITE, rand(0.1, 0.3)), M.Slate)
+				Isles.stone(g, CFrame.new(at.X, -0.7, at.Z) * CFrame.Angles(0, t, 0), rand(3, 4.8), zone.rock:Lerp(WHITE, 0.2))
 			end
 		end
 		if i <= 2 or i == 6 or i == 13 or i == 14 or i == 22 then
@@ -615,7 +768,7 @@ function Isles.trinket(g, i, k, cf, s, zone, pale)
 	elseif i >= 4 and k % 3 == 0 and i ~= 18 and i ~= 31 then
 		Scenery.shard(g, cf * CFrame.new(0, -0.3, 0) * CFrame.Angles(0.2, 0, 0.25), 0.7 * s, 1.6 * s, pale, M.Neon)
 	elseif k % 5 == 1 then
-		part(g, "Round", v(2.4, 1.5, 2) * s, cf * CFrame.new(0, 0.3, 0), zone.rock:Lerp(WHITE, 0.25), M.Slate, GHOST)
+		Isles.stone(g, cf * CFrame.new(0, 0.3, 0), 2.2 * s, zone.rock:Lerp(WHITE, 0.32), true)
 	else
 		D.tuft(g, cf, s * 1.2, zone.accent:Lerp(zone.color, 0.4))
 	end
@@ -625,29 +778,39 @@ end
 function Isles.portal(parent, cf, name, color, label)
 	local g = group(name, parent)
 	local stone = rgb(120, 110, 154)
-	disc(g, cf.Position, 11.5, 0.7, 2, stone:Lerp(BLACK, 0.2), M.Slate)
-	disc(g, cf.Position, 9.6, 1.05, 1.6, stone, M.Slate)
-	disc(g, cf.Position, 8, 1.2, 0.6, color, M.Neon, GHOST)
-	for i = 0, 17 do
-		local t = i / 18 * math.pi * 2
-		part(g, "Block", v(2.5, 3.2, 3), cf * CFrame.new(math.cos(t) * 7.7, 8.9 + math.sin(t) * 7.7, 0) * CFrame.Angles(0, 0, t), stone:Lerp(if i % 2 == 0 then BLACK else WHITE, 0.1), M.Slate)
-		part(g, "Block", v(0.5, 2.3, 3.3), cf * CFrame.new(math.cos(t) * 6.4, 8.9 + math.sin(t) * 6.4, 0) * CFrame.Angles(0, 0, t), color, M.Neon, GHOST)
-		if i % 3 == 0 then
-			part(g, "Block", v(0.9, 0.9, 3.4), cf * CFrame.new(math.cos(t) * 8, 8.9 + math.sin(t) * 8, 0) * CFrame.Angles(0, 0, t + 0.785), color:Lerp(WHITE, 0.4), M.Neon, GHOST)
+	local whole = g
+	Kit.single(whole, "Ring", cf, function(g)
+		disc(g, cf.Position, 11.5, 0.7, 2, stone:Lerp(BLACK, 0.2), M.Slate, { Form = "bricks 1 2.6 0.2" })
+		disc(g, cf.Position, 9.6, 1.05, 1.6, stone, M.Slate)
+		disc(g, cf.Position, 8, 1.2, 0.6, color, M.Neon, GHOST)
+		for i = 0, 17 do
+			local t = i / 18 * math.pi * 2
+			part(g, "Block", v(2.5, 3.2, 3), cf * CFrame.new(math.cos(t) * 7.7, 8.9 + math.sin(t) * 7.7, 0) * CFrame.Angles(0, 0, t), stone:Lerp(if i % 2 == 0 then BLACK else WHITE, 0.1), M.Slate)
+			part(g, "Block", v(0.5, 2.3, 3.3), cf * CFrame.new(math.cos(t) * 6.4, 8.9 + math.sin(t) * 6.4, 0) * CFrame.Angles(0, 0, t), color, M.Neon, GHOST)
+			if i % 3 == 0 then
+				part(g, "Block", v(0.9, 0.9, 3.4), cf * CFrame.new(math.cos(t) * 8, 8.9 + math.sin(t) * 8, 0) * CFrame.Angles(0, 0, t + 0.785), color:Lerp(WHITE, 0.4), M.Neon, GHOST)
+			end
 		end
-	end
-	for side = -1, 1, 2 do
-		for i, o in { { 10.6, 0, 7, 1.7 }, { 12.4, 1.2, 4.4, 1.3 }, { 10, 2.2, 3.4, 1.1 } } do
-			Scenery.shard(
-				g,
-				cf * CFrame.new(side * o[1], -0.6, o[2]) * CFrame.Angles(0, i, -side * 0.14 * i),
-				o[4],
-				o[3],
-				if i == 2 then color:Lerp(WHITE, 0.45) else color,
-				if i == 2 then M.Neon else M.Glass
-			)
+		for side = -1, 1, 2 do
+			for i, o in { { 10.6, 0, 7, 1.7 }, { 12.4, 1.2, 4.4, 1.3 }, { 10, 2.2, 3.4, 1.1 } } do
+				Scenery.shard(
+					g,
+					cf * CFrame.new(side * o[1], -0.6, o[2]) * CFrame.Angles(0, i, -side * 0.14 * i),
+					o[4],
+					o[3],
+					if i == 2 then color:Lerp(WHITE, 0.45) else color,
+					if i == 2 then M.Neon else M.Glass
+				)
+			end
 		end
-	end
+		for i = 0, 5 do -- a glowing sign on every third stone, and moss at the foot
+			local t = i / 6 * math.pi * 2 + 0.52
+			Kit.star(g, cf * CFrame.new(math.cos(t) * 7.7, 8.9 + math.sin(t) * 7.7, -1.5) * CFrame.Angles(0, 0, t), 0.8, 0.3, color:Lerp(WHITE, 0.5), M.Neon, GHOST)
+		end
+		for side = -1, 1, 2 do
+			fine(g, "Round", v(4, 1.8, 3), cf * CFrame.new(side * 8.4, 1.4, 0.6), rgb(108, 150, 104), M.LeafyGrass, "leaf 0.7")
+		end
+	end)
 	part(g, "Cylinder", v(0.5, 12.4, 12.4), cf * CFrame.new(0, 8.9, 0) * Kit.FACING, color, M.ForceField, { Name = "Swirl", CanCollide = false, CanTouch = false, CastShadow = false })
 	local pool = part(
 		g,
@@ -681,14 +844,16 @@ local function landings(map) -- where the portals lead
 		local c, g = Config.arrivalCenter(world), group(`World{world}`, arrivals)
 		local index = (world - 1) * Config.PER_WORLD + 1
 		local first, built, glow = Config.Zones[index], BUILT[index], def.color
-		disc(g, c, 27, 0.4, 2.4, first.rock:Lerp(BLACK, 0.1), M.Slate)
-		disc(g, c, 25.6, 0.7, 1.6, first.color:Lerp(WHITE, 0.55), M.Marble)
-		ring(c + v(0, 0.35, 0), 20.5, 28, function(cf, i)
-			part(g, "Block", v(4.3, 0.9, 6), cf, if i % 2 == 0 then glow:Lerp(WHITE, 0.55) else first.color:Lerp(WHITE, 0.35), M.Marble, GHOST)
+		Kit.single(g, "Landing", CFrame.new(c), function(g)
+			disc(g, c, 27, 0.4, 2.4, first.rock:Lerp(BLACK, 0.1), M.Slate, { Form = "bricks 1.1 3.6 0.25" })
+			disc(g, c, 25.6, 0.7, 1.6, first.color:Lerp(WHITE, 0.55), M.Marble)
+			ring(c + v(0, 0.35, 0), 20.5, 28, function(cf, i)
+				part(g, "Block", v(4.3, 0.9, 6), cf, if i % 2 == 0 then glow:Lerp(WHITE, 0.55) else first.color:Lerp(WHITE, 0.35), M.Marble, GHOST)
+			end)
+			disc(g, c, 14, 0.95, 0.6, glow, M.Neon, GHOST)
+			disc(g, c, 13, 1.1, 1, first.color:Lerp(WHITE, 0.65), M.Marble)
+			Kit.star(g, CFrame.new(c + v(0, 1.15, 0)) * CFrame.Angles(-math.pi / 2, 0, 0), 9.6, 0.3, glow, M.Neon, GHOST)
 		end)
-		disc(g, c, 14, 0.95, 0.6, glow, M.Neon, GHOST)
-		disc(g, c, 13, 1.1, 1, first.color:Lerp(WHITE, 0.65), M.Marble)
-		Kit.star(g, CFrame.new(c + v(0, 1.15, 0)) * CFrame.Angles(-math.pi / 2, 0, 0), 9.6, 0.3, glow, M.Neon, GHOST)
 		Isles.portal(g, Config.returnPortal(world), "Return", Config.Worlds[1].color, "BACK TO THE HUB")
 		local title = Kit.anchor(g, c + v(0, 24, 20), "Title")
 		Kit.text(Kit.billboard(title, v(36, 9, 0), Vector3.zero, 420), { Name = "Label", Size = UDim2.fromScale(1, 1), Text = string.upper(def.name), TextColor3 = glow:Lerp(WHITE, 0.3) })
@@ -713,30 +878,54 @@ end
 
 -- out at sea --------------------------------------------------------------------------
 function Isles.boat(g, at, turn, sail)
-	local cf = CFrame.new(at.X, -3.4, at.Z) * CFrame.Angles(0, turn, 0)
-	part(g, "Round", v(7, 5, 20), cf * CFrame.new(0, 0.2, 0), rgb(140, 92, 62), M.WoodPlanks, GHOST)
-	part(g, "Block", v(6.4, 0.6, 16), cf * CFrame.new(0, 1.7, 0), rgb(186, 134, 88), M.WoodPlanks, GHOST)
-	for side = -1, 1, 2 do
-		part(g, "Block", v(0.6, 1.4, 14), cf * CFrame.new(side * 3.1, 2.4, 0), sail, nil, GHOST)
-	end
-	rod(g, (cf * CFrame.new(0, 1, -1)).Position, (cf * CFrame.new(0, 18, -1)).Position, 0.7, rgb(112, 78, 56), M.Wood, GHOST)
-	Kit.triangle(g, cf * CFrame.new(0, 3.4, 3.4) * CFrame.Angles(0, math.pi / 2, 0), 8.4, 13.5, 0.3, rgb(252, 248, 238), M.Fabric, GHOST)
-	Kit.triangle(g, cf * CFrame.new(0, 3.4, -4.6) * CFrame.Angles(0, math.pi / 2, 0), 5.6, 10, 0.3, sail, M.Fabric, GHOST)
-	part(g, "Block", v(0.2, 1.4, 2.6), cf * CFrame.new(0, 17.8, 0.4), sail, nil, GHOST)
+	Kit.prop(g, `boat:{Kit.hex(sail)}`, CFrame.new(at.X, -3.95, at.Z) * CFrame.Angles(0, turn, 0), 1, 1, function(group, cf)
+		Ships.sloop(group, cf, sail)
+	end)
 end
-function Isles.lighthouse(g, at, s)
+function Isles.lighthouse(home, at, s)
 	local base = CFrame.new(at)
-	disc(g, at, 7 * s, at.Y + 2 * s, 8 * s, rgb(150, 144, 156), M.Slate)
-	for i = 0, 5 do
-		local w = (8.4 - i * 0.75) * s
-		part(g, "Cylinder", v(6.1 * s, w, w), base * CFrame.new(0, (4.4 + i * 6) * s, 0) * UP, if i % 2 == 0 then rgb(250, 248, 244) else rgb(232, 74, 74), M.SmoothPlastic)
-	end
-	part(g, "Cylinder", v(1 * s, 8 * s, 8 * s), base * CFrame.new(0, 38 * s, 0) * UP, rgb(62, 56, 80), M.Metal)
-	local light = part(g, "Cylinder", v(4 * s, 4 * s, 4 * s), base * CFrame.new(0, 40.4 * s, 0) * UP, rgb(255, 232, 150), M.Neon, GHOST)
-	Kit.glow(light, rgb(255, 226, 150), 40, 1.4)
-	part(g, "Round", v(6, 4.6, 6) * s, base * CFrame.new(0, 43 * s, 0), rgb(232, 74, 74), nil, GHOST)
-	part(g, "Block", v(2.6, 4.4, 0.6) * s, base * CFrame.new(0, 4 * s, -4.1 * s), rgb(112, 78, 56), M.WoodPlanks, GHOST)
-	return light
+	Kit.single(home, "Lighthouse", base, function(g)
+		local red, iron = rgb(232, 74, 74), rgb(62, 56, 80)
+		turn(g, base, { { 4.4 * s, 34 * s }, { 5.6 * s, 36.6 * s }, { 5.6 * s, 37.4 * s, 1.2 }, { 0, 37.5 * s } }, iron, M.Metal, 20)
+		for i = 0, 11 do
+			local t = i / 12 * math.pi * 2
+			local foot, next = base * v(math.cos(t) * 5.3 * s, 37.4 * s, math.sin(t) * 5.3 * s), base * v(math.cos(t + 0.5236) * 5.3 * s, 37.4 * s, math.sin(t + 0.5236) * 5.3 * s)
+			vine(g, { { foot, 0.2 * s }, { foot + v(0, 2 * s, 0), 0.2 * s } }, iron, M.Metal, 5)
+			vine(g, { { foot + v(0, 2 * s, 0), 0.24 * s }, { next + v(0, 2 * s, 0), 0.24 * s } }, iron, M.Metal, 5)
+			if i % 2 == 0 then
+				vine(
+					g,
+					{ { base * v(math.cos(t) * 2.3 * s, 38 * s, math.sin(t) * 2.3 * s), 0.3 * s }, { base * v(math.cos(t) * 2.3 * s, 42.6 * s, math.sin(t) * 2.3 * s), 0.3 * s } },
+					iron,
+					M.Metal,
+					5
+				)
+			end
+		end
+		turn(
+			g,
+			base,
+			{ { 3.6 * s, 42.4 * s, 0.8 }, { 3.7 * s, 42.8 * s, 1.1 }, { 2.4 * s, 44.4 * s }, { 0.7 * s, 45.4 * s }, { 0.5 * s, 46 * s }, { 0.8 * s, 46.5 * s }, { 0, 47.2 * s } },
+			red,
+			M.Metal,
+			16
+		)
+		for i = 0, 2 do -- windows on the way up
+			local face = base * CFrame.Angles(0, i * 2.2 + 0.6, 0) * CFrame.new(0, (12 + i * 8) * s, -(3.72 - i * 0.5) * s)
+			fine(g, "Block", v(1.7, 2.5, 0.6) * s, face, iron, M.Wood, "smooth")
+			fine(g, "Block", v(1.1, 1.9, 0.7) * s, face, rgb(255, 226, 150), M.Neon, "smooth")
+		end
+		disc(g, at, 7 * s, at.Y + 2 * s, 8 * s, rgb(150, 144, 156), M.Slate, { Form = "bricks 1.3 2.8 0.25" })
+		for i = 0, 5 do
+			local w = (8.4 - i * 0.75) * s
+			part(g, "Cylinder", v(6.1 * s, w, w), base * CFrame.new(0, (4.4 + i * 6) * s, 0) * UP, if i % 2 == 0 then rgb(250, 248, 244) else rgb(232, 74, 74), M.SmoothPlastic)
+		end
+		part(g, "Cylinder", v(1 * s, 8 * s, 8 * s), base * CFrame.new(0, 38 * s, 0) * UP, rgb(62, 56, 80), M.Metal)
+		local light = part(g, "Cylinder", v(4 * s, 4 * s, 4 * s), base * CFrame.new(0, 40.4 * s, 0) * UP, rgb(255, 232, 150), M.Neon, GHOST)
+		Kit.glow(light, rgb(255, 226, 150), 40, 1.4)
+		part(g, "Round", v(6, 4.6, 6) * s, base * CFrame.new(0, 43 * s, 0), rgb(232, 74, 74), nil, OFF)
+		part(g, "Block", v(2.6, 4.4, 0.6) * s, base * CFrame.new(0, 4 * s, -4.1 * s), rgb(112, 78, 56), M.WoodPlanks, GHOST)
+	end)
 end
 
 local FARSEA = { rgb(52, 148, 196), rgb(92, 176, 196), rgb(46, 26, 104) }

@@ -1,6 +1,6 @@
 --!strict
 -- Hands out the packed 3D models one by one, so that nobody has to download all of them before playing.
--- They are made by tools/sculpt and unpacked in src/client/Controllers/Meshes.luau.
+-- They are made by tools/sculpt (tools/map for the scenery) and unpacked in src/client/Controllers/Meshes.luau.
 local EncodingService = game:GetService("EncodingService")
 local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
@@ -21,9 +21,11 @@ local function unpackText(holder: StringValue): buffer
 end
 
 function Models.init()
-	local folder = ServerStorage:FindFirstChild("Meshes")
-	for _, holder in if folder then folder:GetChildren() else {} do
-		holders[holder.Name] = holder :: StringValue
+	for _, name in { "Meshes", "Looks" } do -- pets and monsters; everything that stands on the map
+		local folder = ServerStorage:FindFirstChild(name)
+		for _, holder in if folder then folder:GetChildren() else {} do
+			holders[holder.Name] = holder :: StringValue
+		end
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		asked[player] = nil

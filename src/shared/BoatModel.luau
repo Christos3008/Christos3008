@@ -15,6 +15,7 @@ local COLORS = {
 	{ rgb(255, 250, 240), rgb(92, 206, 104), rgb(150, 112, 70), rgb(54, 168, 92) },
 	{ rgb(74, 48, 150), rgb(255, 204, 82), rgb(84, 60, 128), rgb(255, 196, 64) },
 }
+BoatModel.COLORS = COLORS
 -- where the crew stands, and the chest
 BoatModel.CREW = { v(-0.42, 0.62, -1.15), v(0.42, 0.62, -1.3), v(0, 0.62, -0.45) }
 

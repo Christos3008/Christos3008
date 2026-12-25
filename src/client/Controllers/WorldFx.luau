@@ -19,6 +19,7 @@ local Kit = require(script.Parent.Kit)
 local Meshes = require(script.Parent.Meshes)
 local PoolPanel = require(script.Parent.PoolPanel)
 local Rig = require(script.Parent.Rig)
+local Scenery = require(script.Parent.Scenery)
 local Shake = require(script.Parent.Shake)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
@@ -485,13 +486,9 @@ function WorldFx.start()
 			State.fire("StartRace", def.id)
 		end)
 	end
-	local star = {}
-	for _, part in map.Hub:GetChildren() do
-		if part.Name == "HubStar" then
-			table.insert(star, { part = part, offset = CFrame.new(0, -21.4, 0) * part.CFrame })
-		end
-	end
+	local star = map.Hub:WaitForChild("HubStar")
 	local meteorLabel = map.Hub.MeteorTimer.Gui.Label
+	Scenery.collect(map) -- before anything of it is hidden
 	local showWorld, showDetail = worldParts(map)
 	showWorld(1)
 	task.spawn(foundryPads)
@@ -549,9 +546,7 @@ function WorldFx.start()
 		end
 		if here.world == 1 and here.zone == 0 then
 			local turn = CFrame.new(0, 21.4 + math.sin(clock) * 0.8, 0) * CFrame.Angles(0, clock * 0.6, 0)
-			for _, entry in star do
-				entry.part.CFrame = turn * entry.offset
-			end
+			star:PivotTo(turn)
 		end
 		for _, entry in spinning do
 			entry.part.CFrame = entry.base * CFrame.Angles(clock * 1.4, 0, 0)

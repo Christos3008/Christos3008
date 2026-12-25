@@ -18,6 +18,9 @@
     "ServerStorage": {
       "Meshes": {
         "$path": "assets/Meshes.rbxm"
+      },
+      "Looks": {
+        "$path": "assets/Looks.rbxm"
       }
     },
     "ServerScriptService": {

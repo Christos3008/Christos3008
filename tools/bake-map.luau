@@ -1,10 +1,12 @@
 -- Generates assets/Map.rbxm: `lune run tools/bake-map`. The result can also be edited by hand in Studio.
 -- The pieces live in tools/map: kit (building blocks), scenery (trees to temples), isles and hub.
 local fs = require("@lune/fs")
+local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local Kit = require("./map/kit")
 local Isles = require("./map/isles")
 local Hub = require("./map/hub")
+local Ships = require("./map/ships")
 local Arena = require("./map/arena")
 local Vector3, CFrame, Color3, Enum = roblox.Vector3, roblox.CFrame, roblox.Color3, roblox.Enum
 local M = Enum.Material
@@ -36,8 +38,20 @@ end
 Hub.build(Kit.map)
 Isles.build(Kit.map)
 Arena.build(Kit.map)
+for dock, colors in Kit.load("BoatModel").COLORS do -- the ships of the expeditions, see src/client/Controllers/Docks.luau
+	for _, cargo in { false, true } do
+		Kit.named(`ship/{dock}{if cargo then "/chest" else ""}`, function(g)
+			Ships.explorer(g, colors, cargo)
+		end)
+	end
+end
 
 fs.writeDir("assets")
+local out = process.args[1] -- where the drawings for tools/sculpt go
+local recipes, count = Kit.recipes()
+if out then
+	fs.writeFile(out, recipes)
+end
 fs.writeFile("assets/Map.rbxm", roblox.serializeModel({ Kit.map }))
 local parts, groups = 0, {}
 for _, child in Kit.map:GetChildren() do
@@ -50,4 +64,4 @@ for _, child in Kit.map:GetChildren() do
 	parts += count
 	table.insert(groups, `{child.Name} {count}`)
 end
-print(`Baked map: {#Kit.map:GetDescendants()} instances, {parts} parts ({table.concat(groups, ", ")})`)
+print(`Baked map: {#Kit.map:GetDescendants()} instances, {parts} parts, {count} looks ({table.concat(groups, ", ")})`)

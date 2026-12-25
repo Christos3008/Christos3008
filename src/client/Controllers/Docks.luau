@@ -71,7 +71,22 @@ function newBoat(dock, crew, cargo)
 		end
 		model:Destroy()
 	end
-	load(BoatModel.build(dock, cargo))
+	-- the real ship, or the simple one until that is here
+	local names = { `ship/{dock}` }
+	if cargo then
+		table.insert(names, `ship/{dock}/chest`)
+	end
+	local pieces = {}
+	for _, name in names do
+		table.insert(pieces, Meshes.make(name) or nil)
+	end
+	if #pieces == #names then
+		for _, model in pieces do
+			load(model)
+		end
+	else
+		load(BoatModel.build(dock, cargo))
+	end
 	for i, uid in crew or {} do
 		local pet = State.profile.pets[uid]
 		local spot = BoatModel.CREW[i]
@@ -100,6 +115,11 @@ function newBoat(dock, crew, cargo)
 	table.insert(list, { wake, CFrame.new(0, 0.2, 8.4) })
 	local boat = Piece.new(list)
 	boat.foam = foam
+	for _, name in if #pieces == #names then {} else names do
+		Meshes.when(name, nil, 2, function()
+			boat.stale = true
+		end)
+	end
 	for _, id in late do
 		Meshes.when(Meshes.pet(id), nil, 2, function()
 			boat.stale = true -- there is a better model of somebody on board

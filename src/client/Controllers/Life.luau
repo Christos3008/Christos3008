@@ -101,16 +101,8 @@ function Life.start()
 	makeBirds(folder)
 	makeButterflies(folder)
 	local map = workspace:WaitForChild("Map")
-	local sails = {}
-	local windmill = map:WaitForChild("Hub"):WaitForChild("Sails", 20)
-	local axis = windmill and windmill:WaitForChild("Hub", 5)
-	if axis then
-		local pivot = axis.CFrame * CFrame.Angles(0, math.pi / 2, 0)
-		for _, part in windmill:GetChildren() do
-			table.insert(sails, { part = part, offset = pivot:ToObjectSpace(part.CFrame) })
-		end
-		axis = pivot
-	end
+	local sails = map:WaitForChild("Hub"):WaitForChild("Sails", 20)
+	local axis = sails and sails:GetPivot()
 
 	local lastWorld, lastZone = 0, -1
 	local nextFish = os.clock() + 4
@@ -167,9 +159,7 @@ function Life.start()
 		end
 		if axis and world == 1 and zone == 0 then
 			local turned = axis * CFrame.Angles(0, 0, clock * 0.5)
-			for _, sail in sails do
-				sail.part.CFrame = turned * sail.offset
-			end
+			sails:PivotTo(turned)
 		end
 		if clock > nextFish and not low then
 			nextFish = clock + math.random(3, 8)

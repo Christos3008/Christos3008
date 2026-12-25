@@ -2,6 +2,7 @@
 -- Every maker is D.name(group, cframe on the ground, scale, colour, second colour, rock colour).
 local roblox = require("@lune/roblox")
 local Kit = require("./kit")
+local Ships = require("./ships")
 local CFrame, Vector3, Color3, Enum = roblox.CFrame, roblox.Vector3, roblox.Color3, roblox.Enum
 local v, rgb = Vector3.new, Color3.fromRGB
 local M = Enum.Material
@@ -43,11 +44,10 @@ local function crown(g, top, s, a, b, wide)
 end
 local function trunk(g, at, s, height, w, tone)
 	local mid, top = at * CFrame.new(rand(-0.5, 0.5) * s, height * 0.5 * s, rand(-0.5, 0.5) * s), at * CFrame.new(rand(-0.9, 0.9) * s, height * s, rand(-0.6, 0.6) * s)
-	rod(g, (at * CFrame.new(0, -1.4, 0)).Position, mid.Position, w * 1.12 * s, tone, M.Wood)
-	rod(g, mid.Position, top.Position, w * 0.9 * s, tone, M.Wood)
+	Kit.limb(g, { { (at * CFrame.new(0, -1.4, 0)).Position, w * 1.2 * s }, { mid.Position, w * 0.98 * s }, { top.Position + v(0, 1.4 * s, 0), w * 0.66 * s } }, tone, M.Wood, nil, 12, 0.62)
 	for i = 0, 3 do -- roots
 		local t = i * 1.6 + 0.4
-		rod(g, (at * CFrame.new(0, 1.1 * s, 0)).Position, (at * CFrame.new(math.cos(t) * w * 1.25 * s, -0.7, math.sin(t) * w * 1.25 * s)).Position, w * 0.52 * s, tone, M.Wood, GHOST)
+		rod(g, (at * CFrame.new(0, 1.1 * s, 0)).Position, (at * CFrame.new(math.cos(t) * w * 1.25 * s, -0.7, math.sin(t) * w * 1.25 * s)).Position, w * 0.52 * s, tone, M.Wood, Kit.as("skip", GHOST))
 	end
 	return top
 end
@@ -56,31 +56,62 @@ function D.tree(g, at, s, a, b)
 	local top = trunk(g, at, s, 7.6, 1.8, bark)
 	for i = 0, 1 do
 		local t = i * 3 + 0.8
-		rod(g, (at * CFrame.new(0, 5 * s, 0)).Position, (top * CFrame.new(math.cos(t) * 2.8 * s, 0.6 * s, math.sin(t) * 2.8 * s)).Position, 0.7 * s, bark, M.Wood, GHOST)
+		local tip = (top * CFrame.new(math.cos(t) * 2.8 * s, 0.9 * s, math.sin(t) * 2.8 * s)).Position
+		Kit.limb(
+			g,
+			{ { (at * CFrame.new(0, 4.4 * s, 0)).Position, 0.95 * s }, { (at * CFrame.new(math.cos(t) * 1.3 * s, 6.2 * s, math.sin(t) * 1.3 * s)).Position, 0.75 * s }, { tip, 0.4 * s } },
+			bark,
+			M.Wood,
+			GHOST,
+			7
+		)
 	end
 	crown(g, top, s, a, b)
 end
 -- Light versions that cover the hills: a handful of parts each.
 function D.treelet(g, at, s, a, b)
-	rod(g, (at * CFrame.new(0, -1.5, 0)).Position, (at * CFrame.new(0, 6 * s, 0)).Position, 1.6 * s, rgb(118, 84, 62), M.Wood, Kit.SOFT)
-	part(g, "Round", v(8, 6.4, 8) * s, at * CFrame.new(0, 8 * s, 0), a, LEAF, { CanCollide = false })
+	local lean, big = v(rand(-0.6, 0.6), 0, rand(-0.6, 0.6)), Kit.as("leaf 1.5", { CanCollide = false })
+	Kit.limb(g, { { at * v(0, -1.5, 0), 1.7 * s }, { at * (lean * s + v(0, 2.6 * s, 0)), 1.4 * s }, { at * v(0, 7 * s, 0), 0.9 * s } }, rgb(118, 84, 62), M.Wood, Kit.SOFT, 9, 0.5)
+	part(g, "Round", v(8, 6.4, 8) * s, at * CFrame.new(0, 8 * s, 0), a, LEAF, big)
 	for i = 0, 2 do
 		local t = i * 2.1 + s
-		part(g, "Round", v(5, 4.4, 5) * s, at * CFrame.new(math.cos(t) * 2.9 * s, (6.8 + i * 0.4) * s, math.sin(t) * 2.9 * s), a:Lerp(DEEP, 0.24 - i * 0.08), LEAF, { CanCollide = false })
+		part(g, "Round", v(5, 4.4, 5) * s * rand(0.9, 1.15), at * CFrame.new(math.cos(t) * 2.9 * s, (6.8 + i * 0.4) * s, math.sin(t) * 2.9 * s), a:Lerp(DEEP, 0.24 - i * 0.08), LEAF, big)
 	end
-	part(g, "Round", v(5.4, 4, 5.4) * s, at * CFrame.new(0.4 * s, 10.6 * s, 0), b, LEAF, { CanCollide = false })
+	part(g, "Round", v(5.4, 4, 5.4) * s, at * CFrame.new(rand(-0.8, 0.8) * s, 10.6 * s, rand(-0.8, 0.8) * s), b, LEAF, big)
 end
 function D.pinelet(g, at, s, a, b)
-	rod(g, (at * CFrame.new(0, -1.5, 0)).Position, (at * CFrame.new(0, 5 * s, 0)).Position, 1.3 * s, rgb(104, 78, 64), M.Wood, Kit.SOFT)
+	Kit.limb(g, { { at * v(0, -1.5, 0), 1.4 * s }, { at * v(0, 5 * s, 0), 0.9 * s } }, rgb(104, 78, 64), M.Wood, Kit.SOFT, 8, 0.5)
 	for i = 0, 3 do
-		local w = (7.6 - i * 1.75) * s
-		part(g, "Round", v(w, 4.2 * s, w), at * CFrame.new(0, (4 + i * 2.7) * s, 0), a:Lerp(b, i * 0.3), LEAF, { CanCollide = false })
+		local w = (7.6 - i * 1.55) * s
+		part(
+			g,
+			"Round",
+			v(w, 4.4 * s, w),
+			at * CFrame.new(0, (4 + i * 2.7) * s, 0) * CFrame.Angles(rand(-0.05, 0.05), i, rand(-0.05, 0.05)),
+			a:Lerp(b, i * 0.3),
+			LEAF,
+			Kit.as(`skirt {10 - i} 0.34`, { CanCollide = false })
+		)
 	end
 end
 function D.palmlet(g, at, s)
 	local top = at * CFrame.new(1.8 * s, 9.6 * s, 0)
-	rod(g, (at * CFrame.new(0, -1.5, 0)).Position, (at * CFrame.new(0.5 * s, 5 * s, 0)).Position, 1.2 * s, rgb(176, 130, 84), M.Wood, Kit.SOFT)
-	rod(g, (at * CFrame.new(0.5 * s, 5 * s, 0)).Position, top.Position, 1 * s, rgb(164, 118, 74), M.Wood, Kit.SOFT)
+	Kit.limb(g, { { at * v(0, -1.5, 0), 1.4 * s }, { at * v(0.3 * s, 4 * s, 0), 1.05 * s }, { top.Position, 0.8 * s } }, rgb(176, 130, 84), M.Wood, Kit.SOFT, 9, 0.35)
+	for i = 0, 2 do
+		part(g, "Round", Vector3.one * 0.9 * s, top * CFrame.new(math.cos(i * 2.1) * 0.6 * s, -0.4 * s, math.sin(i * 2.1) * 0.6 * s), rgb(120, 78, 50), nil, GHOST)
+	end
+	for i = 0, 6 do
+		local way, droop = CFrame.Angles(0, i * 0.898 + 0.3, 0), rand(0, 0.8)
+		part(
+			g,
+			"Block",
+			Vector3.one * 0.2 * s,
+			top,
+			if i % 2 == 0 then rgb(76, 178, 92) else rgb(110, 206, 104),
+			LEAF,
+			Kit.as(`frond {1.7 * s} {Kit.path({ { v(0, 0, 0) }, { way * v(0, 1.3 * s, -2 * s) }, { way * v(0, (1 - droop) * s, -4.4 * s) }, { way * v(0, (-1.4 - droop) * s, -6.2 * s) } })}`, GHOST)
+		)
+	end
 	for i = 0, 5 do
 		part(
 			g,
@@ -89,7 +120,7 @@ function D.palmlet(g, at, s)
 			top * CFrame.Angles(0, i * 1.047, 0) * CFrame.Angles(-0.25, 0, 0) * CFrame.new(0, 0.3 * s, -2.8 * s),
 			if i % 2 == 0 then rgb(76, 178, 92) else rgb(110, 206, 104),
 			LEAF,
-			{ CanCollide = false, CanTouch = false }
+			Kit.as("skip", { CanCollide = false, CanTouch = false })
 		)
 	end
 end
@@ -97,7 +128,15 @@ function D.shardlet(g, at, s, a, b)
 	for i = 0, 2 do
 		local h, w = ({ 9, 5.6, 4.2 })[i + 1] * s, ({ 2.6, 1.9, 1.6 })[i + 1] * s
 		local cf = at * CFrame.Angles(0, i * 2.2, 0) * CFrame.Angles(i * 0.28, 0, 0)
-		part(g, "Block", v(w, h, w), cf * CFrame.new(0, h / 2 - 1.4, 0), if i == 1 then b else a, if i == 1 then M.Neon else M.Glass, { CanCollide = i == 0, Transparency = if i == 1 then 0 else 0.1 })
+		part(
+			g,
+			"Block",
+			v(w, h, w),
+			cf * CFrame.new(0, h / 2 - 1.4, 0),
+			if i == 1 then b else a,
+			if i == 1 then M.Neon else M.Glass,
+			{ CanCollide = i == 0, Transparency = if i == 1 then 0 else 0.1, Form = "gem" }
+		)
 		part(
 			g,
 			"Block",
@@ -105,7 +144,7 @@ function D.shardlet(g, at, s, a, b)
 			cf * CFrame.new(0, h - 1.4, 0) * CFrame.Angles(-0.6155, 0, 0) * CFrame.Angles(0, 0, math.pi / 4),
 			if i == 1 then b else a,
 			if i == 1 then M.Neon else M.Glass,
-			GHOST
+			Kit.as("skip", GHOST)
 		)
 	end
 end
@@ -117,15 +156,19 @@ function D.boulders(g, at, s, a)
 end
 function D.cypress(g, at, s, a, b)
 	rod(g, (at * CFrame.new(0, -1.5, 0)).Position, (at * CFrame.new(0, 3 * s, 0)).Position, 0.9 * s, rgb(118, 90, 68), M.Wood, Kit.SOFT)
-	part(g, "Round", v(3.6, 13, 3.6) * s, at * CFrame.new(0, 8 * s, 0), a, LEAF, { CanCollide = false })
-	part(g, "Round", v(2.6, 9, 2.6) * s, at * CFrame.new(0.3 * s, 10.4 * s, 0.3 * s), b, LEAF, { CanCollide = false })
+	part(g, "Round", v(3.6, 13, 3.6) * s, at * CFrame.new(0, 8 * s, 0), a, LEAF, Kit.as("leaf 1.15", { CanCollide = false }))
+	part(g, "Round", v(2.6, 9, 2.6) * s, at * CFrame.new(0.3 * s, 10.4 * s, 0.3 * s), b, LEAF, Kit.as("leaf 1.15", { CanCollide = false }))
 end
 function D.deadlet(g, at, s, a)
 	local tone = a or rgb(72, 56, 66)
-	rod(g, (at * CFrame.new(0, -1.5, 0)).Position, (at * CFrame.new(-0.5 * s, 6 * s, 0)).Position, 1.3 * s, tone, M.Wood, Kit.SOFT)
+	Kit.limb(g, { { at * v(0, -1.5, 0), 1.7 * s }, { at * v(0.4 * s, 2.6 * s, 0.2 * s), 1.2 * s }, { at * v(-0.5 * s, 6.4 * s, 0), 0.7 * s } }, tone, M.Wood, Kit.SOFT, 9, 0.6)
 	for i = 0, 3 do
-		local t = i * 1.7
-		rod(g, (at * CFrame.new(-0.3 * s, (3.6 + i * 0.7) * s, 0)).Position, (at * CFrame.new(math.cos(t) * 3.6 * s, (7 + i * 1.1) * s, math.sin(t) * 3.6 * s)).Position, 0.55 * s, tone, M.Wood, GHOST)
+		local t = i * 1.7 + rand(-0.4, 0.4)
+		Kit.limb(g, {
+			{ at * v(0, (3.2 + i * 0.7) * s, 0.1 * s), 0.75 * s },
+			{ at * v(math.cos(t) * 2.2 * s, (4.4 + i) * s, math.sin(t) * 2.2 * s), 0.5 * s },
+			{ at * v(math.cos(t + 0.3) * 3.6 * s, (7 + i * 1.1) * s, math.sin(t + 0.3) * 3.6 * s), 0.16 * s },
+		}, tone, M.Wood, GHOST, 6)
 	end
 end
 function D.shroomlet(g, at, s, a, b)
@@ -203,7 +246,20 @@ function D.palm(g, at, s)
 	part(g, "Round", v(3.4, 1.6, 3.4) * s, cf * CFrame.new(0, 1.2, 0), rgb(150, 108, 70), M.Wood, GHOST)
 	for i = 1, 6 do
 		cf = cf * CFrame.Angles(0, 0, -0.075) * CFrame.new(0, 2.3 * s, 0)
-		part(g, "Cylinder", v(2.6, 1.8 - i * 0.12, 1.8 - i * 0.12) * s, cf * UP, if i % 2 == 0 then rgb(186, 138, 90) else rgb(166, 118, 74), M.Wood)
+		part(g, "Cylinder", v(2.6, 1.8 - i * 0.12, 1.8 - i * 0.12) * s, cf * UP, if i % 2 == 0 then rgb(186, 138, 90) else rgb(166, 118, 74), M.Wood, Kit.as("skip"))
+		for k = 0, 1 do -- the scars of old leaves
+			local w = (0.94 - (i + k * 0.5) * 0.06) * s
+			local ring = `turn 9 0 0 {w * 0.9},{-0.66 * s};{w * 1.16},{0.5 * s};{w * 0.86},{0.66 * s}`
+			part(
+				g,
+				"Block",
+				v(1.2, 1.2, 1.2) * s,
+				cf * CFrame.new(0, (k - 0.5) * 1.15 * s, 0) * CFrame.Angles(0, i + k, 0),
+				if (i + k) % 2 == 0 then rgb(196, 148, 98) else rgb(174, 126, 80),
+				M.SmoothPlastic,
+				Kit.as(ring, GHOST)
+			)
+		end
 	end
 	for i = 0, 2 do
 		part(g, "Round", Vector3.one * 1.3 * s, cf * CFrame.new(math.cos(i * 2.1) * 0.9 * s, 0.4 * s, math.sin(i * 2.1) * 0.9 * s), rgb(120, 78, 50), nil, GHOST)
@@ -211,19 +267,47 @@ function D.palm(g, at, s)
 	for i = 1, 9 do -- fronds in three bending pieces
 		local leaf = cf * CFrame.new(0, 1.1 * s, 0) * CFrame.Angles(0, i * math.pi * 2 / 9, 0)
 		local tone = if i % 2 == 0 then rgb(70, 172, 86) else rgb(104, 200, 98)
-		part(g, "Round", v(1.7, 0.45, 4) * s, leaf * CFrame.Angles(0.42, 0, 0) * CFrame.new(0, 0, -1.8 * s), tone, LEAF, GHOST)
-		part(g, "Round", v(1.9, 0.4, 3.8) * s, leaf * CFrame.new(0, 1.2 * s, -4.6 * s) * CFrame.Angles(-0.25, 0, 0), tone, LEAF, GHOST)
-		part(g, "Round", v(1.3, 0.35, 3.2) * s, leaf * CFrame.new(0, -0.1 * s, -6.9 * s) * CFrame.Angles(-0.95, 0, 0), tone:Lerp(rgb(220, 240, 120), 0.2), LEAF, GHOST)
+		local off, low = Kit.as("skip", GHOST), rand(-0.6, 1)
+		part(g, "Round", v(1.7, 0.45, 4) * s, leaf * CFrame.Angles(0.42, 0, 0) * CFrame.new(0, 0, -1.8 * s), tone, LEAF, off)
+		part(g, "Round", v(1.9, 0.4, 3.8) * s, leaf * CFrame.new(0, 1.2 * s, -4.6 * s) * CFrame.Angles(-0.25, 0, 0), tone, LEAF, off)
+		part(g, "Round", v(1.3, 0.35, 3.2) * s, leaf * CFrame.new(0, -0.1 * s, -6.9 * s) * CFrame.Angles(-0.95, 0, 0), tone:Lerp(rgb(220, 240, 120), 0.2), LEAF, off)
+		part(
+			g,
+			"Block",
+			Vector3.one * 0.2 * s,
+			leaf,
+			tone,
+			LEAF,
+			Kit.as(
+				`frond {2.3 * s} {Kit.path({
+					{ v(0, -0.4 * s, 0) },
+					{ v(0, 1.3 * s, -2.4 * s) },
+					{ v(0, (1.4 - low) * s, -5.2 * s) },
+					{ v(0, (-0.7 - low) * s, -7.4 * s) },
+					{ v(0, (-2.9 - low) * s, -8.6 * s) },
+				})}`,
+				GHOST
+			)
+		)
 	end
 end
 function D.pine(g, at, s)
-	rod(g, (at * CFrame.new(0, -1.4, 0)).Position, (at * CFrame.new(0, 9 * s, 0)).Position, 1.6 * s, rgb(112, 82, 64), M.Wood)
+	Kit.limb(g, { { at * v(0, -1.4, 0), 1.9 * s }, { at * v(0, 9 * s, 0), 1.1 * s } }, rgb(112, 82, 64), M.Wood, nil, 10, 0.6)
 	for i = 0, 4 do -- drooping skirts of needles, each with snow on it
 		local w, y = (10.4 - i * 1.95) * s, (3.6 + i * 2.7) * s
-		part(g, "Round", v(w, 4.2 * s, w), at * CFrame.new(0, y, 0) * CFrame.Angles(0, i, 0), rgb(38, 104, 96):Lerp(rgb(92, 168, 140), i * 0.2), LEAF, { CanCollide = false })
-		part(g, "Round", v(w * 0.84, 2.6 * s, w * 0.84), at * CFrame.new(0.2 * s, y + 1.15 * s, 0.2 * s), rgb(246, 251, 255), M.Snow, { CanCollide = false })
+		part(
+			g,
+			"Round",
+			v(w, 4.2 * s, w),
+			at * CFrame.new(0, y, 0) * CFrame.Angles(0, i, 0),
+			rgb(38, 104, 96):Lerp(rgb(92, 168, 140), i * 0.2),
+			LEAF,
+			Kit.as(`skirt {13 - i * 2} 0.36`, { CanCollide = false })
+		)
+		part(g, "Round", v(w * 0.84, 2.6 * s, w * 0.84), at * CFrame.new(0.2 * s, y + 1.15 * s, 0.2 * s), rgb(246, 251, 255), M.Snow, Kit.as("skip", { CanCollide = false }))
+		part(g, "Round", v(w * 0.86, 3.5 * s, w * 0.86), at * CFrame.new(0, y + 0.66 * s, 0) * CFrame.Angles(0, i, 0), rgb(246, 251, 255), M.Snow, Kit.as(`skirt {11 - i * 2} 0.3`, GHOST))
 	end
-	part(g, "Round", v(1.7, 3.4, 1.7) * s, at * CFrame.new(0, 17.2 * s, 0), rgb(246, 251, 255), M.Snow, GHOST)
+	part(g, "Round", v(1.7, 3.4, 1.7) * s, at * CFrame.new(0, 17.2 * s, 0), rgb(246, 251, 255), M.Snow, Kit.as("skip", GHOST))
 end
 function D.mushroom(g, at, s, a)
 	local cap = a:Lerp(rgb(90, 60, 130), 0.45)
@@ -250,8 +334,8 @@ function D.mushroom(g, at, s, a)
 end
 local TIP = CFrame.Angles(-0.6155, 0, 0) * CFrame.Angles(0, 0, math.pi / 4) -- a cube standing on its corner
 local function shard(g, cf, w, h, color, material)
-	part(g, "Block", v(w, h, w), cf * CFrame.new(0, h / 2, 0), color, material, { Transparency = if material == M.Glass then 0.12 else 0 })
-	part(g, "Block", Vector3.one * w * 0.8, cf * CFrame.new(0, h, 0) * TIP, color, material, GHOST)
+	part(g, "Block", v(w, h, w), cf * CFrame.new(0, h / 2, 0), color, material, { Transparency = if material == M.Glass then 0.12 else 0, Form = "gem" })
+	part(g, "Block", Vector3.one * w * 0.8, cf * CFrame.new(0, h, 0) * TIP, color, material, Kit.as("skip", GHOST))
 end
 function D.spire(g, at, s, a, b)
 	for i, o in { { 0, 0, 11, 0 }, { 1.8, 0.8, 7, 0.4 }, { -1.7, -0.8, 6, -0.45 }, { 0.4, 1.9, 4, 0.2 }, { -0.6, -2, 3.4, -0.2 } } do
@@ -317,6 +401,7 @@ function D.rock(g, at, s, _, _, rock)
 	part(g, "Round", v(4.2, 0.9, 3.6) * s, at * CFrame.new(-0.1 * s, 2.9 * s, 0) * CFrame.Angles(0.2, 0, 0.12), rgb(120, 176, 96), LEAF, GHOST)
 end
 function D.tuft(g, at, s, a)
+	part(g, "Block", v(1.5, 2.2, 1.5) * s, at * CFrame.new(0, 0.9 * s, 0), a, LEAF, Kit.as("blades 9", { Transparency = 1, CanCollide = false, CanTouch = false, CastShadow = false }))
 	for i = 0, 2 do
 		part(
 			g,
@@ -325,16 +410,29 @@ function D.tuft(g, at, s, a)
 			at * CFrame.new(math.cos(i * 2.1) * 0.4, 0.6 * s, math.sin(i * 2.1) * 0.4) * CFrame.Angles(math.sin(i * 2.1) * 0.45, 0, -math.cos(i * 2.1) * 0.45),
 			a,
 			LEAF,
-			GHOST
+			Kit.as("skip", GHOST)
 		)
 	end
 end
 function D.flower(g, at, s, a)
-	part(g, "Block", v(0.15, 1.6, 0.15) * s, at * CFrame.new(0, 0.7 * s, 0), rgb(84, 170, 84), nil, GHOST)
+	part(g, "Block", v(0.15, 1.6, 0.15) * s, at * CFrame.new(0, 0.7 * s, 0), rgb(84, 170, 84), nil, Kit.as("skip", GHOST))
 	for i = 0, 1 do -- four petals
-		part(g, "Round", v(0.6, 0.24, 1.6) * s, at * CFrame.new(0, (1.55 + i * 0.03) * s, 0) * CFrame.Angles(0, i * math.pi / 2, 0), a, nil, GHOST)
+		part(g, "Round", v(0.6, 0.24, 1.6) * s, at * CFrame.new(0, (1.55 + i * 0.03) * s, 0) * CFrame.Angles(0, i * math.pi / 2, 0), a, nil, Kit.as("skip", GHOST))
 	end
-	part(g, "Ball", v(0.46, 0.46, 0.46) * s, at * CFrame.new(0, 1.62 * s, 0), rgb(255, 214, 80), nil, GHOST)
+	part(g, "Ball", v(0.46, 0.46, 0.46) * s, at * CFrame.new(0, 1.62 * s, 0), rgb(255, 214, 80), nil, Kit.as("skip", GHOST))
+	for i = 0, 2 do -- the sculpted ones stand in small groups
+		local t, k = i * 2.1 + rand(-0.4, 0.4), if i == 0 then 1 else rand(0.6, 0.85)
+		local spot = if i == 0 then at else at * CFrame.new(math.cos(t) * 1.1 * s, 0, math.sin(t) * 1.1 * s)
+		part(
+			g,
+			"Block",
+			v(1.9, 2, 1.9) * s * k,
+			spot * CFrame.new(0, 0.9 * s * k, 0) * CFrame.Angles(rand(-0.16, 0.16), t, rand(-0.16, 0.16)),
+			a,
+			nil,
+			Kit.as(`flower {5 + i % 2} ffd650`, { Transparency = 1, CanCollide = false, CanTouch = false, CastShadow = false })
+		)
+	end
 end
 function D.lily(g, at, s)
 	part(g, "Round", v(3, 0.2, 2.8) * s, at, rgb(86, 184, 96), nil, GHOST)
@@ -619,6 +717,7 @@ local function deg(x, y, z)
 	return CFrame.Angles(math.rad(x or 0), math.rad(y or 0), math.rad(z or 0))
 end
 local FACING = Kit.FACING
+local SKIP = Kit.SKIP
 local function q(g, at, s)
 	local function maker(shape, pre, swap)
 		return function(x, y, z, sx, sy, sz, color, material, rotation, props)
@@ -691,11 +790,12 @@ function D.bones(g, at, s) -- ribs of something big
 end
 function D.wreck(g, at, s) -- the front half of a ship
 	local k = q(g, at, s)
-	k.box(0, 1.6, 0, 5, 3.4, 8, BROWN, M.WoodPlanks, deg(-10, 0, 8))
-	k.wedge(0, 2.4, -5.6, 5, 3.4, 4, rgb(146, 100, 66), M.WoodPlanks, deg(-10, 180, -8))
-	k.cyl(0, 7, 1, 0.8, 11, 0.8, rgb(150, 110, 76), M.Wood, deg(-8, 0, 6))
-	k.box(-0.6, 8.6, 0.6, 5.4, 4.6, 0.25, BLACK, M.Fabric, deg(-8, 0, 6))
-	k.o(-0.6, 8.8, 0.36, 1.7, 1.7, 0.3, WHITE)
+	k.box(0, 1.6, 0, 5, 3.4, 8, BROWN, M.WoodPlanks, deg(-10, 0, 8), SKIP)
+	k.wedge(0, 2.4, -5.6, 5, 3.4, 4, rgb(146, 100, 66), M.WoodPlanks, deg(-10, 180, -8), SKIP)
+	k.cyl(0, 7, 1, 0.8, 11, 0.8, rgb(150, 110, 76), M.Wood, deg(-8, 0, 6), SKIP)
+	k.box(-0.6, 8.6, 0.6, 5.4, 4.6, 0.25, BLACK, M.Fabric, deg(-8, 0, 6), SKIP)
+	k.o(-0.6, 8.8, 0.36, 1.7, 1.7, 0.3, WHITE, nil, nil, SKIP)
+	Ships.wreck(g, at, s)
 end
 function D.barrels(g, at, s)
 	local k = q(g, at, s)
@@ -1148,16 +1248,17 @@ function D.cone(g, at, s)
 end
 function D.longship(g, at, s)
 	local k = q(g, at, s)
-	k.o(0, 1.6, 0, 4, 3.6, 12, BROWN, M.Wood)
-	k.box(0, 2.6, 0, 3.4, 0.6, 9, rgb(170, 122, 80), M.WoodPlanks)
-	k.cyl(0, 6, 0, 0.5, 8, 0.5, BROWN, M.Wood)
-	k.box(0, 7, 0, 6, 4, 0.3, WHITE, M.Fabric)
-	k.box(0, 7, -0.05, 1.6, 4, 0.34, RED, M.Fabric)
-	k.o(0, 4, -5.8, 1, 5, 1.3, rgb(150, 104, 66), M.Wood, deg(16, 0, 0))
-	k.o(0, 6.4, -6.8, 1.2, 1.2, 2.4, rgb(150, 104, 66), M.Wood)
+	k.o(0, 1.6, 0, 4, 3.6, 12, BROWN, M.Wood, nil, SKIP)
+	k.box(0, 2.6, 0, 3.4, 0.6, 9, rgb(170, 122, 80), M.WoodPlanks, nil, SKIP)
+	k.cyl(0, 6, 0, 0.5, 8, 0.5, BROWN, M.Wood, nil, SKIP)
+	k.box(0, 7, 0, 6, 4, 0.3, WHITE, M.Fabric, nil, SKIP)
+	k.box(0, 7, -0.05, 1.6, 4, 0.34, RED, M.Fabric, nil, SKIP)
+	k.o(0, 4, -5.8, 1, 5, 1.3, rgb(150, 104, 66), M.Wood, deg(16, 0, 0), SKIP)
+	k.o(0, 6.4, -6.8, 1.2, 1.2, 2.4, rgb(150, 104, 66), M.Wood, nil, SKIP)
 	for i = -1, 1 do
-		k.wheel(2, 2.8, i * 2.4, 1.8, 1.8, 0.4, if i == 0 then RED else GOLD, M.Metal, deg(0, 90, 0))
+		k.wheel(2, 2.8, i * 2.4, 1.8, 1.8, 0.4, if i == 0 then RED else GOLD, M.Metal, deg(0, 90, 0), SKIP)
 	end
+	Ships.longship(g, at, s)
 end
 function D.runestone(g, at, s, a)
 	local k = q(g, at, s)
@@ -1462,6 +1563,17 @@ local LANDMARKS = {
 	"monitor",
 	"orrery",
 }
+
+-- every maker draws a few versions of its thing, and those are copied all over the islands
+local KINDS =
+	{ tree = 5, treelet = 4, blossom = 4, candytree = 4, pinelet = 4, pine = 3, palm = 3, palmlet = 4, cypress = 3, deadlet = 4, boulders = 4, rock = 4, tuft = 3, flower = 3, shardlet = 4, bush = 3 }
+for name, make in table.clone(D) do
+	D[name] = function(g, at, s, a, b, rock)
+		Kit.prop(g, `{name}:{Kit.hex(a, b, rock)}`, at, s, KINDS[name] or 2, function(to, cf, scale)
+			make(to, cf, scale, a, b, rock)
+		end)
+	end
+end
 
 return {
 	D = D,

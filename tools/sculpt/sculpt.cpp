@@ -1228,6 +1228,7 @@ static string line(const Model &m, const Group &g, uint64_t id) {
   return buf;
 }
 
+#ifndef SCULPT_LIB // scenery.cpp borrows everything above
 int main(int argc, char **argv) {
   if (argc < 3) return puts("sculpt recipes.txt out-folder [cache-folder]"), 1;
   std::ifstream in(argv[1]);
@@ -1360,3 +1361,4 @@ int main(int argc, char **argv) {
   if (fresh) printf("triangles: round %zu, block %zu, cylinder %zu, wedge %zu, hoop %zu, marking %zu\n", spent[0].load(), spent[1].load(), spent[2].load(), spent[3].load(), spent[4].load(), spent[5].load());
   printf("%zu models (%zu new), %zu pieces, %zu shared, %zu triangles, %.2f MB\n", models.size(), fresh, groups, shared, tris, at / 1e6);
 }
+#endif
