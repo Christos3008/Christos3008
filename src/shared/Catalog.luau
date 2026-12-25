@@ -209,6 +209,8 @@ Catalog.Products = { -- can be bought again and again, unless once = true
 	-- looks (sold in the Style window, see Styles.luau)
 	{ key = "style1", id = 0, price = 149, section = "Style", once = true, name = "Rainbow Road", icon = "star", text = "A trail", style = "rainbow" },
 	{ key = "style2", id = 0, price = 199, section = "Style", once = true, name = "Royal Glow", icon = "crown", text = "An aura", style = "royal" },
+	{ key = "board1", id = 0, price = 249, section = "Style", once = true, name = "Rocket Surfer", icon = "arrow", text = "A hover board", board = "rocket" },
+	{ key = "board2", id = 0, price = 399, section = "Style", once = true, name = "Royal Carpet", icon = "crown", text = "A hover board", board = "carpet" },
 	{ key = "style3", id = 0, price = 249, section = "Style", once = true, name = "Lightning", icon = "star", text = "An aura", style = "lightning" },
 	-- The reward for watching a video ad. Never sold. Roblox doesn't allow random rewards here, so keep it a fixed one.
 	{ key = "ad", id = 0, price = 5, section = "Ad", name = "Free Coin Potion", icon = "potionCoins", text = "2x coins for 10 minutes", grant = { coins = 1 } },

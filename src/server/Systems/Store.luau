@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Boards = require(script.Parent.Boards)
 local Data = require(script.Parent.Data)
 local Economy = require(script.Parent.Economy)
 local Events = require(script.Parent.Events)
@@ -144,6 +145,9 @@ local function deliver(player: Player, profile: any, item: any, kind: string)
 	end
 	if item.style then
 		Wardrobe.give(player, profile, item.style)
+	end
+	if item.board then
+		Boards.give(player, item.board)
 	end
 	if item.starLevels then
 		Stars.addLevels(player, profile, item.starLevels)

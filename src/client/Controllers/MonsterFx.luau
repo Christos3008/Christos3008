@@ -8,8 +8,10 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local MonsterModel = require(ReplicatedStorage.Shared.MonsterModel)
+local Drops = require(script.Parent.Drops)
 local Hud = require(script.Parent.Hud)
 local Kit = require(script.Parent.Kit)
+local Shake = require(script.Parent.Shake)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
 
@@ -20,7 +22,6 @@ local falling = {} -- knocked out, still on screen for a moment
 local effects = 0
 local C = Kit.Colors
 local random = Random.new()
-local coinPool, coinCount = {}, 0
 local drawn -- folder for the models
 local SEE = 230
 local KNOCKOUT = 0.45
@@ -143,6 +144,27 @@ local function poof(entry)
 	burst:Emit(if entry.kind == "Giant" then 70 else 16)
 end
 
+-- sparks where a hit lands: one emitter for everything, moved before each burst
+local sparkPart, sparks
+local function spark(position, color, count)
+	if not sparkPart then
+		sparkPart = Kit.make("Part", { Name = "Sparks", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.one }, drawn)
+		sparks = Kit.make("ParticleEmitter", {
+			LightEmission = 0.8,
+			LightInfluence = 0,
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) }),
+			Lifetime = NumberRange.new(0.18, 0.4),
+			Speed = NumberRange.new(14, 30),
+			Drag = 4,
+			SpreadAngle = Vector2.new(180, 180),
+			Rate = 0,
+		}, sparkPart)
+	end
+	sparkPart.Position = position
+	sparks.Color = ColorSequence.new(C.white, color)
+	sparks:Emit(count)
+end
+
 local function add(thing)
 	local id = thing:GetAttribute("MonsterId")
 	local body = if thing:IsA("BasePart") then thing else thing.PrimaryPart or thing:WaitForChild("Part", 5)
@@ -183,41 +205,17 @@ local function add(thing)
 				local heavy = random:NextNumber() < 0.12
 				floatText(body.Position + Vector3.new(0, entry.height * 0.4, 0), Format.number(lost), if heavy then C.gold else C.white, if heavy then 32 else 24)
 				Sound.play(if heavy then "crit" else "hit")
+				local eye = workspace.CurrentCamera.CFrame.Position
+				local toward = (eye - body.Position).Unit * entry.radius
+				spark(body.Position + toward, entry.color, if heavy then 14 else 5)
+				if heavy then
+					Shake.add(if kind == "Giant" then 0.2 else 0.07)
+				end
 			end
 		end
 	end)
 	if entry.hp < entry.maxHp or TITLE[kind] then
 		healthBar(entry)
-	end
-end
-
-local function flyCoins(root, gui, position)
-	local camera = workspace.CurrentCamera
-	local point, visible = camera:WorldToScreenPoint(position)
-	if not visible then
-		return
-	end
-	local scale = root:FindFirstChildOfClass("UIScale").Scale
-	local inset = gui.AbsolutePosition
-	local from = UDim2.fromOffset((point.X - inset.X) / scale, (point.Y - inset.Y) / scale)
-	local target = Hud.coinTarget
-	local to = UDim2.fromOffset((target.AbsolutePosition.X + 24 * scale - inset.X) / scale, (target.AbsolutePosition.Y + 22 * scale - inset.Y) / scale)
-	for i = 1, 3 do
-		local coin = table.remove(coinPool)
-		if not coin then
-			if coinCount >= 15 then
-				return
-			end
-			coinCount += 1
-			coin = Kit.icon(root, "coin", { size = UDim2.fromOffset(34, 34), anchor = Vector2.new(0.5, 0.5) })
-		end
-		coin.Visible = true
-		coin.Position = from + UDim2.fromOffset(random:NextInteger(-34, 34), random:NextInteger(-34, 34))
-		local tween = Kit.tween(coin, { Position = to }, TweenInfo.new(0.45 + i * 0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.In))
-		tween.Completed:Connect(function()
-			coin.Visible = false
-			table.insert(coinPool, coin)
-		end)
 	end
 end
 
@@ -365,26 +363,23 @@ function MonsterFx.start()
 	animate()
 	task.spawn(bossBar)
 
-	local root, gui = Kit.screen("LootFx", 3)
 	State.on("Loot", function(list)
-		local total, gems = 0, 0
+		local total = 0
 		for index, item in list do
 			total += item.c
-			gems += item.g
 			if index <= 3 then
 				floatText(item.p + Vector3.new(0, 4, 0), `+{Format.number(item.c)}`, C.gold, if item.big then 44 else 26)
 				if item.g > 0 then
 					floatText(item.p + Vector3.new(0, 6, 0), `+{Format.number(item.g)} 💎`, C.blue, 26)
 				end
-				flyCoins(root, gui, item.p)
+				Drops.burst(item.p, "coin", if item.big then 26 elseif item.c > 0 then 4 + math.min(5, item.g) else 0)
+				if item.g > 0 then
+					Drops.burst(item.p, "gem", math.min(8, math.ceil(item.g / 2)))
+				end
 			end
 		end
 		if total > 0 then
-			Sound.coin()
 			Sound.play("shatter")
-			if gems > 0 then
-				Sound.play("gem")
-			end
 		end
 	end)
 

@@ -152,6 +152,7 @@ local SIGNALS = {
 	FocusLost = true,
 	Triggered = true,
 	Heartbeat = true,
+	Stepped = true,
 	InputBegan = true,
 	InputEnded = true,
 	InputChanged = true,
@@ -400,6 +401,19 @@ function methods.ScaleTo(node, scale)
 		end
 	end
 end
+-- A world-aligned box around every part, close enough for framing pictures.
+function methods.GetBoundingBox(node)
+	local low, high = roblox.Vector3.one * math.huge, roblox.Vector3.one * -math.huge
+	for _, part in methods.GetDescendants(node) do
+		if methods.IsA(part, "BasePart") then
+			local cf, half = part.CFrame, part.Size / 2
+			local x, y, z = cf.RightVector * half.X, cf.UpVector * half.Y, cf.LookVector * half.Z
+			local reach = roblox.Vector3.new(math.abs(x.X) + math.abs(y.X) + math.abs(z.X), math.abs(x.Y) + math.abs(y.Y) + math.abs(z.Y), math.abs(x.Z) + math.abs(y.Z) + math.abs(z.Z))
+			low, high = low:Min(cf.Position - reach), high:Max(cf.Position + reach)
+		end
+	end
+	return roblox.CFrame.new((low + high) / 2), high - low
+end
 function methods.PivotTo(node, target)
 	local pivot = methods.GetPivot(node)
 	for _, part in node:GetDescendants() do
@@ -628,6 +642,10 @@ function Harness.build(path)
 			return Harness.studio
 		end,
 		Heartbeat = signal(),
+		Stepped = signal(),
+		UnbindFromRenderStep = function(_, name)
+			steps[name .. tostring(ctx())] = nil
+		end,
 		BindToRenderStep = function(_, name, _priority, fn)
 			steps[name .. tostring(ctx())] = { fn = fn, client = ctx() }
 		end,
@@ -1105,9 +1123,11 @@ function Harness.leave(player)
 			table.remove(queue, i)
 		end
 	end
-	for i = #services.RunService.Heartbeat.list, 1, -1 do
-		if services.RunService.Heartbeat.list[i].client == player then
-			table.remove(services.RunService.Heartbeat.list, i)
+	for _, event in { services.RunService.Heartbeat, services.RunService.Stepped } do
+		for i = #event.list, 1, -1 do
+			if event.list[i].client == player then
+				table.remove(event.list, i)
+			end
 		end
 	end
 	for key, step in steps do
@@ -1129,6 +1149,7 @@ function Harness.advance(seconds, fps)
 		end
 		local dt = target - now
 		now = target
+		services.RunService.Stepped:fire(nil, now, math.max(dt, frame))
 		services.RunService.Heartbeat:fire(nil, math.max(dt, frame))
 		for _, step in steps do
 			resume(newThread(step.fn, step.client), frame)
@@ -1151,6 +1172,10 @@ end
 -- Runs server code in its own thread. Never yield in the test's main thread.
 function Harness.call(fn, ...)
 	resume(newThread(fn, false), ...)
+end
+-- Runs code on a player's side.
+function Harness.callAs(player, fn, ...)
+	resume(newThread(fn, player), ...)
 end
 -- Presses a button the way a user would.
 function Harness.press(button)

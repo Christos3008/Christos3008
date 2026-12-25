@@ -14,6 +14,7 @@ local MachineModel = require(ReplicatedStorage.Shared.MachineModel)
 local PetModel = require(ReplicatedStorage.Shared.PetModel)
 local Kit = require(script.Parent.Kit)
 local PoolPanel = require(script.Parent.PoolPanel)
+local Shake = require(script.Parent.Shake)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
 
@@ -389,7 +390,6 @@ local function guide()
 	end
 end
 
-local shake = 0
 local function meteor()
 	State.on("Meteor", function(kind, position)
 		if kind == "falling" then
@@ -417,7 +417,7 @@ local function meteor()
 		-- impact, or the final explosion
 		Kit.make("Explosion", { Position = position + Vector3.new(0, 6, 0), BlastPressure = 0, BlastRadius = 26, DestroyJointRadiusPercent = 0 }, workspace)
 		Sound.play("boom")
-		shake = 1
+		Shake.add(1.2)
 	end)
 end
 
@@ -513,13 +513,6 @@ function WorldFx.start()
 			local now = State.now()
 			local ends = workspace:GetAttribute("MeteorEnds") or 0
 			meteorLabel.Text = if ends > now then `{Format.time(ends - now)}` else `Next meteor {Format.time((workspace:GetAttribute("NextMeteor") or now) - now)}`
-		end
-	end)
-	RunService:BindToRenderStep("MeteorShake", Enum.RenderPriority.Camera.Value + 1, function(dt)
-		if shake > 0.01 then
-			shake *= math.exp(-3 * dt)
-			local camera = workspace.CurrentCamera
-			camera.CFrame *= CFrame.Angles((math.random() - 0.5) * shake * 0.05, (math.random() - 0.5) * shake * 0.05, 0)
 		end
 	end)
 end

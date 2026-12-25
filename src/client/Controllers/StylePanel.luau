@@ -1,9 +1,11 @@
--- Trails and auras: buy, wear, take off.
+-- Trails, auras and hover boards: buy, wear, take off.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Boards = require(ReplicatedStorage.Shared.Boards)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Format = require(ReplicatedStorage.Shared.Format)
 local StarPass = require(ReplicatedStorage.Shared.StarPass)
 local Styles = require(ReplicatedStorage.Shared.Styles)
+local Celebrate = require(script.Parent.Celebrate)
 local Kit = require(script.Parent.Kit)
 local State = require(script.Parent.State)
 local StorePanel = require(script.Parent.StorePanel)
@@ -38,35 +40,100 @@ function StylePanel.swatch(parent, style, size, pos)
 	return box
 end
 
+-- hover boards: a picture that shows the real thing, its speed, and one button
+local function boardCards(list)
+	local profile = State.profile
+	for order, board in Boards.List do
+		local product = board.product and Catalog.find(board.product)
+		local owned = profile.boards[board.id]
+		if owned or not product or StorePanel.visible(product) then
+			local picked = profile.board == board.id
+			local card = Kit.card(list, { name = board.id, order = order, color = if picked then C.green else C.card })
+			local box = Kit.make("Frame", { Name = "Swatch", BackgroundColor3 = board.glow:Lerp(C.ink, 0.55), Size = UDim2.new(1, -20, 0, 88), Position = UDim2.fromOffset(10, 34) }, card)
+			Kit.corner(box, 14)
+			Kit.shade(box)
+			Celebrate.modelView(box, Boards.build(board.id), { pos = UDim2.fromScale(0.5, 0.5), size = UDim2.fromScale(1.1, 1.3), far = 1.75, z = 2 })
+			Kit.label(card, { text = board.name, height = 20, size = UDim2.new(1, -8, 0, 26), pos = UDim2.fromOffset(4, 5) })
+			Kit.label(card, {
+				name = "Speed",
+				text = `{math.round(board.speed * 100 - 100)}% faster`,
+				height = 15,
+				color = Color3.fromRGB(170, 255, 230),
+				size = UDim2.new(1, -8, 0, 22),
+				pos = UDim2.fromOffset(4, 125),
+			})
+			local size, pos = UDim2.new(1, -20, 0, 48), UDim2.new(0, 10, 1, -58)
+			if owned then
+				Kit.button(card, {
+					text = if picked then "Riding" else "Pick",
+					color = if picked then C.grey else C.green,
+					size = size,
+					pos = pos,
+					onClick = function()
+						State.fire("PickBoard", board.id)
+					end,
+				})
+			elseif product then
+				StorePanel.buyButton(card, "product", product, size, pos)
+			elseif board.gems or board.pearls then
+				local currency = if board.gems then "gems" else "pearls"
+				local cost = board.gems or board.pearls
+				Kit.button(card, {
+					icon = if board.gems then "gem" else "pearl",
+					text = Format.number(cost),
+					color = if profile[currency] >= cost then C.blue else C.grey,
+					size = size,
+					pos = pos,
+					onClick = function()
+						if State.profile[currency] < cost and board.gems and StorePanel.available() then
+							StorePanel.open("Gems")
+						else
+							State.fire("BuyBoard", board.id)
+						end
+					end,
+				})
+			else
+				Kit.button(card, { name = "Feat", icon = "lock", text = board.text, height = 15, color = C.gold, size = size, pos = pos })
+			end
+		end
+	end
+end
+
+local NOTES = { trail = "Just for looks: trails never make you stronger.", aura = "Just for looks: auras never make you stronger.", board = "Press Q to ride. Boards glide over water too!" }
 function StylePanel.start()
 	local panel = Kit.panel("Style", { title = "Style", icon = "crown", color = C.pink, size = UDim2.fromOffset(960, 600) })
 	local kind = "trail"
 	local list
 	local draw
 	local tabs = {}
-	for i, entry in { { "trail", "Trails" }, { "aura", "Auras" } } do
+	for i, entry in { { "trail", "Trails" }, { "aura", "Auras" }, { "board", "Boards" } } do
 		tabs[entry[1]] = Kit.button(panel.body, {
 			name = entry[2],
 			text = entry[2],
-			size = UDim2.fromOffset(170, 48),
-			pos = UDim2.fromOffset(4 + (i - 1) * 182, 0),
+			size = UDim2.fromOffset(140, 48),
+			pos = UDim2.fromOffset(4 + (i - 1) * 150, 0),
 			onClick = function()
 				kind = entry[1]
 				draw()
 			end,
 		})
 	end
-	Kit.label(panel.body, { text = "Just for looks: styles never make you stronger.", height = 16, color = C.soft, size = UDim2.new(1, -390, 0, 48), pos = UDim2.fromOffset(380, 0) })
+	local note = Kit.label(panel.body, { name = "Note", height = 16, color = C.soft, size = UDim2.new(1, -470, 0, 48), pos = UDim2.fromOffset(462, 0) })
 	function draw()
 		local profile = State.profile
 		panel.info.Text = `{Format.number(profile.gems)} gems`
 		for id, tab in tabs do
-			tab.set(if id == "trail" then "Trails" else "Auras", true, if id == kind then C.teal else C.card)
+			tab.set(tab.label.Text, true, if id == kind then C.teal else C.card)
 		end
+		note.Text = NOTES[kind]
 		if list then
 			list:Destroy()
 		end
 		list = Kit.scroll(panel.body, { cell = UDim2.fromOffset(214, 212), gap = 12, size = UDim2.new(1, 0, 1, -58), pos = UDim2.fromOffset(0, 58) })
+		if kind == "board" then
+			boardCards(list)
+			return
+		end
 		for order, style in Styles.List do
 			local product = style.product and Catalog.find(style.product)
 			if style.kind == kind and (profile.styles[style.id] or not product or StorePanel.visible(product)) then
@@ -121,7 +188,7 @@ function StylePanel.start()
 	panel.onOpen = function()
 		draw()
 	end
-	State.watch({ "styles", "style", "gems" }, function()
+	State.watch({ "styles", "style", "gems", "boards", "board", "pearls" }, function()
 		if panel.isOpen then
 			draw()
 		end

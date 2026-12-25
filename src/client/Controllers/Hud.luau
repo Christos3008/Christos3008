@@ -130,7 +130,7 @@ local MENU = {
 	{ "Index", "book", C.green, "Pet Index", "Every pet you found" },
 	{ "Star", "star", C.gold, "Star Pass", "A reward each level" },
 	{ "Trade", "trade", C.teal, "Trade", "Swap pets with others" },
-	{ "Style", "crown", C.pink, "Style", "Trails and auras" },
+	{ "Style", "crown", C.pink, "Style", "Boards, trails, auras" },
 	{ "Rolls", "dice", C.purple, "Odds", "What this island holds" },
 	{ "Settings", "gear", C.grey, "Settings", "Sound, codes and more" },
 }

@@ -13,6 +13,9 @@ Economy.passes = {} :: { [Player]: { [string]: boolean } }
 Economy.weather = nil :: any
 Economy.serverLuckUntil = 0
 Economy.serverCoinsUntil = 0
+Economy.rideSpeed = function(_player: Player): number -- replaced by Boards
+	return 1
+end
 Economy.onPotion = function(_player: Player) end -- replaced by Progression
 
 local cache: { [Player]: { stats: Formulas.Stats, power: number } } = {}
@@ -50,7 +53,7 @@ function Economy.refresh(player: Player)
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if humanoid then
-			humanoid.WalkSpeed = stats.speed
+			humanoid.WalkSpeed = stats.speed * Economy.rideSpeed(player)
 		end
 	end
 end
@@ -86,7 +89,7 @@ function Economy.addGems(player: Player, amount: number)
 		Data.mark(player, "gems")
 	end
 end
--- currency: "coins" | "gems" | "tokens" | "shards". Returns false and explains if the player can't afford it.
+-- currency: "coins" | "gems" | "tokens" | "shards" | "pearls". Returns false and explains if the player can't afford it.
 function Economy.spend(player: Player, currency: string, amount: number): boolean
 	local profile = Data.get(player)
 	if not profile or amount ~= amount or amount < 0 then

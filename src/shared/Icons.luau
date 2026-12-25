@@ -120,6 +120,56 @@ local BUILD: { [string]: (Add) -> () } = {
 			end
 		end
 	end,
+	board = function(add) -- hover board with speed lines
+		local t = turn(0.25, 0.5, 0.35)
+		add("Block", v(1.2, 0.26, 2.6), t * at(0, 0, 0), rgb(64, 210, 230))
+		add("Cylinder", v(0.26, 1.2, 1.2), t * at(0, 0, 1.3) * turn(0, 0, math.pi / 2), rgb(64, 210, 230))
+		add("Cylinder", v(0.26, 1.2, 1.2), t * at(0, 0, -1.3) * turn(0, 0, math.pi / 2), rgb(64, 210, 230))
+		add("Block", v(0.3, 0.3, 3.2), t * at(0, 0.02, 0), GOLD)
+		add("Round", v(0.6, 0.5, 0.6), t * at(0, -0.32, 1.1), rgb(170, 246, 255), true)
+		add("Round", v(0.6, 0.5, 0.6), t * at(0, -0.32, -1.1), rgb(170, 246, 255), true)
+	end,
+	fish = function(add)
+		add("Round", v(2.3, 1.5, 0.9), at(-0.2, 0, 0), rgb(70, 190, 255))
+		add("Round", v(1.6, 0.8, 0.94), at(-0.4, -0.25, 0), rgb(210, 242, 255))
+		for _, y in { -1, 1 } do
+			add("Wedge", v(0.3, 0.9, 0.9), at(1.15, y * 0.42, 0) * turn(0, math.pi / 2, 0) * turn(if y > 0 then 0 else math.pi, 0, 0), rgb(255, 176, 60))
+		end
+		add("Wedge", v(0.3, 0.6, 1), at(-0.1, 0.85, 0) * turn(0, -math.pi / 2, 0), rgb(255, 176, 60))
+		add("Round", v(0.42, 0.42, 0.3), at(-0.85, 0.15, -0.42), rgb(255, 255, 255))
+		add("Round", v(0.24, 0.24, 0.2), at(-0.9, 0.15, -0.54), rgb(24, 18, 40))
+	end,
+	swirl = function(add) -- a rift
+		for i = 0, 9 do
+			local a = i * 0.72
+			local r = 0.25 + i * 0.105
+			add("Round", v(0.42 + i * 0.05, 0.42 + i * 0.05, 0.5), at(math.cos(a) * r, math.sin(a) * r, 0), if i % 2 == 0 then rgb(180, 84, 255) else rgb(255, 110, 210), i < 5)
+		end
+	end,
+	charm = function(add) -- a jewel on a ring
+		for i = 0, 7 do
+			local a = i / 8 * math.pi * 2
+			add("Round", v(0.5, 0.5, 0.4), at(math.cos(a) * 0.95, math.sin(a) * 0.95 - 0.2, 0), GOLD)
+		end
+		add("Block", v(0.95, 0.95, 0.7), at(0, 0.85, -0.1) * turn(0, 0, math.pi / 4), rgb(255, 86, 140))
+		add("Block", v(0.5, 0.5, 0.8), at(-0.05, 0.92, -0.16) * turn(0, 0, math.pi / 4), rgb(255, 190, 214))
+	end,
+	trophy = function(add)
+		add("Cylinder", v(0.3, 1.7, 1.7), at(0, 0.95, 0) * turn(0, 0, math.pi / 2), GOLD)
+		add("Round", v(1.6, 1.9, 1.5), at(0, 0.45, 0), GOLD)
+		for _, x in { -1, 1 } do
+			add("Round", v(0.35, 1, 0.35), at(x * 1.05, 0.5, 0), rgb(226, 150, 24))
+		end
+		add("Cylinder", v(0.9, 0.36, 0.36), at(0, -0.75, 0) * turn(0, 0, math.pi / 2), rgb(226, 150, 24))
+		add("Block", v(1.5, 0.5, 1), at(0, -1.3, 0), rgb(110, 70, 160))
+		add("Round", v(0.5, 0.5, 0.2), at(0, 0.5, -0.75), rgb(255, 246, 200))
+	end,
+	pearl = function(add)
+		add("Round", v(2.3, 0.7, 1.7), at(0, -0.9, 0) * turn(0.2, 0, 0), rgb(255, 150, 190))
+		add("Round", v(2.3, 1.7, 0.6), at(0, 0.1, 0.75) * turn(-0.2, 0, 0), rgb(255, 186, 212))
+		add("Round", v(1.15, 1.15, 1.15), at(0, -0.25, -0.2), rgb(250, 246, 255))
+		add("Round", v(0.35, 0.35, 0.2), at(-0.25, 0.05, -0.68), rgb(255, 255, 255), true)
+	end,
 	gear = function(add)
 		local c = rgb(190, 200, 222)
 		for i = 0, 3 do

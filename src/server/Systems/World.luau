@@ -74,7 +74,7 @@ function World.init()
 		Data.mark(player, "zone", "bestZone")
 		PetService.growPaid(player, profile) -- also refreshes luck, which grows with every new island
 		Quests.track(player, "zone", 0)
-		Net.notify(player, `🏝️ {nextZone.name} unlocked!`, "epic")
+		Net.send(player, "Celebrate", "zone", nextZone.name, profile.zone)
 	end)
 	local function added(player: Player)
 		player.CharacterAdded:Connect(function(character)

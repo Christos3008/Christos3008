@@ -56,6 +56,9 @@ local DEFAULT = {
 	star = { level = 0, stars = 0, free = 0, gold = { 0, 0, 0 } }, -- Star Pass; free and gold count claimed rewards
 	style = { trail = "", aura = "" }, -- worn now
 	styles = {}, -- owned
+	boards = { drift = true }, -- hover boards owned
+	board = "drift", -- the one to ride
+	pearls = 0, -- from fishing
 	passes = {}, -- passes that came from bundles or gifts
 	gifting = {}, -- who a gift purchase in progress is for
 	giftsOpened = {},

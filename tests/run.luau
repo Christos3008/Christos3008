@@ -774,6 +774,43 @@ do
 	H.fire(alice, "BuyStyle", "royal") -- costs Robux, not gems
 	H.advance(1)
 	check("styles can be bought with gems", profile.gems == 100 and profile.styles.fireflies and not profile.styles.royal)
+
+	-- hover boards
+	local Boards = H.shared("Boards")
+	for _, board in Boards.List do
+		local ways = (if board.gems then 1 else 0) + (if board.pearls then 1 else 0) + (if board.product then 1 else 0) + (if board.feat then 1 else 0)
+		check(`board {board.name} has one way to get it and a model`, ways == (if board.id == "drift" then 0 else 1) and #Boards.build(board.id):GetChildren() >= 4)
+	end
+	local humanoid = alice.Character:FindFirstChildOfClass("Humanoid")
+	local walk, height = humanoid.WalkSpeed, humanoid.HipHeight
+	H.fire(alice, "Ride")
+	H.advance(1, 20)
+	check("riding is faster and hovers", math.abs(humanoid.WalkSpeed / walk - 1.7) < 1e-6 and humanoid.HipHeight == height + Boards.HOVER)
+	check("the board is drawn under the rider", H.service("Workspace").Rides:FindFirstChild("Board") ~= nil)
+	profile.gems = 600
+	H.fire(alice, "BuyBoard", "lily")
+	H.fire(alice, "BuyBoard", "lily")
+	H.fire(alice, "BuyBoard", "rocket") -- Robux only
+	H.fire(alice, "PickBoard", "rift") -- not owned
+	H.advance(2)
+	check("boards cost gems once", profile.gems == 100 and profile.boards.lily and profile.board == "lily" and not profile.boards.rocket)
+	check("a new board is ridden right away", alice:GetAttribute("Riding") == "lily" and math.abs(humanoid.WalkSpeed / walk - 1.76) < 1e-6)
+	H.fire(alice, "Ride")
+	H.advance(1)
+	check("stepping off gives the old speed back", humanoid.WalkSpeed == walk and humanoid.HipHeight == height and H.service("Workspace").Rides:FindFirstChild("Board") == nil)
+
+	-- the title screen, as if the game had just loaded
+	local AKit, Intro = H.module("Kit", alice), H.module("Intro", alice)
+	local loader = AKit.make("ScreenGui", { Name = "Loader" }, alice.PlayerGui)
+	AKit.make("Frame", { Name = "Sky" }, loader)
+	H.callAs(alice, Intro.start)
+	H.advance(1)
+	check("the title screen hides the game's buttons", alice.PlayerGui.Hud.Enabled == false and loader:GetAttribute("ClientReady") == true)
+	loader:SetAttribute("Done", true)
+	H.advance(2)
+	H.press(alice.PlayerGui.Intro.Root.PlayButton)
+	H.advance(3)
+	check("PLAY starts the game", alice.PlayerGui.Hud.Enabled ~= false and alice.PlayerGui:FindFirstChild("Intro") == nil and alice.PlayerGui:FindFirstChild("Loader") == nil)
 	rate = coinsNow()
 	Catalog.Club.id = "EXP-1"
 	H.club = "Alice"
