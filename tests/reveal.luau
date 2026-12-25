@@ -140,6 +140,44 @@ world.CurrentCamera.CFrame = H.roblox.CFrame.new(0, 5000, 0)
 H.call(H.module("Net").sendAll, "RareRoll", "Alice", { id = Pets.ByIsland[1][8] }, 2.5e6)
 H.advance(0.6, 10)
 check("nobody far away pays for it", world:FindFirstChild("Pillar") == nil)
+-- the test button in Studio: seven kinds of scenes, one after the other
+local buttons, seen = {}, {}
+for _, button in alice.PlayerGui.Dev.Root.Tools:GetChildren() do
+	if button:IsA("TextButton") then
+		for _, label in button:GetDescendants() do
+			if label:IsA("TextLabel") and label.Text ~= "" then
+				buttons[label.Text] = button
+			end
+		end
+		if button.Text ~= "" then
+			buttons[button.Text] = button
+		end
+	end
+end
+for _ = 1, 7 do
+	H.press(buttons.Reveal)
+	for _ = 1, 260 do
+		H.advance(0.1, 10)
+		local scene, plate = nil, nil
+		for _, thing in alice.PlayerGui:GetDescendants() do
+			if thing.Name == "Scene" then
+				scene = thing
+			elseif thing.Name == "Plate" and thing:FindFirstChild("Rarity") then
+				plate = thing
+			end
+		end
+		if plate then
+			seen[plate.Rarity.Text] = true
+		elseif not scene and next(seen) then
+			break
+		end
+	end
+end
+check("the test button shows every kind of reveal", seen.LEGENDARY and seen.MYTHIC and seen.SECRET and seen.DIVINE and seen.EXCLUSIVE)
+local Data = H.module("Data")
+H.press(buttons.Machines)
+H.advance(1)
+check("and the other one builds the foundry", Data.get(alice).machines["30"] == 1)
 check("no errors", #H.errors == 0, H.errors[1])
 print(`{passed} passed, {failed} failed (reveal)`)
 if failed > 0 then

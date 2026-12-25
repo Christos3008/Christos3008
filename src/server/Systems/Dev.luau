@@ -49,6 +49,15 @@ local COMMANDS: { [string]: (Player, any) -> () } = {
 	Weather = function()
 		Events.setWeather(math.random(#Config.Weather))
 	end,
+	Machines = function(player, profile) -- the whole foundry
+		for index in Config.Machines do
+			local key = tostring(index)
+			profile.machines[key] = math.max(1, profile.machines[key] or 0)
+		end
+		Data.mark(player, "machines")
+		Economy.refresh(player)
+		Foundry.redraw(player, profile)
+	end,
 	Trips = function(player, profile) -- every boat is back right now
 		for _, trip in profile.trips do
 			trip.t = os.time()

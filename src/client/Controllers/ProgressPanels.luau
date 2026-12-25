@@ -6,6 +6,7 @@ local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Pets = require(ReplicatedStorage.Shared.Pets)
 local Kit = require(script.Parent.Kit)
+local RollBar = require(script.Parent.RollBar)
 local Sound = require(script.Parent.Sound)
 local StarHunt = require(script.Parent.StarHunt)
 local State = require(script.Parent.State)
@@ -450,9 +451,24 @@ local function dev()
 	local root = Kit.screen("Dev", 2)
 	local bar = Kit.make(
 		"Frame",
-		{ Name = "Tools", Visible = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -52), Size = UDim2.fromOffset(230, 180) },
+		{ Name = "Tools", Visible = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -52), Size = UDim2.fromOffset(230, 216) },
 		root
 	)
+	-- "Reveal" plays the scenes of the rare pets one after the other, a new pet each time; you don't get to keep them
+	local step = 0
+	local function reveal()
+		local kind = step % 7
+		local pet = { id = Pets.ByIsland[math.random(#Pets.ByIsland)][math.min(5 + kind, 8)], new = true }
+		if kind == 4 then
+			pet.id = Pets.Shop[math.random(#Pets.Shop)]
+		elseif kind == 5 then
+			pet.v = "Inverted"
+		elseif kind == 6 then
+			pet.s = "Huge"
+		end
+		step += 1
+		RollBar.scene(pet)
+	end
 	Kit.button(root, {
 		name = "Open",
 		text = "DEV",
@@ -472,14 +488,18 @@ local function dev()
 		VerticalAlignment = Enum.VerticalAlignment.Bottom,
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, bar)
-	for order, name in { "Coins", "Gems", "Tokens", "Shards", "Pets", "Island", "Giant", "Weather", "Meteor", "Trips", "Reset" } do
+	for order, name in { "Coins", "Gems", "Tokens", "Shards", "Pets", "Island", "Giant", "Weather", "Meteor", "Trips", "Reveal", "Machines", "Reset" } do
 		Kit.button(bar, {
 			text = name,
 			height = 14,
 			color = C.grey,
 			order = order,
 			onClick = function()
-				State.fire("Dev", name)
+				if name == "Reveal" then
+					reveal()
+				else
+					State.fire("Dev", name)
+				end
 			end,
 		})
 	end

@@ -212,6 +212,8 @@ local function queueScene(pet)
 	playing = false
 end
 
+RollBar.scene = queueScene -- for the test button in Studio
+
 -- "Alex rolled ..." for everyone ----------------------------------------------------
 local function banners()
 	local queue, busy = {}, false

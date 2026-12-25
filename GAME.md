@@ -11,6 +11,10 @@ A Roblox RNG game with pets, islands and a tycoon. Press the big **ROLL** button
 5. Set up the store (below). Items without an id are hidden in live servers; in Studio they show as TEST and are free to try.
 6. Optional: add your UserId to `Config.DEV_USER_IDS` to get the test buttons in live servers. In Studio they always show at the bottom right.
 
+### Looking around quickly in Studio
+
+The small **DEV** button at the bottom right opens test buttons. **Reveal** plays the animations of the rare pets one after the other (Legendary, Mythic, Secret, Divine, Exclusive, Inverted, Huge); **Machines** builds the whole foundry; **Island** unlocks the next island; **Coins**, **Gems**, **Tokens** and **Shards** fill your pockets; **Giant**, **Weather** and **Meteor** start an event; **Trips** brings your boats back; **Reset** starts over.
+
 ## Making money
 
 Everything for sale is listed in `src/shared/Catalog.luau` (in Studio: ReplicatedStorage > Shared > Catalog). On the [Creator Dashboard](https://create.roblox.com/dashboard/creations), open your game, go to **Monetization**, create the items, and paste each id over the `id = 0` next to it. Then publish again. The `price` in the file is only a suggestion; players see the price you set on the dashboard.
