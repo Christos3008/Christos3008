@@ -13,6 +13,7 @@ local Quests = require(script.Parent.Quests)
 
 local Monsters = {}
 Monsters.GIANT_SCALE = 5
+local JACKPOT = 10 -- times the coins
 local RAID = #Config.Zones + 1 -- the "island" of raid monsters
 export type Monster = {
 	id: number,
@@ -131,13 +132,17 @@ local function payout(monster: Monster)
 			local share = math.min(1, damage / monster.maxHp)
 			local stats = Economy.stats(player)
 			local coins = zone.coins * def.coins * stats.coins * share
+			local jackpot = rng:NextNumber() < stats.jackpot
+			if jackpot then
+				coins *= JACKPOT
+			end
 			local gems = 0
 			if rng:NextNumber() < def.gemChance * share then
 				gems = math.max(1, math.floor(def.gems * stats.gems + rng:NextNumber()))
 			end
 			Economy.addCoins(player, coins)
 			Economy.addGems(player, gems)
-			local entry = { p = monster.position, c = coins, g = gems }
+			local entry = { p = monster.position, c = coins, g = gems, j = if jackpot then true else nil }
 			if def.potion > 0 and rng:NextNumber() < def.potion * share then
 				local ids = { "coins", "luck", "power" }
 				local id = ids[rng:NextInteger(1, 3)]
@@ -238,6 +243,11 @@ local function powerAt(player: Player, profile: any, zone: number): number
 	return if zone == RAID then Raid.UNIT * Raid.strength(power, profile.bestZone) * Economy.stats(player).raid else power
 end
 
+local punches: { [Player]: number } = {}
+local function tapDamage(stats: Formulas.Stats, power: number): number
+	return power * COMBAT.TAP_SHARE * stats.tap * (if rng:NextNumber() < stats.crit then stats.critDamage else 1)
+end
+
 local function setTarget(player: Player, id: number?)
 	if id then
 		target[player] = { id = id, since = os.clock() }
@@ -305,8 +315,19 @@ local function attack(player: Player)
 		end
 		return da < db
 	end)
-	local budget = powerAt(player, profile, zone) * COMBAT.TICK
-	for i = 1, math.min(Economy.stats(player).targets, #reachable) do
+	local stats, power = Economy.stats(player), powerAt(player, profile, zone)
+	if stats.punch > 0 then -- the skill tree's Auto Punch
+		punches[player] = (punches[player] or 0) + stats.punch * COMBAT.TICK
+		while punches[player] >= 1 and mainMonster.hp > 0 do
+			punches[player] -= 1
+			Monsters.hurt(player, mainMonster, tapDamage(stats, power))
+		end
+		if mainMonster.hp <= 0 then
+			return
+		end
+	end
+	local budget = power * COMBAT.TICK
+	for i = 1, math.min(stats.targets, #reachable) do
 		local monster = reachable[i]
 		local dealt = math.min(budget, monster.hp)
 		Monsters.hurt(player, monster, dealt)
@@ -339,16 +360,13 @@ function Monsters.init()
 			setTarget(player, id)
 		end
 		local stats = Economy.stats(player)
-		local damage = powerAt(player, profile, monster.zone) * COMBAT.TAP_SHARE * stats.tap
-		if rng:NextNumber() < stats.crit then
-			damage *= stats.critDamage
-		end
-		Monsters.hurt(player, monster, damage)
+		Monsters.hurt(player, monster, tapDamage(stats, powerAt(player, profile, monster.zone)))
 		Quests.track(player, "tap")
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		target[player] = nil
 		loot[player] = nil
+		punches[player] = nil
 		for _, monster in byId do
 			monster.damage[player] = nil
 		end

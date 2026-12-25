@@ -97,6 +97,18 @@ add('switch_on', 168, 82, null, (c) => { track(c, true); c.strokeStyle = '#fff';
 add('switch_off', 168, 82, null, (c) => { track(c, false); c.strokeStyle = white(0.75); c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(106, 28); c.lineTo(130, 52); c.moveTo(130, 28); c.lineTo(106, 52); c.stroke(); knob(c, 5); });
 add('dot', 64, 64, null, (c) => { c.shadowColor = ink(0.45); c.shadowBlur = 5; c.shadowOffsetY = 3; box(c, 4, 2, 56, 56, 28, '#5a0c26'); c.shadowColor = 'transparent'; box(c, 9, 7, 46, 46, 23, ramp(c, 7, 53, [0, '#ff7a86'], [0.5, '#ff2f4f'], [1, '#d8103a'])); box(c, 16, 10, 32, 15, 8, white(0.45)); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(27.5, 15, 9, 20, 4.5); c.fill(); c.beginPath(); c.arc(32, 42.5, 5, 0, 7); c.fill(); });
 add('medallion', 96, 96, null, (c) => { box(c, 2, 2, 92, 92, 46, g(0.2)); box(c, 9, 9, 78, 78, 39, ramp(c, 9, 87, [0, g(1)], [1, g(0.7)])); box(c, 16, 16, 64, 64, 32, ramp(c, 16, 80, [0, g(0.66)], [1, g(0.9)])); });
+// the big nodes of the skill tree: a badge with twelve soft points in a golden rim; the middle is tinted
+const badge = (c, x, y, R, r, n = 12) => { c.beginPath(); for (let i = 0; i <= n * 24; i++) { const t = i / (n * 24) * Math.PI * 2, q = R - (R - r) * (0.5 - 0.5 * Math.cos(t * n)); c.lineTo(x + Math.sin(t) * q, y - Math.cos(t) * q); } c.closePath(); };
+add('badge', 208, 208, null, (c) => {
+	c.shadowColor = ink(0.45); c.shadowBlur = 10; c.shadowOffsetY = 6; badge(c, 104, 101, 98, 89); c.fillStyle = g(0.17); c.fill(); c.shadowColor = 'transparent';
+	badge(c, 104, 101, 91, 82); c.fillStyle = ramp(c, 12, 192, [0, g(1)], [0.5, g(0.86)], [1, g(0.6)]); c.fill();
+	box(c, 32, 29, 144, 144, 72, g(0.3)); box(c, 38, 35, 132, 132, 66, ramp(c, 35, 167, [0, g(0.96)], [0.6, g(0.84)], [1, g(0.7)])); inset(c, 38, 35, 132, 132, 66, g(0.2, 0.55), 18, 6);
+});
+add('badge_shine', 208, 208, null, (c) => {
+	c.save(); badge(c, 104, 101, 87, 78); c.lineWidth = 4; c.strokeStyle = ramp(c, 12, 150, [0, white(0.95)], [0.5, white(0.25)], [1, white(0)]); c.stroke(); c.restore();
+	clip(c, 42, 39, 124, 124, 62, () => { c.fillStyle = ramp(c, 39, 100, [0, white(0.5)], [1, white(0.05)]); c.beginPath(); c.ellipse(104, 48, 78, 46, 0, 0, 7); c.fill(); });
+	c.fillStyle = white(0.95); c.beginPath(); c.ellipse(62, 62, 11, 6, -0.75, 0, 7); c.fill();
+});
 add('ribbon', 340, 128, [110, 60, 230, 64], (c) => { // banner with folded ends
 	for (const s of [0, 1]) { c.save(); if (s) { c.translate(340, 0); c.scale(-1, 1); } c.fillStyle = g(0.16); c.beginPath(); c.moveTo(2, 34); c.lineTo(92, 34); c.lineTo(92, 124); c.lineTo(2, 124); c.lineTo(30, 79); c.closePath(); c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = g(0.16); c.fill(); c.stroke(); c.fillStyle = ramp(c, 34, 124, [0, g(0.62)], [1, g(0.74)]); c.beginPath(); c.moveTo(10, 40); c.lineTo(86, 40); c.lineTo(86, 118); c.lineTo(11, 118); c.lineTo(36, 79); c.closePath(); c.fill(); c.fillStyle = g(0.3); c.beginPath(); c.moveTo(58, 106); c.lineTo(88, 106); c.lineTo(88, 124); c.closePath(); c.fill(); c.restore(); }
 	c.shadowColor = ink(0.4); c.shadowBlur = 8; c.shadowOffsetY = 5; box(c, 54, 4, 232, 100, 26, g(0.16)); c.shadowColor = 'transparent'; box(c, 61, 11, 218, 86, 20, g(0.6)); box(c, 61, 11, 218, 78, 20, ramp(c, 11, 89, [0, g(1)], [1, g(0.86)]));

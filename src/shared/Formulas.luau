@@ -7,6 +7,7 @@ local Fish = require(script.Parent.Fish)
 local LostStars = require(script.Parent.LostStars)
 local Pets = require(script.Parent.Pets)
 local Skills = require(script.Parent.Skills)
+local Tree = require(script.Parent.Tree)
 
 local Formulas = {}
 
@@ -42,6 +43,10 @@ export type Stats = {
 	machinePrice: number,
 	targets: number,
 	start: number,
+	dice: number, -- dice for every pet rolled
+	jackpot: number, -- chance of ten times the coins
+	punch: number, -- hits a second that happen by themselves
+	every: { [string]: number }, -- how many rolls it is from one bonus roll to the next
 }
 
 function Formulas.levelOf(list: { any }, id: string): any
@@ -51,10 +56,6 @@ function Formulas.levelOf(list: { any }, id: string): any
 		end
 	end
 	return nil
-end
-
-function Formulas.upgradeCost(def: any, level: number): number
-	return math.floor(def.cost * def.growth ^ level + 0.5)
 end
 
 function Formulas.rebirthCost(rebirths: number): number
@@ -112,10 +113,7 @@ local function enchants(profile: any): { [string]: number }
 end
 
 function Formulas.stats(profile: any, ctx: Context): Stats
-	local up: { [string]: number } = {}
-	for _, def in Config.Upgrades do
-		up[def.stat] = (up[def.stat] or 0) + (profile.upgrades[def.id] or 0) * def.step
-	end
+	local up = Tree.totals(profile.tree)
 	local function boost(id: string): number
 		return if (profile.boosts[id] or 0) > ctx.now then 2 else 1
 	end
@@ -167,19 +165,23 @@ function Formulas.stats(profile: any, ctx: Context): Stats
 		bonus = (1 + up.bonus) * (1 + skill.bonus),
 		autoRoll = up.autoRoll > 0,
 		foundry = rebirth * (1 + up.foundry) * (1 + skill.foundry) * (if passes.foundry then 2 else 1),
-		offlineHours = Config.Foundry.OFFLINE_HOURS + skill.offline + (if passes.offline then 8 else 0),
+		offlineHours = Config.Foundry.OFFLINE_HOURS + up.offline + skill.offline + (if passes.offline then 8 else 0),
 		xp = (1 + charm.xp) * (1 + up.xp) * (1 + skill.xp) * (1 + enchant.xp) * (weather.xp or 1) * (if passes.xp then 2 else 1),
 		special = (1 + charm.special) * (1 + up.special) * (1 + skill.special) * (weather.special or 1) * (if passes.special then 2 else 1),
 		mutate = (1 + up.mutate) * (1 + skill.mutate),
 		potion = 1 + skill.potion,
-		meteor = (1 + skill.meteor) * (1 + charm.meteor),
-		raid = 1 + charm.raid,
-		pearls = 1 + charm.pearls,
+		meteor = (1 + up.meteor) * (1 + skill.meteor) * (1 + charm.meteor),
+		raid = (1 + up.raid) * (1 + charm.raid),
+		pearls = (1 + up.pearls) * (1 + charm.pearls),
 		boss = (1 + charm.boss) * (1 + up.boss) * (1 + skill.boss) * (1 + enchant.boss),
 		shards = (1 + up.shards) * (1 + skill.shards),
 		machinePrice = math.max(0.4, 1 - skill.machineSale),
-		targets = Config.Combat.MAX_TARGETS + skill.targets + (if passes.reach then 2 else 0),
+		targets = Config.Combat.MAX_TARGETS + up.targets + skill.targets + (if passes.reach then 2 else 0),
 		start = skill.start,
+		dice = 1 + up.dice,
+		jackpot = up.jackpot,
+		punch = up.punch,
+		every = Formulas.bonusEvery(up),
 	}
 end
 
@@ -316,10 +318,22 @@ function Formulas.oneIn(pet: Pet, luck: number?, special: number?): number?
 	return 1 / chance
 end
 
+-- How often the bonus rolls come, from the sums of the skill tree. A roll that isn't unlocked is missing.
+function Formulas.bonusEvery(up: { [string]: number }): { [string]: number }
+	local out = {}
+	for _, bonus in Config.Roll.BONUS :: { any } do
+		if type(bonus.every) == "table" then
+			out[bonus.id] = bonus.every[math.min(#bonus.every, up[bonus.id] or 0)]
+		else
+			out[bonus.id] = math.max(1, bonus.every - (up[bonus.id] or 0))
+		end
+	end
+	return out
+end
 -- The n-th roll a player makes: which bonus it gets, if any.
-function Formulas.bonusRoll(n: number): { every: number, luck: number, name: string }?
-	for _, bonus in Config.Roll.BONUS do
-		if n % bonus.every == 0 then
+function Formulas.bonusRoll(n: number, every: { [string]: number }): { id: string, luck: number, name: string }?
+	for _, bonus in Config.Roll.BONUS :: { any } do
+		if every[bonus.id] and n % every[bonus.id] == 0 then
 			return bonus
 		end
 	end

@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local MonsterModel = require(ReplicatedStorage.Shared.MonsterModel)
+local Blast = require(script.Parent.Blast)
 local Drops = require(script.Parent.Drops)
 local Hud = require(script.Parent.Hud)
 local Kit = require(script.Parent.Kit)
@@ -26,7 +27,7 @@ local C = Kit.Colors
 local random = Random.new()
 local drawn -- folder for the models
 local SEE = 230
-local KNOCKOUT = 0.45
+local KNOCKOUT, COLLAPSE = 0.45, 1.7 -- seconds in the air; giants go down slowly
 
 function MonsterFx.find(id)
 	return monsters[id]
@@ -61,6 +62,7 @@ local function takeVisual(zone, kind, scale)
 	return visual
 end
 local function giveVisual(visual)
+	Rig.squash(visual.rig, 0)
 	local list = spare[visual.name] or {}
 	spare[visual.name] = list
 	if #list < 10 then
@@ -85,16 +87,24 @@ local function anchorAt(position, life)
 	return part
 end
 
-local function floatText(position, text, color, size)
-	if effects > 24 then
+-- how: { size, pop (starts bigger and lands), tilt, life }
+local function floatText(position, text, color, how)
+	if effects > 26 then
 		return
 	end
 	effects += 1
-	local anchor = anchorAt(position + Vector3.new(random:NextNumber(-1.5, 1.5), 0, random:NextNumber(-1.5, 1.5)), 0.8)
-	local gui = Kit.make("BillboardGui", { Size = UDim2.fromOffset(200, size + 10), AlwaysOnTop = true, MaxDistance = 140, LightInfluence = 0 }, anchor)
-	Kit.label(gui, { text = text, color = color, height = size, stroke = 3 })
-	Kit.tween(gui, { StudsOffsetWorldSpace = Vector3.new(0, 4, 0) }, TweenInfo.new(0.7, Enum.EasingStyle.Back, Enum.EasingDirection.Out))
-	task.delay(0.8, function()
+	local life = how.life or 0.7
+	local anchor = anchorAt(position + Vector3.new(random:NextNumber(-1.8, 1.8), random:NextNumber(-0.6, 0.6), random:NextNumber(-1.8, 1.8)), life + 0.1)
+	local gui = Kit.make("BillboardGui", { Size = UDim2.fromOffset(340, how.size * 2), AlwaysOnTop = true, MaxDistance = 140, LightInfluence = 0 }, anchor)
+	local label = Kit.label(gui, { text = text, color = color, height = how.size, stroke = if how.pop then 4 else 3 })
+	label.Rotation = if how.tilt then random:NextNumber(-how.tilt, how.tilt) else 0
+	local scale = Kit.make("UIScale", { Scale = if how.pop then how.pop else 0.6 }, label)
+	Kit.tween(scale, { Scale = 1 }, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out))
+	Kit.tween(gui, { StudsOffsetWorldSpace = Vector3.new(0, 4.5, 0) }, TweenInfo.new(life, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+	task.delay(life - 0.18, function()
+		Kit.tween(scale, { Scale = 0 }, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.In))
+	end)
+	task.delay(life + 0.1, function()
 		effects -= 1
 	end)
 end
@@ -130,45 +140,6 @@ local function healthBar(entry)
 	entry.bar.fill.Size = UDim2.fromScale(math.max(0.04, fraction), 1)
 	entry.bar.fill.BackgroundColor3 = C.red:Lerp(C.green, fraction)
 	entry.bar.label.Text = Format.number(math.ceil(entry.hp))
-end
-
-local function poof(entry)
-	if effects > 24 then
-		return
-	end
-	local anchor = anchorAt(entry.position + Vector3.new(0, 2, 0), 1.4)
-	local burst = Kit.make("ParticleEmitter", {
-		Color = ColorSequence.new(entry.color, C.white),
-		LightEmission = 0.5,
-		Size = NumberSequence.new(1.3, 0),
-		Lifetime = NumberRange.new(0.4, 0.9),
-		Speed = NumberRange.new(9, 22),
-		SpreadAngle = Vector2.new(180, 180),
-		Acceleration = Vector3.new(0, -30, 0),
-		Rate = 0,
-	}, anchor)
-	burst:Emit(if entry.kind == "Giant" then 70 else 16)
-end
-
--- sparks where a hit lands: one emitter for everything, moved before each burst
-local sparkPart, sparks
-local function spark(position, color, count)
-	if not sparkPart then
-		sparkPart = Kit.make("Part", { Name = "Sparks", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.one }, drawn)
-		sparks = Kit.make("ParticleEmitter", {
-			LightEmission = 0.8,
-			LightInfluence = 0,
-			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) }),
-			Lifetime = NumberRange.new(0.18, 0.4),
-			Speed = NumberRange.new(14, 30),
-			Drag = 4,
-			SpreadAngle = Vector2.new(180, 180),
-			Rate = 0,
-		}, sparkPart)
-	end
-	sparkPart.Position = position
-	sparks.Color = ColorSequence.new(C.white, color)
-	sparks:Emit(count)
 end
 
 local function add(thing)
@@ -210,13 +181,19 @@ local function add(thing)
 			entry.hitAt = os.clock()
 			if player:GetAttribute("Target") == id then
 				local heavy = random:NextNumber() < 0.12
-				floatText(body.Position + Vector3.new(0, entry.height * 0.4, 0), Format.number(lost), if heavy then C.gold else C.white, if heavy then 32 else 24)
+				entry.heavy = heavy
+				floatText(
+					body.Position + Vector3.new(0, entry.height * 0.4, 0),
+					if heavy then `{Format.number(lost)}!` else Format.number(lost),
+					if heavy then C.gold else C.white,
+					if heavy then { size = 38, pop = 2.2, tilt = 10, life = 0.85 } else { size = 24, pop = 1.4, tilt = 5 }
+				)
 				Sound.play(if heavy then "crit" else "hit")
 				local eye = workspace.CurrentCamera.CFrame.Position
 				local toward = (eye - body.Position).Unit * entry.radius
-				spark(body.Position + toward, entry.color, if heavy then 14 else 5)
+				Blast.hit(body.Position + toward, entry.color, heavy)
 				if heavy then
-					Shake.add(if kind == "Giant" then 0.2 else 0.07)
+					Shake.add(if kind == "Giant" then 0.2 else 0.09)
 				end
 			end
 		end
@@ -229,8 +206,11 @@ end
 -- Hops, turns, flinches and knock-outs, all in one go per frame.
 local function animate()
 	local parts, frames = {}, {}
-	local mark =
-		Kit.make("Highlight", { Name = "TargetMark", FillTransparency = 1, OutlineColor = C.white, OutlineTransparency = 0.1, DepthMode = Enum.HighlightDepthMode.Occluded, Enabled = false }, drawn)
+	local mark = Kit.make(
+		"Highlight",
+		{ Name = "TargetMark", FillTransparency = 1, FillColor = C.white, OutlineColor = C.white, OutlineTransparency = 0.1, DepthMode = Enum.HighlightDepthMode.Occluded, Enabled = false },
+		drawn
+	)
 	local sort = 0
 	RunService.Heartbeat:Connect(function(dt)
 		table.clear(parts)
@@ -246,7 +226,7 @@ local function animate()
 			sort = 0
 		end
 		local targetId = player:GetAttribute("Target")
-		local marked = nil
+		local marked, glare = nil, 0
 		for id, entry in monsters do
 			if entry.scale then
 				if entry.raid then
@@ -279,6 +259,9 @@ local function animate()
 					local beat = math.sin(t)
 					local hop = math.max(0, beat) * 0.55 * math.sqrt(size)
 					local flinch = math.max(0, 1 - (clock - entry.hitAt) / 0.18)
+					if fighting then -- the whole monster lights up when it is hit
+						glare = flinch * (if entry.heavy then 0.85 else 0.5)
+					end
 					local grow = math.min(1, (clock - entry.born) / 0.35)
 					local at = CFrame.new(entry.position + Vector3.new(0, hop - (1 - grow) * size * 2.5, 0))
 						* CFrame.Angles(0, entry.facing, 0)
@@ -293,11 +276,36 @@ local function animate()
 		end
 		for i = #falling, 1, -1 do -- knocked out: up, over and gone
 			local entry = falling[i]
-			local t = (clock - entry.diedAt) / KNOCKOUT
+			local giant = entry.kind == "Giant"
+			local t = (clock - entry.diedAt) / (if giant then COLLAPSE else KNOCKOUT)
 			if t >= 1 then
 				giveVisual(entry.visual)
 				table.remove(falling, i)
+				if giant then
+					Blast.big(entry.position + Vector3.new(0, 6, 0), entry.color)
+					Shake.add(0.6)
+					Sound.play("boom")
+				else
+					Blast.pop(entry.position + entry.away * 14 + Vector3.new(0, 7, 0), entry.color, entry.scale, TITLE[entry.kind] ~= nil)
+				end
+			elseif giant then -- trembles, bursts here and there, and sinks to its knees
+				if clock > (entry.nextPop or 0) then
+					entry.nextPop = clock + 0.24
+					local reach = entry.radius * 0.8
+					Blast.pop(
+						entry.position + Vector3.new(random:NextNumber(-reach, reach), random:NextNumber(3, math.max(4, entry.height)), random:NextNumber(-reach, reach)),
+						entry.color,
+						1.6,
+						false
+					)
+					Shake.add(0.12 + t * 0.15)
+				end
+				local shiver = math.sin(clock * 70) * 0.35 * (0.3 + t)
+				local at = CFrame.new(entry.position + Vector3.new(shiver, -t * t * 2, 0)) * CFrame.Angles(0, entry.facing, 0) * CFrame.Angles(t * t * 0.5, 0, shiver * 0.08)
+				Rig.squash(entry.visual.rig, t * 0.3)
+				Rig.pose(entry.visual.rig, at, dt, 0.2, parts, frames)
 			else
+				Rig.squash(entry.visual.rig, 0.4 - t * 0.7)
 				local at = CFrame.new(entry.position + entry.away * t * 14 + Vector3.new(0, math.sin(t * math.pi * 0.8) * 9, 0)) * CFrame.Angles(0, entry.facing, 0) * CFrame.Angles(t * 7, 0, t * 3)
 				Rig.pose(entry.visual.rig, at, dt, 1, parts, frames)
 			end
@@ -306,6 +314,7 @@ local function animate()
 			mark.Adornee = marked
 			mark.Enabled = marked ~= nil
 		end
+		mark.FillTransparency = 1 - glare
 		if #parts > 0 then
 			workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 		end
@@ -357,12 +366,12 @@ function MonsterFx.start()
 					entry.away = if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis
 					entry.diedAt = os.clock()
 					table.insert(falling, entry)
-					poof(entry)
+					Blast.knock(entry.position + Vector3.new(0, 1.2, 0), entry.color, entry.scale)
 				else
 					giveVisual(entry.visual)
 				end
 			elseif not entry.scale then
-				poof(entry)
+				Blast.big(entry.position + Vector3.new(0, 6, 0), entry.color)
 			end
 		end
 	end)
@@ -377,11 +386,16 @@ function MonsterFx.start()
 		for index, item in list do
 			total += item.c
 			if index <= 3 then
-				floatText(item.p + Vector3.new(0, 4, 0), `+{Format.number(item.c)}`, C.gold, if item.big then 44 else 26)
+				floatText(item.p + Vector3.new(0, 4, 0), `+{Format.number(item.c)}`, C.gold, { size = if item.big or item.j then 46 else 28, life = 0.9 })
 				if item.g > 0 then
-					floatText(item.p + Vector3.new(0, 6, 0), `+{Format.number(item.g)} 💎`, C.blue, 26)
+					floatText(item.p + Vector3.new(0, 6, 0), `+{Format.number(item.g)} 💎`, C.blue, { size = 28, life = 0.9 })
 				end
-				Drops.burst(item.p, "coin", if item.big then 26 elseif item.c > 0 then 4 + math.min(5, item.g) else 0)
+				if item.j then
+					floatText(item.p + Vector3.new(0, 8, 0), "JACKPOT!", C.pink, { size = 56, pop = 2.6, tilt = 6, life = 1.6 })
+					Blast.jackpot(item.p + Vector3.new(0, 3, 0))
+					Sound.play("jackpot")
+				end
+				Drops.burst(item.p, "coin", if item.big or item.j then 26 elseif item.c > 0 then 4 + math.min(5, item.g) else 0)
 				if item.g > 0 then
 					Drops.burst(item.p, "gem", math.min(8, math.ceil(item.g / 2)))
 				end

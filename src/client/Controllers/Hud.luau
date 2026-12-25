@@ -7,7 +7,6 @@ local StarterGui = game:GetService("StarterGui")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
-local Skills = require(ReplicatedStorage.Shared.Skills)
 local StarPass = require(ReplicatedStorage.Shared.StarPass)
 local Art = require(script.Parent.Art)
 local AwardsPanel = require(script.Parent.AwardsPanel)
@@ -15,6 +14,7 @@ local CharmPanel = require(script.Parent.CharmPanel)
 local Expeditions = require(script.Parent.Expeditions)
 local Kit = require(script.Parent.Kit)
 local Meshes = require(script.Parent.Meshes)
+local SkillPanel = require(script.Parent.SkillPanel)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
 local StorePanel = require(script.Parent.StorePanel)
@@ -123,11 +123,10 @@ end
 local MAIN = 7
 local MENU = {
 	{ "Pets", "paw", C.pink, "Pets", "Equip, fuse and enchant" },
-	{ "Skills", "tree", C.blue, "Skills", "Spend Star Tokens" },
-	{ "Upgrades", "arrow", C.gold, "Upgrades", "Forever, for gems" },
+	{ "Skills", "tree", C.purple, "Skill Tree", "Upgrades for everything" },
 	{ "Islands", "island", C.teal, "Islands", "Travel and unlock" },
 	{ "Rewards", "gift", C.red, "Rewards", "Daily gifts and quests" },
-	{ "Rebirth", "star", C.purple, "Rebirth", "Start over, stronger" },
+	{ "Rebirth", "rebirth", C.gold, "Rebirth", "Start over, stronger" },
 	{ "Store", "cart", C.green, "Store", "Passes and packs" },
 	{ "Foundry", "factory", C.red, "Foundry", "Coins while you sleep" },
 	{ "Index", "book", C.green, "Pet Index", "Every pet you found" },
@@ -145,7 +144,7 @@ local MENU = {
 
 -- the window that helps with a quest of this kind; the arrow on the ground does the rest
 local HELP = {
-	upgrade = "Upgrades",
+	upgrade = "Skills",
 	equipped = "Pets",
 	fuse = "Pets",
 	enchant = "Pets",
@@ -312,6 +311,9 @@ function Hud.start()
 			local panel = Kit.panels[HELP[def.kind] :: any]
 			if panel then
 				panel.open()
+				if def.kind == "talent" then
+					panel.turn(2) -- the star skills are on the pages behind the tree
+				end
 			elseif def.kind == "ride" then
 				State.fire("Ride")
 			elseif def.kind == "meteor" and (workspace:GetAttribute("MeteorEnds") or 0) > State.now() then
@@ -503,14 +505,7 @@ function Hud.start()
 		mark("Star", StarPass.waiting(profile) > 0)
 		mark("Store", StorePanel.freeReady())
 		mark("Rebirth", profile.coins >= Formulas.rebirthCost(profile.rebirths))
-		local learn = false
-		for _, skill in Skills.List do
-			if skill.cost <= profile.tokens and Skills.canBuy(profile.skills, skill.id, profile.bestZone) then
-				learn = true
-				break
-			end
-		end
-		mark("Skills", learn)
+		mark("Skills", SkillPanel.ready() > 0)
 		local nextZone = Config.Zones[profile.zone + 1]
 		mark("Islands", nextZone ~= nil and profile.coins >= nextZone.cost)
 		local waiting = false

@@ -2,9 +2,14 @@
 local Loader = require("./loader")
 local load = Loader.shared()
 local Config, F, Pets, Fmt, Skills, Catalog = load("Config"), load("Formulas"), load("Pets"), load("Format"), load("Skills"), load("Catalog")
+local Charms, Fish, LostStars, Tree = load("Charms"), load("Fish"), load("LostStars"), load("Tree")
 
 local Bot = { Config = Config, Format = Fmt }
 local STEP = 5 -- seconds per decision
+-- What the side activities (fishing, raids, races, expeditions, lost stars, daily quests) take and give, on average
+local FIGHTING = 0.85 -- the share of the time that is left for monsters
+local SIDE_GEMS, SIDE_TOKENS = 140, 1.2 -- per hour
+local WORN = { "clover", "fang", "whistle", "prism", "feather" }
 
 local avgHp, avgCoin, avgGem = 0, 0, 0
 for _, m in Config.Monsters do
@@ -37,7 +42,8 @@ function Bot.play(opts: any): any
 		rebirths = 0,
 		pets = {},
 		equipped = {},
-		upgrades = {},
+		tree = {},
+		dice = 0,
 		skills = {},
 		machines = {},
 		boosts = {},
@@ -46,6 +52,11 @@ function Bot.play(opts: any): any
 		pity = 0,
 		mastery = {},
 		rolls = 0,
+		fish = {},
+		lost = {},
+		charms = {},
+		worn = {},
+		mats = {},
 	}
 	local ctx = { passes = {}, weather = nil, now = 0 }
 	if opts.passes then
@@ -56,6 +67,14 @@ function Bot.play(opts: any): any
 	local clock, hatched, uid, lastRebirth, shards, rollCredit = 0, 0, 0, 0, 0, 0
 	local copies: { [string]: number } = {}
 	local unlockedAt, costs, hps = { 0 }, table.clone(Config.ZoneCosts), table.clone(Config.ZoneHp)
+	Tree.reprice()
+	local open: { [any]: boolean } = {}
+	for _, node in Tree.List do
+		if node.req == Tree.CORE then
+			open[node] = true
+		end
+	end
+	local spent, diceMade = { coins = 0, gems = 0, dice = 0 }, 0
 	local kinds = 0 -- monsters beaten
 	local bestPull = 0
 	local function weakest(slots: number): number
@@ -116,7 +135,42 @@ function Bot.play(opts: any): any
 			)
 		end
 	end
+	-- everything beside the main road: two thirds of the fish and lost stars of every island that is open, better charms with time
+	local nextFish, nextStar = 1, 1
+	local function sideContent()
+		while Fish.List[nextFish] and (Fish.List[nextFish] :: any).zone <= p.bestZone do
+			if nextFish % 3 > 0 then
+				p.fish[(Fish.List[nextFish] :: any).name] = { n = 1 }
+				if Fish.found(p.fish) % Fish.STEP == 0 then
+					p.tokens += 1
+					p.gems += Fish.STEP_GEMS
+				end
+			end
+			nextFish += 1
+		end
+		while LostStars.List[nextStar] and LostStars.List[nextStar].zone <= p.bestZone do
+			local star = LostStars.List[nextStar]
+			if nextStar % 3 > 0 then
+				p.lost[star.id] = true
+				p.gems += LostStars.gems(star)
+				if LostStars.found(p.lost) % LostStars.STEP == 0 then
+					p.tokens += LostStars.STEP_TOKENS
+				end
+			end
+			nextStar += 1
+		end
+		if p.bestZone >= 4 then
+			for _, id in WORN do
+				p.charms[id] = math.min(Charms.MAX, 1 + math.floor(clock / 3600 / 8))
+			end
+			p.worn = {}
+			for i = 1, math.min(#WORN, Charms.slots(p)) do
+				p.worn[i] = WORN[i]
+			end
+		end
+	end
 	while clock < opts.hours * 3600 do
+		sideContent()
 		stats = F.stats(p, ctx)
 		equip(stats.slots)
 		-- rolling
@@ -125,7 +179,9 @@ function Bot.play(opts: any): any
 		while rollCredit >= 1 do
 			rollCredit -= 1
 			p.rolls += 1
-			local bonus = F.bonusRoll(p.rolls)
+			local bonus = F.bonusRoll(p.rolls, stats.every)
+			p.dice += stats.hatch * stats.dice
+			diceMade += stats.hatch * stats.dice
 			local luck = stats.luck * (if bonus then bonus.luck * stats.bonus else 1)
 			local pool = odds[luck]
 			if not pool then
@@ -161,8 +217,8 @@ function Bot.play(opts: any): any
 			local zone = Config.Zones[z]
 			local perSec = math.min(power / (hps[z] * avgHp), stats.targets / 0.65)
 			local rate = perSec * zone.coins * avgCoin * stats.coins
-			if rate > bestRate then
-				bestRate, gemRate, kills, where = rate, perSec * avgGem * stats.gems, perSec, z
+			if rate * FIGHTING > bestRate then
+				bestRate, gemRate, kills, where = rate * FIGHTING, perSec * avgGem * stats.gems * FIGHTING, perSec * FIGHTING, z
 			end
 		end
 		-- the giant only pays if this team can beat it alone and in time, and nothing else is earned meanwhile
@@ -177,8 +233,8 @@ function Bot.play(opts: any): any
 		p.mastery[tostring(where)] = (p.mastery[tostring(where)] or 0) + kills * STEP
 		local income = bestRate + F.foundryIncome(p, stats)
 		p.coins += income * STEP + Config.Zones[where].coins * stats.coins * Config.Boss.COINS * bossShare
-		p.gems += gemRate * STEP + 0.05 * STEP + Config.Boss.GEMS * stats.gems * bossShare
-		p.tokens += STEP / Config.METEOR_INTERVAL
+		p.gems += gemRate * STEP + SIDE_GEMS * STEP / 3600 + 0.05 * STEP + Config.Boss.GEMS * stats.gems * bossShare
+		p.tokens += STEP / Config.METEOR_INTERVAL + SIDE_TOKENS * STEP / 3600
 		shards += Config.Boss.SHARDS * stats.shards * bossShare
 		for _, id in p.equipped do
 			local pet = p.pets[id]
@@ -206,6 +262,8 @@ function Bot.play(opts: any): any
 				local hp = math.clamp(power / avgHp / 0.8, hps[nextZone - 1] * 4, hps[nextZone - 1] * 14)
 				digits = 10 ^ (math.floor(math.log10(hp)) - 1)
 				hps[nextZone] = math.floor(hp / digits + 0.5) * digits
+				Config.ZoneCosts[nextZone] = costs[nextZone]
+				Tree.reprice()
 			end
 		end
 		local price = costs[nextZone]
@@ -234,7 +292,9 @@ function Bot.play(opts: any): any
 						learned += 1
 					end
 					print(
-						`      rebirths {p.rebirths}  rolled {hatched}  found {F.indexCount(p.index)}  beaten {math.floor(kinds)}  machines {owned}  skills {learned}  stars {F.totalStars(p.mastery)}`
+						`      rebirths {p.rebirths}  rolled {hatched}  found {F.indexCount(p.index)}  beaten {math.floor(kinds)}  machines {owned}  skills {learned}  stars {F.totalStars(p.mastery)}  tree {Tree.count(
+							p.tree
+						)}  dice {math.floor(diceMade)}  gems {math.floor(p.gems + spent.gems)}  hours {string.format("%.2f", clock / 3600)}`
 					)
 				end
 			end
@@ -251,11 +311,26 @@ function Bot.play(opts: any): any
 				end
 			end
 		end
-		for _, def in Config.Upgrades do
-			local level = p.upgrades[def.id] or 0
-			if level < def.max and p.bestZone >= (def.zone or 1) and p.gems >= F.upgradeCost(def, level) then
-				p.gems -= F.upgradeCost(def, level)
-				p.upgrades[def.id] = level + 1
+		local bought = nil
+		for node in open do -- the tree: whatever doesn't hold up the next island for long
+			local cost = Tree.cost(node)
+			if p[node.cur] >= cost and (node.cur ~= "coins" or cost <= target * 0.3) then
+				p[node.cur] -= cost
+				p.tree[node.id] = true
+				spent[node.cur] += cost
+				bought = node
+				break
+			end
+		end
+		if bought then
+			open[bought] = nil
+			for _, node in Tree.List do
+				if node.req == bought.id then
+					open[node] = true
+				end
+			end
+			if opts.log == "nodes" then
+				mark(`  + {bought.name}`)
 			end
 		end
 		for _, skill in Skills.List do
@@ -275,15 +350,11 @@ function Bot.play(opts: any): any
 		for _, id in p.equipped do
 			print("   ", Fmt.petName(p.pets[id]), Pets.Defs[p.pets[id].id].rarity, "level " .. p.pets[id].lv)
 		end
-		local levels, max, skills = 0, 0, 0
-		for _, def in Config.Upgrades do
-			levels += p.upgrades[def.id] or 0
-			max += def.max
-		end
+		local skills = 0
 		for _ in p.skills do
 			skills += 1
 		end
-		print(`    upgrades {levels}/{max}, skills {skills}/{#Skills.List}, stars {F.totalStars(p.mastery)}/{#Config.Zones * 3}, best island {p.bestZone}`)
+		print(`    tree {Tree.count(p.tree)}/{#Tree.List - 1}, skills {skills}/{#Skills.List}, stars {F.totalStars(p.mastery)}/{#Config.Zones * 3}, best island {p.bestZone}`)
 	end
 	return { unlockedAt = unlockedAt, costs = costs, hps = hps, bestZone = p.bestZone, rebirths = p.rebirths }
 end

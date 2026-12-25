@@ -324,10 +324,10 @@ H.advance(8)
 check("holding the key keeps rolling", held >= 3 and profile.rolls <= held + 1, tostring(held))
 H.press(bar.AutoRoll)
 H.advance(0.5)
-check("auto roll has to be bought first", H.module("Kit", alice).panels.Upgrades.isOpen)
-profile.gems = 20
-Data.mark(alice, "gems")
-H.fire(alice, "BuyUpgrade", "autoroll")
+check("auto roll has to be bought first", H.module("Kit", alice).panels.Skills.isOpen)
+profile.dice = 15
+Data.mark(alice, "dice")
+H.fire(alice, "BuyNode", "auto1")
 H.advance(30)
 check("auto roll keeps rolling", profile.rolls >= held + 8, tostring(profile.rolls - held))
 H.press(bar.AutoRoll)
@@ -352,7 +352,13 @@ do -- what a full bar of luck does
 	local luckies = H.sent.Rolled
 	H.fire(alice, "Roll")
 	H.advance(4)
-	check("every tenth roll is a lucky one", profile.rolls == 10 and H.sent.Rolled == luckies + 1 and Formulas.bonusRoll(10).name == "LUCKY ROLL" and Formulas.bonusRoll(100).name == "RAINBOW ROLL")
+	check(
+		"every tenth roll is a lucky one",
+		profile.rolls == 10
+			and H.sent.Rolled == luckies + 1
+			and Formulas.bonusRoll(10, Economy.stats(alice).every).name == "LUCKY ROLL"
+			and Formulas.bonusRoll(100, Economy.stats(alice).every).name == "RAINBOW ROLL"
+	)
 	profile.pity = Config.PITY - 1
 	H.fire(alice, "Roll")
 	H.advance(12)
@@ -565,10 +571,10 @@ do
 	Economy.passes[alice].courier = nil
 end
 check("collector pad collects", profile.foundryStored < Formulas.foundryIncome(profile, Economy.stats(alice)) * 2.5)
-profile.gems = 1e5
+profile.gems, profile.dice, profile.coins = 1e6, 1e6, 1e12
 H.advance(0.5)
-for _, def in Config.Upgrades do
-	H.fire(alice, "BuyUpgrade", def.id)
+for _, id in { "rolls1", "rolls2", "hatch1", "power1", "power2", "slots1", "storage1", "speed1" } do
+	H.fire(alice, "BuyNode", id)
 	H.advance(0.3)
 end
 check("upgrades apply", Economy.stats(alice).hatch == 2 and Economy.stats(alice).slots == 4, `{Economy.stats(alice).hatch} {Economy.stats(alice).slots}`)
@@ -599,13 +605,14 @@ for _, id in { "2_1", "2_2", "2_7" } do
 	H.advance(0.5)
 end
 check("FOUR-LEAF CROWN gives 50% luck", math.abs(Economy.stats(alice).luck / luckBefore - 1.7) < 1e-6, tostring(Economy.stats(alice).luck / luckBefore))
-do -- the tree itself: press a node, then Learn
+do -- the tree itself: pick a node, then buy it
 	local panel = H.module("Kit", alice).panels.Skills
 	panel.open()
+	panel.turn(2)
 	H.advance(0.5)
-	H.press(panel.body.Tree.Canvas.Page1["6_1"])
+	H.press(panel.body.Tree.Canvas.Page2["6_1"])
 	H.advance(0.2)
-	H.press(buttonWith(panel.body, "Learn"))
+	H.press(panel.body.Tree.Tip.Buy)
 	H.advance(0.5)
 	check("learning from the tree works", profile.skills["6_1"] == true)
 	panel.close()

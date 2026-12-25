@@ -20,7 +20,6 @@ H.advance(2)
 local WINDOWS = {
 	"Pets",
 	"Skills",
-	"Upgrades",
 	"Islands",
 	"Rebirth",
 	"Foundry",

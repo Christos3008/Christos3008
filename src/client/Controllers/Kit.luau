@@ -160,6 +160,7 @@ local BLEED = {
 	tube = { 9, 9, 9, 9 },
 	fill = { 0, 0, 0, 0 },
 	medallion = { 9, 9, 9, 9 },
+	badge = { 10, 7, 10, 14 },
 	ribbon = { 61, 11, 61, 31 },
 	shadow = { 28, 24, 28, 32 },
 }
@@ -181,6 +182,7 @@ local PLAIN = {
 	tube = { 24, 2.4, 0.9, rgb(200, 190, 230), 0.1 },
 	fill = { 24, 0, 0, rgb(200, 180, 220) },
 	medallion = { 30, 3, 0.8, rgb(180, 170, 210) },
+	badge = { 40, 5, 0.8, rgb(190, 180, 214) },
 	ribbon = { 12, 4, 0.8, rgb(200, 172, 226) },
 }
 -- Covers an object with a piece. opts: color, scale (of the rim), shine (true for the piece's own gloss), z, plain (radius

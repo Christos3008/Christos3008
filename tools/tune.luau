@@ -19,14 +19,31 @@ for zone = 2, count do
 end
 Config.ZoneCosts, Config.ZoneHp = { 0 }, { 18 }
 local result = Bot.play({ hours = hours * 1.08, seed = tonumber(args[2]) or 7, targets = targets, log = args[3] == "log" })
-local out, health = { "0" }, { "18" }
+-- One lucky pet makes an island cheap or dear, so prices and health are evened out with their neighbours.
+local function even(values: { number }): { number }
+	local out = table.clone(values)
+	for zone = 3, count do
+		local sum, weight = 0, 0
+		for near = math.max(2, zone - 2), math.min(count, zone + 2) do
+			local w = 3 - math.abs(near - zone)
+			-- on a slope that is the same on both sides of the island, or the ends would bend
+			sum += (math.log10(values[near]) + (zone - near) * math.log10(values[math.min(count, zone + 2)] / values[math.max(2, zone - 2)]) / (math.min(count, zone + 2) - math.max(2, zone - 2))) * w
+			weight += w
+		end
+		out[zone] = 10 ^ (sum / weight)
+	end
+	return out
+end
 for zone = 2, count do
-	local cost = result.costs[zone]
-	if not cost then
+	if not result.costs[zone] then
 		error(`the bot never got close to island {zone}. Try more hours.`)
 	end
-	table.insert(out, string.format("%.2g", cost))
-	table.insert(health, string.format("%.2g", result.hps[zone]))
+end
+local costs, hps = even(result.costs), even(result.hps)
+local out, health = { "0" }, { "18" }
+for zone = 2, count do
+	table.insert(out, string.format("%.2g", costs[zone]))
+	table.insert(health, string.format("%.2g", hps[zone]))
 end
 print("Config.ZoneCosts = { " .. table.concat(out, ", ") .. " }")
 print("Config.ZoneHp = { " .. table.concat(health, ", ") .. " }")

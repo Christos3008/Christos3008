@@ -491,9 +491,12 @@ local BUILD: { [string]: (Add) -> () } = {
 	end,
 }
 
+-- painted icons that have no model of their own
+local ALIAS =
+	{ auto = "dice", dice2 = "dice", bolt = "t_run", boot = "t_run", fist = "t_lift", magnet = "coin", compass = "gem", polish = "star", target = "t_fly", eye = "t_think", fire = "meteor" } :: { [string]: string }
 function Icons.build(name: string): Model
 	local model = Instance.new("Model")
-	local make = BUILD[name] or BUILD.star
+	local make = BUILD[name] or BUILD[ALIAS[name]] or BUILD.star
 	make(function(shape: string, size: Vector3, cf: CFrame, color: Color3, neon: boolean?): BasePart
 		local part: BasePart = if shape == "Wedge" then Instance.new("WedgePart") else Instance.new("Part")
 		if shape == "Cylinder" then

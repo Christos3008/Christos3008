@@ -16,7 +16,7 @@ return {
 		OpenChest = { rate = 1, burst = 3 }, -- island
 		UnlockZone = { rate = 2, burst = 4 },
 		Teleport = { rate = 1, burst = 3 }, -- "hub" | "foundry" | "meteor" | "world2" | "world3" | island
-		BuyUpgrade = { rate = 6, burst = 10 }, -- id
+		BuyNode = { rate = 8, burst = 16 }, -- id of a node of the skill tree
 		BuySkill = { rate = 6, burst = 10 }, -- id
 		Rebirth = { rate = 1, burst = 2 },
 		BuyMachine = { rate = 10, burst = 20 }, -- index

@@ -131,8 +131,21 @@ function Ride.start()
 
 	local screen = Kit.screen("Ride", 2, 580)
 	local tile = Kit.tile(screen, { name = "Ride", icon = "board", color = Kit.Colors.teal, side = 74, anchor = Vector2.new(1, 0.5), pos = UDim2.new(1, -14, 0.66, 0), onClick = Ride.toggle })
+	local home = Kit.tile(screen, {
+		name = "Hub",
+		icon = "home",
+		color = Kit.Colors.blue,
+		side = 74,
+		anchor = Vector2.new(1, 0.5),
+		pos = UDim2.new(1, -104, 0.66, 0),
+		onClick = function()
+			State.fire("Teleport", "hub")
+		end,
+	})
 	Kit.onWindow(function(open)
-		Kit.tween(tile, { Position = UDim2.new(1, if open then 120 else -14, 0.66, 0) }, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+		for i, one in { tile, home } do
+			Kit.tween(one, { Position = UDim2.new(1, if open then 210 - i * 90 else 76 - i * 90, 0.66, 0) }, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+		end
 	end)
 	ContextActionService:BindAction("Ride", function(_, state)
 		if state == Enum.UserInputState.Begin then

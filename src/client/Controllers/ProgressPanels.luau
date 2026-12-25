@@ -1,4 +1,4 @@
--- Islands, gem upgrades, rebirth, foundry, index, settings and dev panels.
+-- Islands, rebirth, foundry, index, settings and dev panels.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -123,60 +123,12 @@ local function islands()
 	end
 end
 
-local TONES = { C.red, C.gold, C.green, C.purple, C.pink, C.teal, C.blue }
-local function upgrades()
-	local panel = Kit.panel("Upgrades", { title = "Gem Upgrades", icon = "arrow", color = C.gold })
-	local list = Kit.scroll(panel.body, { cell = UDim2.fromOffset(266, 146) })
-	local tiles = {}
-	for index, def in Config.Upgrades do
-		local card = Kit.card(list, { order = index })
-		local plate = Kit.make("Frame", { Name = "Plate", Size = UDim2.fromOffset(60, 60), Position = UDim2.fromOffset(10, 9) }, card)
-		Kit.skin(plate, "tile", { color = TONES[(index - 1) % #TONES + 1], shine = true, scale = 0.36 })
-		Kit.icon(plate, def.icon, { size = UDim2.fromScale(1, 1) })
-		Kit.label(card, { text = def.name, height = 19, size = UDim2.new(1, -84, 0, 24), pos = UDim2.fromOffset(78, 12), align = LEFT })
-		Kit.label(card, { text = def.text, height = 15, font = Kit.Body, color = C.soft, stroke = 0, size = UDim2.new(1, -84, 0, 20), pos = UDim2.fromOffset(78, 38), align = LEFT })
-		local level = Kit.bar(card, { size = UDim2.new(1, -152, 0, 24), pos = UDim2.new(0, 12, 1, -45), color = C.gold })
-		local button = Kit.button(card, {
-			text = "",
-			icon = "gem",
-			color = C.green,
-			height = 18,
-			size = UDim2.fromOffset(122, 46),
-			pos = UDim2.new(1, -132, 1, -56),
-			onClick = function()
-				State.fire("BuyUpgrade", def.id)
-			end,
-		})
-		tiles[index] = function(profile)
-			if def.zone and profile.bestZone < def.zone then
-				level.set(0, "Locked")
-				button.set(`Island {def.zone}`, false)
-				return
-			end
-			local owned = profile.upgrades[def.id] or 0
-			level.set(owned / def.max, `{owned}/{def.max}`)
-			if owned >= def.max then
-				button.set("MAX", false)
-			else
-				local cost = Formulas.upgradeCost(def, owned)
-				button.set(Format.number(cost), profile.gems >= cost)
-			end
-		end
-	end
-	live(panel, { "upgrades", "gems", "bestZone" }, function()
-		for _, update in tiles do
-			update(State.profile)
-		end
-		panel.info.Text = `{Format.number(State.profile.gems)} gems`
-	end)
-end
-
 local function rebirth()
 	local panel = Kit.panel("Rebirth", { title = "Rebirth", icon = "star", color = C.purple, size = UDim2.fromOffset(660, 480) })
 	Kit.icon(panel.body, "star", { size = UDim2.fromOffset(150, 150), anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, -6) })
 	local headline = Kit.label(panel.body, { height = 34, stroke = 3, size = UDim2.new(1, 0, 0, 42), pos = UDim2.fromOffset(0, 138) })
 	local reward = Kit.label(panel.body, { height = 20, color = C.gold, size = UDim2.new(1, 0, 0, 28), pos = UDim2.fromOffset(0, 180) })
-	for i, entry in { { "You lose", `Coins, foundry, newest {Config.Rebirth.LOSES} islands`, C.red }, { "You keep", "Pets, gems, upgrades, skills", C.green } } do
+	for i, entry in { { "You lose", `Coins, foundry, newest {Config.Rebirth.LOSES} islands`, C.red }, { "You keep", "Pets, gems, the whole skill tree", C.green } } do
 		local card = Kit.card(panel.body, { piece = "card", color = Kit.pastel(entry[3], 0.32), size = UDim2.new(0.5, -8, 0, 66), pos = UDim2.new((i - 1) * 0.5, (i - 1) * 8, 0, 218) })
 		Kit.label(card, { text = entry[1], height = 18, size = UDim2.new(1, 0, 0, 28), pos = UDim2.fromOffset(0, 6) })
 		Kit.label(card, { text = entry[2], height = 14, font = Kit.Body, stroke = 0, size = UDim2.new(1, 0, 0, 24), pos = UDim2.fromOffset(0, 34) })
@@ -197,7 +149,7 @@ local function rebirth()
 		end,
 	})
 	Kit.button(panel.body, {
-		text = "Skill Tree",
+		text = "Star Skills",
 		icon = "tree",
 		color = C.purple,
 		height = 22,
@@ -205,6 +157,7 @@ local function rebirth()
 		pos = UDim2.new(0.6, 4, 1, -62),
 		onClick = function()
 			Kit.panels.Skills.open()
+			Kit.panels.Skills.turn(2)
 		end,
 	})
 	live(panel, { "coins", "rebirths" }, function()
@@ -507,7 +460,6 @@ end
 
 function ProgressPanels.start()
 	islands()
-	upgrades()
 	rebirth()
 	foundry()
 	index()

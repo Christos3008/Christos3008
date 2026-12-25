@@ -13,6 +13,7 @@ local Hud = require(script.Parent.Hud)
 local Kit = require(script.Parent.Kit)
 local PoolPanel = require(script.Parent.PoolPanel)
 local Reveal = require(script.Parent.Reveal)
+local SkillPanel = require(script.Parent.SkillPanel)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
 
@@ -356,16 +357,31 @@ function RollBar.start()
 		if State.stats().autoRoll then
 			State.fire("Setting", "autoRoll", not State.profile.settings.autoRoll)
 		else
-			Hud.notify(`Auto Roll costs {Config.Upgrades[1].cost} gems in Upgrades!`, "info")
-			Kit.panels.Upgrades.open()
+			Hud.notify("Auto Roll is waiting in the Skill Tree!", "info")
+			SkillPanel.show("auto1")
 		end
 	end)
-	pool = side("Pool", 538, "clover", function()
+	local grow = side("Tree", 538, "tree", function()
+		Kit.panels.Skills.open()
+	end)
+	grow.set("Tree", true, C.purple)
+	local ready = Kit.coin(grow.frame, { name = "Ready", color = C.red, text = "1", size = 32, anchor = Vector2.new(0.5, 0.5), pos = UDim2.new(1, -8, 0, 4), z = 6 })
+	ready.Visible = false
+	task.spawn(function() -- how many upgrades could be bought right now
+		while true do
+			local count = SkillPanel.ready()
+			if count > 0 and not ready.Visible then
+				ready.Size = UDim2.fromOffset(8, 8)
+				Kit.tween(ready, { Size = UDim2.fromOffset(32, 32) })
+			end
+			ready.Visible = count > 0
+			ready.Label.Text = if count > 9 then "9+" else tostring(count)
+			task.wait(0.5)
+		end
+	end)
+	pool = side("Pool", 652, "clover", function()
 		PoolPanel.show()
 	end)
-	side("Hub", 652, "home", function()
-		State.fire("Teleport", "hub")
-	end).set("Hub", true, C.blue)
 	local _, _, luckText = Kit.chip(bar, { name = "Luck", icon = "clover", ink = rgb(170, 255, 150), tall = 30, height = 16, anchor = Vector2.new(0.5, 0), pos = UDim2.fromOffset(113, 0) })
 	local _, _, paceText = Kit.chip(bar, { name = "Pace", icon = "paw", tall = 30, height = 16, anchor = Vector2.new(0.5, 0), pos = UDim2.fromOffset(647, 0) })
 
@@ -379,16 +395,20 @@ function RollBar.start()
 		fight.set(if profile.settings.autoFarm then "Fight ON" else "Fight OFF", true, if profile.settings.autoFarm then C.green else C.grey)
 		pool.set("Odds", true, C.purple)
 		local n = profile.rolls
-		local toLucky, toRainbow = 10 - n % 10, 100 - n % 100
-		local bonus = Formulas.bonusRoll(n + 1)
+		local every = stats.every
+		local toLucky, toRainbow = every.lucky - n % every.lucky, every.rainbow - n % every.rainbow
+		local bonus = Formulas.bonusRoll(n + 1, every)
 		if bonus then
 			streak.set(1, `NEXT: {bonus.name}! {Format.number(bonus.luck * stats.bonus)}x LUCK`)
 		else
-			streak.set(n % 10 / 10, `Lucky in {toLucky}   Rainbow in {toRainbow}`)
+			streak.set(
+				n % every.lucky / every.lucky,
+				if every.comet then `Lucky {toLucky}   Rainbow {toRainbow}   Comet {every.comet - n % every.comet}` else `Lucky in {toLucky}   Rainbow in {toRainbow}`
+			)
 		end
-		roll.set("ROLL", true, if not bonus then C.gold elseif bonus.every == 100 then C.pink else C.green)
+		roll.set("ROLL", true, if not bonus then C.gold elseif bonus.id == "comet" then C.purple elseif bonus.id == "rainbow" then C.pink else C.green)
 	end
-	State.watch({ "rolls", "settings", "upgrades", "skills", "boosts", "zone", "mastery", "equipped", "indexClaimed" }, draw)
+	State.watch({ "rolls", "settings", "tree", "skills", "boosts", "zone", "mastery", "equipped", "indexClaimed" }, draw)
 	workspace:GetAttributeChangedSignal("Weather"):Connect(draw)
 
 	State.on("Rolled", function(zone, results, bonus, seconds)
@@ -419,7 +439,7 @@ function RollBar.start()
 	RunService.Heartbeat:Connect(function()
 		if os.clock() >= nextAt then
 			local settings = State.profile.settings
-			if held or (settings.autoRoll and (State.profile.upgrades.autoroll or 0) > 0) then
+			if held or (settings.autoRoll and State.profile.tree.auto1) then
 				ask()
 			end
 		end

@@ -32,7 +32,8 @@ local DEFAULT = {
 	pets = {},
 	nextPet = 1,
 	equipped = {},
-	upgrades = {},
+	tree = {}, -- nodes of the skill tree
+	dice = 0, -- one for every pet rolled; they pay for a part of the tree
 	skills = {},
 	receipts = {},
 	bought = {},
@@ -98,6 +99,36 @@ local function moveQuest(at: number, from: number): number
 	end
 	return new + 1
 end
+-- What the gem upgrades of version 7 cost: { first level, growth }
+local OLD_UPGRADES: { [string]: { number } } = {
+	autoroll = { 20, 1 },
+	rollspeed = { 15, 1.35 },
+	luck = { 20, 1.32 },
+	hatch = { 60, 5 },
+	power = { 15, 1.32 },
+	coins = { 15, 1.32 },
+	special = { 25, 1.36 },
+	slots = { 250, 8 },
+	crit = { 20, 1.4 },
+	tap = { 10, 1.3 },
+	speed = { 20, 1.45 },
+	storage = { 20, 1.4 },
+	power2 = { 400, 1.24 },
+	coins2 = { 400, 1.24 },
+	luck2 = { 500, 1.24 },
+	bonus = { 600, 1.5 },
+	gems = { 500, 1.3 },
+	xp = { 300, 1.3 },
+	foundry = { 400, 1.3 },
+	boss = { 400, 1.35 },
+	power3 = { 6_000, 1.16 },
+	coins3 = { 6_000, 1.16 },
+	luck3 = { 7_000, 1.16 },
+	rollspeed2 = { 7_000, 1.2 },
+	critdamage = { 5_000, 1.2 },
+	mutate = { 5_000, 1.2 },
+	shards = { 8_000, 1.4 },
+}
 -- MIGRATIONS[n] upgrades a version n profile to n + 1. Add one whenever Config.VERSION goes up.
 local MIGRATIONS: { [number]: (any) -> () } = {
 	[1] = function(profile) -- talents became the skill tree: refund every token spent
@@ -154,6 +185,17 @@ local MIGRATIONS: { [number]: (any) -> () } = {
 	end,
 	[6] = function(profile) -- expeditions
 		profile.main = moveQuest(profile.main, 6)
+	end,
+	[7] = function(profile) -- the list of gem upgrades became the skill tree: refund every gem, and start with some dice
+		for id, level in profile.upgrades or {} do
+			local old = OLD_UPGRADES[id]
+			for step = 0, (if old then level else 0) - 1 do
+				profile.gems += math.floor(old[1] * old[2] ^ step + 0.5)
+			end
+		end
+		profile.tree = { auto1 = if profile.upgrades and profile.upgrades.autoroll then true else nil }
+		profile.dice = math.floor((profile.hatched or 0) * 0.5)
+		profile.upgrades = nil
 	end,
 }
 

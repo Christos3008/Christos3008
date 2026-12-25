@@ -1,5 +1,5 @@
 --!strict
--- Gem upgrades, rebirth and the Star Token skill tree.
+-- The skill tree, star skills and rebirth.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
@@ -9,6 +9,7 @@ local Foundry = require(script.Parent.Foundry)
 local Net = require(script.Parent.Net)
 local Quests = require(script.Parent.Quests)
 local Skills = require(ReplicatedStorage.Shared.Skills)
+local Tree = require(ReplicatedStorage.Shared.Tree)
 local World = require(script.Parent.World)
 
 local Progression = {}
@@ -17,19 +18,15 @@ function Progression.init()
 	Economy.onPotion = function(player)
 		Quests.track(player, "potion")
 	end
-	Net.on("BuyUpgrade", function(player, rawId)
+	Net.on("BuyNode", function(player, rawId)
 		local id = Net.str(rawId, 24)
 		local profile = Data.get(player)
-		local def = id and Formulas.levelOf(Config.Upgrades, id)
-		if not def or not profile then
+		local node = id and Tree.ById[id]
+		if not node or not profile or not Tree.canBuy(profile.tree, node.id) or not Economy.spend(player, node.cur, Tree.cost(node)) then
 			return
 		end
-		local level = profile.upgrades[id] or 0
-		if level >= def.max or profile.bestZone < (def.zone or 1) or not Economy.spend(player, "gems", Formulas.upgradeCost(def, level)) then
-			return
-		end
-		profile.upgrades[id] = level + 1
-		Data.mark(player, "upgrades")
+		profile.tree[node.id] = true
+		Data.mark(player, "tree")
 		Economy.refresh(player)
 		Quests.track(player, "upgrade")
 	end)

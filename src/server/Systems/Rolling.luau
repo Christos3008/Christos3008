@@ -33,7 +33,7 @@ function Rolling.roll(player: Player)
 	local stats = Economy.stats(player)
 	readyAt[player] = math.max(now, readyAt[player] or 0) + stats.rollTime
 	profile.rolls += 1
-	local bonus = Formulas.bonusRoll(profile.rolls)
+	local bonus = Formulas.bonusRoll(profile.rolls, stats.every)
 	local luck = stats.luck * (if bonus then bonus.luck * stats.bonus else 1)
 	local zone = Rolling.pool(profile)
 	local weather = Economy.weather
@@ -86,11 +86,12 @@ function Rolling.roll(player: Player)
 		end
 	end
 	profile.hatched += #results
-	Data.mark(player, "pity", "hatched", "rolls")
+	profile.dice += #results * stats.dice
+	Data.mark(player, "pity", "hatched", "rolls", "dice")
 	Net.send(player, "Rolled", zone, results, if bonus then bonus.name else nil, stats.rollTime)
 	tally("throw")
 	if bonus then
-		tally(if bonus.every == 100 then "rainbowroll" else "lucky")
+		tally(if bonus.id == "lucky" then "lucky" else "rainbowroll")
 	end
 	for kind, amount in count do
 		Quests.track(player, kind, amount)

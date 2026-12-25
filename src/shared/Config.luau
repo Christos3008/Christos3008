@@ -2,7 +2,7 @@
 -- Every balance number in the game lives here. Tune freely, then run `lune run tools/simulate`.
 local Config = {}
 
-Config.VERSION = 7
+Config.VERSION = 8
 Config.MAX_PLAYERS = 12
 
 export type Zone = {
@@ -199,79 +199,79 @@ Config.Zones = {
 -- play time (in hours) you want.
 Config.ZoneCosts = {
 	0,
-	27000,
-	1e6,
-	1.4e7,
-	1.2e8,
-	1.8e9,
-	3.5e10,
-	6e11,
-	4.8e12,
-	2.6e13,
-	2.9e14,
-	3.8e15,
-	3.8e16,
-	3.9e17,
-	3.8e18,
-	2.2e19,
-	7.2e19,
-	4.3e20,
-	7.3e21,
-	1.3e23,
-	1.3e24,
-	8.8e24,
-	3.8e25,
-	1.5e26,
-	8.8e26,
-	1.1e28,
-	9.6e28,
-	3.6e29,
-	9.5e29,
-	3e30,
-	1.4e31,
-	7.1e31,
-	2.8e32,
-	1e33,
-	4.2e33,
-	1.8e34,
+	22000,
+	620000,
+	9.8e6,
+	1.3e8,
+	1.9e9,
+	2.1e10,
+	2.6e11,
+	2.9e12,
+	5.2e13,
+	8.5e14,
+	1.6e16,
+	1.6e17,
+	1.7e18,
+	1.4e19,
+	1.3e20,
+	1e21,
+	7.2e21,
+	4.3e22,
+	1.9e23,
+	7e23,
+	2.6e24,
+	1.3e25,
+	7.8e25,
+	5.1e26,
+	3.6e27,
+	2.2e28,
+	1e29,
+	4e29,
+	1.7e30,
+	9.3e30,
+	6.3e31,
+	3.3e32,
+	1.5e33,
+	6.2e33,
+	3.2e34,
 }
 Config.ZoneHp = {
 	18,
-	230,
-	2900,
-	37000,
-	490000,
-	6.8e6,
-	9.2e7,
-	1e9,
-	9e9,
-	8e10,
-	7.3e11,
-	7.3e12,
-	9.1e13,
+	250,
+	2100,
+	24000,
+	300000,
+	3.8e6,
+	4.4e7,
+	4.7e8,
+	5.2e9,
+	5.8e10,
+	6.6e11,
+	7.9e12,
+	9.6e13,
 	1.1e15,
-	1e16,
-	7.6e16,
-	5.4e17,
-	3.8e18,
-	2.3e19,
-	1.3e20,
-	8.4e20,
-	5.4e21,
-	3.1e22,
-	1.7e23,
-	1.2e24,
-	8.6e24,
-	5.7e25,
-	3.9e26,
-	2.8e27,
-	1.9e28,
-	1.2e29,
-	7.1e29,
-	3.6e30,
-	1.8e31,
-	1e32,
-	5.8e32,
+	1.1e16,
+	9e16,
+	7.4e17,
+	5.4e18,
+	3.8e19,
+	2.4e20,
+	1.6e21,
+	1.3e22,
+	1e23,
+	7.9e23,
+	5.2e24,
+	3.6e25,
+	2.4e26,
+	1.7e27,
+	9.8e27,
+	5.3e28,
+	2.7e29,
+	1.5e30,
+	8.3e30,
+	4.8e31,
+	2.6e32,
+	1.3e33,
 }
 for index, cost in Config.ZoneCosts do
 	Config.Zones[index].cost = cost
@@ -398,7 +398,12 @@ Config.Boss = { EVERY = 300, LENGTH = 150, HP = 500, HP_PER_PLAYER = 300, COINS 
 Config.Roll = {
 	COOLDOWN = 3, -- seconds between rolls before any roll speed
 	FASTEST = 0.6,
-	BONUS = { { every = 100, luck = 5, name = "RAINBOW ROLL" }, { every = 10, luck = 2, name = "LUCKY ROLL" } },
+	-- the rarest first; the skill tree makes them come sooner. Comet Rolls have to be unlocked there: every = how often per node
+	BONUS = {
+		{ id = "comet", every = { 1000, 800, 650, 500 }, luck = 25, name = "COMET ROLL" },
+		{ id = "rainbow", every = 100, luck = 5, name = "RAINBOW ROLL" },
+		{ id = "lucky", every = 10, luck = 2, name = "LUCKY ROLL" },
+	},
 	ANNOUNCE = 25_000, -- pulls rarer than 1 in this many (as the player saw them) are announced to the server
 }
 -- Each island's pets are rarer than the last one's, and every new island you reach makes you luckier for good.
@@ -497,36 +502,7 @@ Config.FRIEND_COINS = 0.1 -- extra coins for each friend in the server
 Config.FRIEND_MAX = 3
 Config.FREE_GIFT = { gems = 25 } -- once a day in the store
 
--- Bought with gems, kept forever. zone: the best island you need to have reached first.
-Config.Upgrades = {
-	{ id = "autoroll", name = "Auto Roll", icon = "dice", stat = "autoRoll", text = "Rolls for you, forever", step = 1, max = 1, cost = 20, growth = 1 },
-	{ id = "rollspeed", name = "Quick Hands", icon = "arrow", stat = "rollSpeed", text = "+6% roll speed", step = 0.06, max = 20, cost = 15, growth = 1.35 },
-	{ id = "luck", name = "Four-Leaf Charm", icon = "clover", stat = "luck", text = "+6% luck", step = 0.06, max = 25, cost = 20, growth = 1.32 },
-	{ id = "hatch", name = "Extra Dice", icon = "dice", stat = "hatch", text = "+1 pet per roll", step = 1, max = 4, cost = 60, growth = 5 },
-	{ id = "power", name = "Sharper Claws", icon = "sword", stat = "power", text = "+10% pet power", step = 0.10, max = 25, cost = 15, growth = 1.32 },
-	{ id = "coins", name = "Coin Magnet", icon = "coin", stat = "coins", text = "+10% coins", step = 0.10, max = 25, cost = 15, growth = 1.32 },
-	{ id = "special", name = "Pet Polish", icon = "star", stat = "special", text = "+10% special pet chance", step = 0.10, max = 20, cost = 25, growth = 1.36 },
-	{ id = "slots", name = "Pet Handler", icon = "paw", stat = "slots", text = "+1 equipped pet", step = 1, max = 2, cost = 250, growth = 8 },
-	{ id = "crit", name = "Weak Points", icon = "sword", stat = "crit", text = "+2% crit chance", step = 0.02, max = 15, cost = 20, growth = 1.4 },
-	{ id = "tap", name = "Heavy Hands", icon = "sword", stat = "tap", text = "+25% tap damage", step = 0.25, max = 20, cost = 10, growth = 1.3 },
-	{ id = "speed", name = "Swift Boots", icon = "arrow", stat = "speed", text = "+1.5 walk speed", step = 1.5, max = 10, cost = 20, growth = 1.45 },
-	{ id = "storage", name = "Bigger Backpack", icon = "bag", stat = "storage", text = "+25 pet storage", step = 25, max = 12, cost = 20, growth = 1.4 },
-	{ id = "power2", name = "Dragon Claws", icon = "sword", stat = "power", text = "+20% pet power", step = 0.2, max = 25, cost = 400, growth = 1.24, zone = 13 },
-	{ id = "coins2", name = "Royal Mint", icon = "coin", stat = "coins", text = "+20% coins", step = 0.2, max = 25, cost = 400, growth = 1.24, zone = 13 },
-	{ id = "luck2", name = "Dream Charm", icon = "clover", stat = "luck", text = "+8% luck", step = 0.08, max = 25, cost = 500, growth = 1.24, zone = 14 },
-	{ id = "bonus", name = "Loaded Dice", icon = "dice", stat = "bonus", text = "+10% luck on bonus rolls", step = 0.1, max = 10, cost = 600, growth = 1.5, zone = 15 },
-	{ id = "gems", name = "Gem Compass", icon = "gem", stat = "gems", text = "+5% gems", step = 0.05, max = 20, cost = 500, growth = 1.3, zone = 16 },
-	{ id = "xp", name = "Training Ground", icon = "paw", stat = "xp", text = "+10% pet XP", step = 0.1, max = 20, cost = 300, growth = 1.3, zone = 17 },
-	{ id = "foundry", name = "Steam Pipes", icon = "factory", stat = "foundry", text = "+15% foundry income", step = 0.15, max = 20, cost = 400, growth = 1.3, zone = 18 },
-	{ id = "boss", name = "Giant Slayer", icon = "crown", stat = "boss", text = "+20% damage to giants", step = 0.2, max = 15, cost = 400, growth = 1.35, zone = 19 },
-	{ id = "power3", name = "Titan Claws", icon = "sword", stat = "power", text = "+40% pet power", step = 0.4, max = 25, cost = 6_000, growth = 1.16, zone = 25 },
-	{ id = "coins3", name = "Cosmic Mint", icon = "coin", stat = "coins", text = "+40% coins", step = 0.4, max = 25, cost = 6_000, growth = 1.16, zone = 25 },
-	{ id = "luck3", name = "Fate's Charm", icon = "clover", stat = "luck", text = "+10% luck", step = 0.1, max = 25, cost = 7_000, growth = 1.16, zone = 26 },
-	{ id = "rollspeed2", name = "Lightning Hands", icon = "arrow", stat = "rollSpeed", text = "+4% roll speed", step = 0.04, max = 20, cost = 7_000, growth = 1.2, zone = 27 },
-	{ id = "critdamage", name = "Shatterpoint", icon = "sword", stat = "critDamage", text = "+10% crit damage", step = 0.1, max = 20, cost = 5_000, growth = 1.2, zone = 28 },
-	{ id = "mutate", name = "Strange Skies", icon = "star", stat = "mutate", text = "+15% mutation chance", step = 0.15, max = 20, cost = 5_000, growth = 1.2, zone = 29 },
-	{ id = "shards", name = "Shard Hunter", icon = "gem", stat = "shards", text = "+10% Boss Shards", step = 0.1, max = 10, cost = 8_000, growth = 1.4, zone = 30 },
-}
+-- What everybody starts with; the skill tree (Tree.luau) adds to it.
 Config.BASE_SLOTS = 3
 Config.BASE_STORAGE = 100
 Config.BASE_SPEED = 22
@@ -602,7 +578,7 @@ do
 	new()
 	q("Beat 10 monsters", "break", 10, 15, nil, "Cross the bridge to Mossy Meadow. Your pets fight by themselves; tap monsters to help!")
 	new(5)
-	q("Buy Auto Roll", "upgrade", 1, 10, nil, "Open Upgrades. It costs 20 gems and rolls for you, forever.")
+	q("Buy Auto Roll", "upgrade", 1, 10, nil, "Open the Skill Tree next to ROLL. You get a die for every pet, and 15 dice buy it.")
 	new()
 	q("Roll 20 pets", "hatch", 20, 15, nil, "Pets keep coming even while you explore.")
 	q("Equip 3 pets", "equipped", 3, 15, nil, "Open Pets and press Equip Best.")
@@ -611,7 +587,7 @@ do
 	new()
 	q("Build a Pebble Press", "machines", 1, 15, nil, "Go to your Foundry from the menu. It earns coins while you're away!")
 	island(2, 25, nil, "Walk to the next gate or open Islands.")
-	q("Buy 2 gem upgrades", "upgrade", 2, 20, "coins")
+	q("Buy 4 upgrades", "upgrade", 4, 20, "coins", "The Skill Tree grows with every upgrade: new ones show up next to it.")
 	new(6)
 	q("Find a lost star", "stars", 1, 30, nil, "Three hide on every island. Follow the beams of light.")
 	new()
@@ -643,7 +619,7 @@ do
 	new()
 	q("Discover 15 pets", "index", 15, 100)
 	q("Rebirth for the first time", "rebirth", 1, 150, nil, "Rebirthing takes your coins, foundry and newest islands, but multiplies everything.")
-	q("Learn 3 skills", "talent", 3, 100)
+	q("Learn 3 star skills", "talent", 3, 100)
 	new(6)
 	q("Finish a board race", "race", 1, 120, nil, "Open Races. Ride through all rings, and grab the orbs for a boost!")
 	new()
@@ -668,7 +644,7 @@ do
 	island(6, 300)
 	new(4)
 	q("Damage 5 Titan Meteors", "meteor", 5, 300)
-	q("Learn 12 skills", "talent", 12, 300)
+	q("Learn 12 star skills", "talent", 12, 300)
 	new()
 	q("Discover 30 pets", "index", 30, 400)
 	new(6)
@@ -732,7 +708,7 @@ do
 	q("Find 12 hidden chests", "chest", 12, 3000)
 	island(13, 5000, "luck", "Step through the pink portal on the hub.")
 	q("Enchant pets 10 times", "enchant", 10, 2500)
-	q("Learn 10 more skills", "talent", 10, 3000, nil, "The skill tree has a second page now.")
+	q("Learn 10 more star skills", "talent", 10, 3000, nil, "A second page of star skills is open now.")
 	island(14, 4000)
 	new(6)
 	q("Win 5 more Rift Raids", "raid", 5, 3000)
@@ -774,7 +750,7 @@ do
 	island(20, 7000)
 	q("Beat 30,000 more monsters", "break", 30000, 7000)
 	q("Earn 30 mastery stars", "mastery", 30, 7000)
-	q("Learn 12 more skills", "talent", 12, 6500)
+	q("Learn 12 more star skills", "talent", 12, 6500)
 	island(21, 7500, "power")
 	new(6)
 	q("Find 80 lost stars", "stars", 80, 6000)
@@ -797,7 +773,7 @@ do
 	island(25, 12000, "luck", "The violet portal is open. Welcome to The Beyond.")
 	q("Discover 160 pets", "index", 160, 10000)
 	q("Enchant pets 30 times", "enchant", 30, 9000)
-	q("Learn 8 more skills", "talent", 8, 9500, nil, "Page three of the skill tree is open.")
+	q("Learn 8 more star skills", "talent", 8, 9500, nil, "The third page of star skills is open.")
 	island(26, 10000)
 	new(6)
 	q("Win 10 more Rift Raids", "raid", 10, 8000)
@@ -866,7 +842,7 @@ Config.DailyQuests = {
 	{ text = "Collect the foundry %d times", kind = "collect", goal = 12, gems = 50 },
 	{ text = "Enchant %d pet", kind = "enchant", goal = 1, gems = 60 },
 	{ text = "Drink %d potions", kind = "potion", goal = 1, gems = 40 },
-	{ text = "Buy %d gem upgrades", kind = "upgrade", goal = 2, gems = 40 },
+	{ text = "Buy %d upgrades", kind = "upgrade", goal = 2, gems = 40 },
 	{ text = "Roll %d Epic or better pets", kind = "epic", goal = 5, gems = 60 },
 	{ text = "Tap monsters %d times", kind = "tap", goal = 150, gems = 40 },
 	{ text = "Beat %d Captains", kind = "captain", goal = 20, gems = 50 },
