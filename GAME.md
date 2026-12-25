@@ -6,9 +6,10 @@ A Roblox RNG game with pets, islands and a tycoon. Press the big **ROLL** button
 
 1. **File > Publish to Roblox**.
 2. Set the server size to **12** or fewer (there are 12 foundry plots).
-3. To test saving inside Studio, turn on **Game Settings > Security > Enable Studio Access to API Services**. Published servers save without it. Until it is on, Studio prints a warning and progress is not kept.
-4. Set up the store (below). Items without an id are hidden in live servers; in Studio they show as TEST and are free to try.
-5. Optional: add your UserId to `Config.DEV_USER_IDS` to get the test buttons in live servers. In Studio they always show at the bottom right.
+3. **Switch on Experience Settings > Security > Allow Mesh / Image APIs.** The sculpted pets, monsters, buildings and the painted interface are built by scripts while the game loads, and Roblox only allows that in published games with this switch. Without it players get the simpler look; everything still works.
+4. To test saving inside Studio, turn on **Game Settings > Security > Enable Studio Access to API Services**. Published servers save without it. Until it is on, Studio prints a warning and progress is not kept.
+5. Set up the store (below). Items without an id are hidden in live servers; in Studio they show as TEST and are free to try.
+6. Optional: add your UserId to `Config.DEV_USER_IDS` to get the test buttons in live servers. In Studio they always show at the bottom right.
 
 ## Making money
 
@@ -18,7 +19,7 @@ You don't need everything on day one. Good first ones: Starter Pack, VIP, Lucky 
 
 | What | Create it as | Where the id goes |
 | --- | --- | --- |
-| 17 passes | Pass | `Catalog.Passes`, `id` |
+| 18 passes | Pass | `Catalog.Passes`, `id` |
 | Packs, bundles, Star Pass, gems, potions, tokens, server boosts, store pets, 3 styles | Developer Product | `Catalog.Products`, `id` |
 | Gifting a pass, pack, bundle, Star Pass volume or store pet | A second Developer Product with the same price | `giftId` of that item |
 | Starfall Club (monthly) | Subscription | `Catalog.Club.id` (starts with `EXP-`) |
@@ -46,7 +47,7 @@ Rewarded ads only work once Roblox accepts the game for them (public, 2,000+ vis
 
 ## How long it lasts
 
-A simulated player who plays sensibly and pays nothing reaches Genesis Core, the last island, after about **120 hours** of play (119 to 122 in three runs). That is 5 days without a break. With every pass it takes about 63 hours. It is an estimate: real players will differ.
+A simulated player who plays sensibly and pays nothing reaches Genesis Core, the last island, after about **120 hours** of play (119 to 122 in three runs). That is 5 days without a break. With every pass it takes about 63 hours. It is an estimate: real players will differ. The simulated player only rolls, fights, builds, does quests and buys upgrades; fishing, raids, races, expeditions and charms give a real player a little extra.
 
 | Island | Reached after | | Island | Reached after |
 | --- | --- | --- | --- | --- |
@@ -82,27 +83,36 @@ Every 10th roll has 2x luck and every 100th has 5x. A Legendary or better is gua
 
 | System | What it does |
 | --- | --- |
-| Rolling | Free, every 3 seconds at first and faster with upgrades. Auto Roll costs 20 gems. Rare pulls get a cutscene, and the rarest are announced to the whole server |
-| Pets | 327 pets, each with its own shape: 36 islands with 8 each, one per tier, and 39 exclusives. Levels, fusing (Shiny, Golden, Rainbow), 8 enchants, 9 weather mutations |
+| Rolling | Free, every 3 seconds at first and faster with upgrades. Auto Roll costs 20 gems |
+| Reveals | A star climbs from tier to tier and nobody knows where it stops. Legendary, Mythic, Secret, Divine, Exclusive, Inverted and Huge pets each have their own ending; the rarer, the longer. A tap skips it, and players choose in the settings from which tier they want to see it. The rarest pulls also put a pillar of light around the player and a banner on everyone's screen |
+| Pets | 327 pets, each with its own shape: 36 islands with 8 each, one per tier, and 39 exclusives. Levels, fusing (Shiny, Golden, Rainbow), 8 enchants, 9 weather mutations. Their wings, legs, ears and tails move |
 | Monsters | Pets fight by themselves; tapping adds damage and picks the target. Each island has its own monster in 4 kinds, plus a giant that visits every 5 minutes and drops Boss Shards for enchanting |
 | Islands | 36 islands in 3 worlds joined by portals. Each has mastery stars and a hidden chest that opens once a day |
 | Foundry | A personal plot with 30 machines on 3 decks that earn while you play and while you're offline |
+| Fishing | A pond on every island and the harbour: 104 fish, 8 rods, a reeling game, records by weight, and pearls to spend at the harbour shop |
+| Expeditions | Spare pets sail out on trips of half an hour to 8 hours, also while the player is offline, and bring back materials, gems and postcards. Captains level up and more boats unlock |
+| Rift Raids | Up to a full server fights waves of monsters and a boss in its own arena. Raids give Rift Dust and gems |
+| Charms | 12 charms, forged and improved from the materials of fishing, raids, races and monsters. Up to 3 are worn at once |
+| Races | Hoverboards race nine courses over the sea, three in every world, through rings and boost orbs for medals. Boards come from gems, pearls and the store |
+| Lost Stars | 180 hidden stars, five on every island |
+| Awards | 27 awards with titles to wear over your head |
 | Rebirth | Costs the coins, the foundry and the newest 6 islands, and gives a permanent multiplier and Star Tokens |
 | Skill tree | 234 skills on 18 branches, one page per world |
 | Events | 15 kinds of weather, and a co-op Titan Meteor every 8 minutes |
-| Rewards | 138-step quest line, Star Pass, daily quests, login streak, playtime gifts, 60 index milestones, codes |
+| Rewards | 167-step quest line, Star Pass, daily quests, login streak, playtime gifts, 60 index milestones, codes |
 | Social | Trading, gifting, friend bonus, trails and auras, global leaderboards |
 
 Codes: `STARFALL`, `RELEASE`, `METEOR`, `ROLL`, `DREAMTIDE`, `BEYOND` (edit in `Config.Codes`).
 
-There is no music yet. To add it, put the ids of tracks you may use into `Config.Music`, one per world. A music switch then appears in the settings.
+Each world has five songs from Roblox's own free music library, listed in `Config.Music`. Players can switch music and sounds off separately.
 
 ## Changing things
 
 - `src/shared/Config.luau`: every price, chance, reward and timer
-- `src/shared/Pets.luau`: the pets, their tiers and colours; the `PetLooks` files draw each one
+- `src/shared/Pets.luau`: the pets, their tiers and colours; the `PetLooks` files draw each one, and `tools/sculpt/coats.luau` says which get tufts of fur
 - `src/shared/MonsterModel.luau` and `MachineModel.luau`: the monsters and the foundry machines
 - `src/shared/Skills.luau`: the skill tree
+- `src/shared/Fish.luau`, `Trips.luau`, `Raid.luau`, `Charms.luau`, `Race.luau`, `LostStars.luau`, `Awards.luau`: one file per activity
 - `src/shared/Catalog.luau`: the Robux store
 - `src/shared/StarPass.luau`: Star Pass levels and rewards
 - `src/shared/Styles.luau`: trails and auras
@@ -114,8 +124,17 @@ There is no music yet. To add it, put the ids of tracks you may use into `Config
 You can edit directly in Studio. To rebuild from source instead (this overwrites the place file, including edits made in Studio):
 
 ```
-lune run tools/bake-map                 # only if the map or zone colours changed
 rojo build -o StarfallIsles.rbxl
-lune run tests/run                      # plays the built file with simulated players
+for t in tests/*.luau; do [ $t = tests/harness.luau ] || lune run ${t%.luau}; done   # plays the built file with simulated players
 lune run tools/simulate 125 7           # estimates progression (hours to play, random seed)
 ```
+
+The artwork is made by programs too. Run these before `rojo build`, and only after changing what they draw:
+
+```
+tools/map/build.sh                      # the map: a simple version, and the sculpted models shown close by
+tools/sculpt/build.sh                   # pets and monsters
+tools/art/build.sh all                  # icons, buttons and frames of the interface
+```
+
+They need g++, lune, node with Playwright and three.js, and Python with Pillow, numpy and imagequant.

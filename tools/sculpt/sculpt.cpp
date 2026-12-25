@@ -31,7 +31,7 @@ using std::min;
 using std::string;
 using std::vector;
 
-static const char *VERSION = "v16"; // part of the cache key
+static const char *VERSION = "v17"; // part of the cache key
 
 struct V {
   float x = 0, y = 0, z = 0;
@@ -1150,6 +1150,12 @@ static void sculpt(Model &m) {
     if (!isFace(p.tag) && p.material != "Neon") {
       for (Vert &v : one.v) v.light = shade.light(v.p, v.n);
       if (error > 0) soften(one, 3);
+      if (pet) // light on top, deeper and richer towards the feet
+        for (Vert &v : one.v) v.light *= 0.76f + 0.24f * clamp((v.p.y + 1) / min(2.2f, (hi.y + 1) * 0.75f), 0, 1);
+    } else if (p.tag == "Iris") { // dark under the lid, bright below
+      float a = 1e9f, b = -1e9f;
+      for (Vert &v : one.v) a = min(a, v.p.y), b = max(b, v.p.y);
+      for (Vert &v : one.v) v.light = 1 - 0.6f * clamp((v.p.y - a) / max(b - a, 1e-3f) * 1.5f - 0.5f, 0, 1);
     }
     if (error > 0) one = simplify(one, error);
     m.groups[group[p.index]].mesh.add(one);
