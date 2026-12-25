@@ -822,7 +822,33 @@ local function extras(g, index, c)
 	end
 end
 
+-- coins, gems and stars that fall out of beaten monsters (src/client/Controllers/Drops.luau): one piece each,
+-- drawn in the air so that no ground darkens them
+local function loot()
+	Kit.named("loot/coin", function(g)
+		turn(
+			g,
+			at(0, 3, 0) * tilt(0, 0, 90),
+			{ { 0, -0.11 }, { 0.58, -0.11 }, { 0.62, -0.18 }, { 0.74, -0.18 }, { 0.82, -0.09 }, { 0.82, 0.09 }, { 0.74, 0.18 }, { 0.62, 0.18 }, { 0.58, 0.11 }, { 0, 0.11 } },
+			rgb(255, 196, 40),
+			M.Metal,
+			24
+		)
+		for x = -1, 1, 2 do
+			star(g, at(x * 0.13, 3, 0) * tilt(0, 90, 0), 0.46, 0.12, rgb(255, 232, 130), M.Metal)
+		end
+	end)
+	Kit.named("loot/gem", function(g)
+		turn(g, at(0, 3, 0), { { 0, -0.85 }, { 0.7, 0.16 }, { 0.5, 0.52 }, { 0, 0.52 } }, rgb(70, 190, 255), M.Metal, 6)
+		turn(g, at(0, 3.5, 0), { { 0.36, 0 }, { 0.36, 0.06 }, { 0, 0.06 } }, rgb(206, 244, 255), M.Metal, 6)
+	end)
+	Kit.named("loot/star", function(g)
+		star(g, at(0, 3, 0), 0.95, 0.5, rgb(255, 220, 70), M.Metal)
+	end)
+end
+
 function Machines.build()
+	loot()
 	local Model = Kit.load("MachineModel")
 	for index, def in Kit.Config.Machines do
 		Kit.named(`machine/{index}`, function(g)

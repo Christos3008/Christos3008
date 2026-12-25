@@ -1,6 +1,7 @@
 -- Loot you can see: coins and gems burst out of beaten monsters, bounce, and rush to the player.
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
+local Meshes = require(script.Parent.Meshes)
 local Sound = require(script.Parent.Sound)
 local State = require(script.Parent.State)
 
@@ -20,11 +21,19 @@ local LOOKS = {
 }
 local function take(kind)
 	local part = table.remove(pools[kind])
+	if part and not part:IsA("MeshPart") and Meshes.ready(`loot/{kind}`) then -- made before the real one was here
+		part:Destroy()
+		part = nil
+	end
 	if not part then
-		local look = LOOKS[kind]
-		part = Instance.new("Part")
+		local model = Meshes.make(`loot/{kind}`)
+		part = model and model:FindFirstChildOfClass("MeshPart")
+		if not part then
+			local look = LOOKS[kind]
+			part = Instance.new("Part")
+			part.Shape, part.Size, part.Color, part.Material, part.Reflectance = look.shape, look.size, look.color, look.material, look.shine
+		end
 		part.Name = kind
-		part.Shape, part.Size, part.Color, part.Material, part.Reflectance = look.shape, look.size, look.color, look.material, look.shine
 		part.Anchored = true
 		part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
 		part.CFrame = HIDE
@@ -60,6 +69,9 @@ function Drops.start()
 	folder = Instance.new("Folder")
 	folder.Name = "Drops"
 	folder.Parent = workspace
+	for kind in LOOKS do
+		Meshes.want(`loot/{kind}`, nil, 2)
+	end
 	local parts, frames = {}, {}
 	RunService.Heartbeat:Connect(function(dt)
 		if #live == 0 then
@@ -103,7 +115,7 @@ function Drops.start()
 				live[i] = live[#live]
 				live[#live] = nil
 			else
-				table.insert(frames, CFrame.new(drop.at) * CFrame.Angles(0, drop.spin + clock * 7, if drop.kind == "gem" then 0.78 else 0))
+				table.insert(frames, CFrame.new(drop.at) * CFrame.Angles(0, drop.spin + clock * 7, if drop.kind == "gem" then 0.2 else 0))
 			end
 		end
 		workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
